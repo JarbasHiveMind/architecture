@@ -222,3 +222,5 @@ is a conformance failure.
   injected here.
 - **HIVEMIND-NODE-1** — the mesh-side FIFO and routing this ordering
   aligns with.
+- **HIVEMIND-AGENT-1** — the backend on the Layer-1 side of this
+  boundary, and its response-isolation contract.

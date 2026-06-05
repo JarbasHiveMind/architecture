@@ -6,8 +6,9 @@ systems, the catalogue of *deliberate* divergences from current
 HiveMind code, and implementer-facing reference material that does not
 belong in a normative specification body. Nothing here is binding — the
 normative documents are HIVEMIND-MSG-1, HIVEMIND-WIRE-1,
-HIVEMIND-CRYPTO-1, HIVEMIND-NODE-1, HIVEMIND-DISCOVERY-1,
-HIVEMIND-POLICY-1, and HIVEMIND-BRIDGE-1.
+HIVEMIND-CRYPTO-1, HIVEMIND-TRANSPORT-1, HIVEMIND-AUDIO-1,
+HIVEMIND-NODE-1, HIVEMIND-DISCOVERY-1, HIVEMIND-CAP-1,
+HIVEMIND-POLICY-1, HIVEMIND-AGENT-1, and HIVEMIND-BRIDGE-1.
 
 Pointers to specific HiveMind code (file paths, class names, function
 names) and to specific real projects are deliberately kept *out* of the

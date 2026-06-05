@@ -202,3 +202,6 @@ placed in any relay along the path.
   across the mesh.
 - **HIVEMIND-POLICY-1** — what an authenticated node is permitted to
   do.
+- **HIVEMIND-TRANSPORT-1** — the carrier the handshake runs over.
+- **HIVEMIND-CAP-1** — the capability advertisement carried in the
+  post-handshake encrypted identity message.

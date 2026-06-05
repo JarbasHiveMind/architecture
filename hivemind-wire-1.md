@@ -206,3 +206,5 @@ compression from anything other than the flag.
   encoding, and cipher, and the encryption applied to these bytes.
 - **HIVEMIND-NODE-1** — what the encoded message types mean for
   routing.
+- **HIVEMIND-TRANSPORT-1** — the carriers that move these frame bytes.
+- **HIVEMIND-AUDIO-1** — the meaning of the binary payload tags (§5).

@@ -81,6 +81,8 @@ is voluntary; conformance, once adopted, is not.
 | HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 1 | Draft |
 | HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 1 | Draft |
 | HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 1 | Draft |
+| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 1 | Draft |
+| HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 1 | Draft |
 
 ### Mesh stack — how the network behaves
 
@@ -88,6 +90,7 @@ is voluntary; conformance, once adopted, is not.
 |----|----------|---------|--------|
 | HIVEMIND-NODE-1 | [Node Roles, Relay Topology and Routing](hivemind-node-1.md) | 1 | Draft |
 | HIVEMIND-DISCOVERY-1 | [Hub Discovery and Pairing](hivemind-discovery-1.md) | 1 | Draft |
+| HIVEMIND-CAP-1 | [Capability Advertisement](hivemind-cap-1.md) | 1 | Draft · forward-looking |
 
 ### Admission and integration stack — who is allowed, who handles
 
@@ -95,20 +98,20 @@ is voluntary; conformance, once adopted, is not.
 |----|----------|---------|--------|
 | HIVEMIND-POLICY-1 | [Policy Admission Chain](hivemind-policy-1.md) | 1 | Draft |
 | HIVEMIND-BRIDGE-1 | [Voice-OS Bridge Conformance](hivemind-bridge-1.md) | 1 | Draft |
-
-**Planned:** HIVEMIND-AGENT-1 (the answering-backend contract behind a
-`QUERY`) is not yet written; its streaming envelope is specified in
-HIVEMIND-NODE-1 §5 and the backend contract is tracked in
-[appendix/gaps.md](appendix/gaps.md).
+| HIVEMIND-AGENT-1 | [Answering-Backend (Agent) Contract](hivemind-agent-1.md) | 1 | Draft |
 
 Each spec carries its own scope statement, normative body, and
 conformance section. Open the document for the full picture — the
 tables above are an index.
 
 **Reading order by role:**
-- *Building a satellite?* MSG-1 → WIRE-1 → CRYPTO-1 → DISCOVERY-1.
-- *Writing a transport plugin?* WIRE-1, then MSG-1 and CRYPTO-1.
-- *Operating or extending a hub?* MSG-1 → NODE-1 → POLICY-1 → BRIDGE-1.
+- *Building a satellite?* MSG-1 → WIRE-1 → CRYPTO-1 → DISCOVERY-1 →
+  CAP-1; AUDIO-1 if it streams voice.
+- *Writing a transport plugin?* TRANSPORT-1, then WIRE-1, MSG-1, CRYPTO-1.
+- *Operating or extending a hub?* MSG-1 → NODE-1 → POLICY-1 → AGENT-1 →
+  BRIDGE-1.
+- *Writing an answering backend?* AGENT-1, then BRIDGE-1 and POLICY-1;
+  AUDIO-1 if it does STT/TTS.
 - *Integrating a voice OS behind a hub?* BRIDGE-1, then SESSION and
   POLICY references it cites.
 - *Surveying the architecture?* [appendix/overview.md](appendix/overview.md).

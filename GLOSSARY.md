@@ -61,3 +61,29 @@ the document where the term is defined or principally used.
   versus HiveMind (identity, admission, mesh) (HIVEMIND-BRIDGE-1 §2).
 - **Session fidelity** — preserving the Layer-1 session object intact
   across the bridge (HIVEMIND-BRIDGE-1 §4).
+- **Answering backend (agent)** — the component a hub delegates an
+  admitted message to so it is acted on or answered (HIVEMIND-AGENT-1 §2).
+- **Bus mode / query mode** — the two ways a backend services a message:
+  acting on a `BUS` payload vs. streaming a natural-language answer
+  (HIVEMIND-AGENT-1 §2).
+- **Response isolation** — the rule that a backend's response reaches
+  only the peer its `destination` names (HIVEMIND-AGENT-1 §3).
+- **Completion control message** — `hive.query.complete`, the `BUS`
+  message marking the end of a streamed answer (HIVEMIND-AGENT-1 §4.2).
+- **Decline** — a backend's signal that it cannot answer, distinct from
+  an empty answer, triggering escalation (HIVEMIND-AGENT-1 §5).
+- **Transport binding** — a carrier that moves frames between nodes
+  (WebSocket, HTTP, MQTT, Usenet) under the transport contract
+  (HIVEMIND-TRANSPORT-1 §2).
+- **Opacity (transport)** — a transport never inspecting or rewriting the
+  frames it carries (HIVEMIND-TRANSPORT-1 §2).
+- **Raw audio** — continuous uncompressed PCM (default 16 kHz, 16-bit,
+  mono) carried by `RAW_AUDIO` (HIVEMIND-AUDIO-1 §2).
+- **STT request modes** — `STT_AUDIO_TRANSCRIBE` (transcript only) vs.
+  `STT_AUDIO_HANDLE` (transcribe and act) (HIVEMIND-AUDIO-1 §3).
+- **Processing split** — where audio handling divides between satellite
+  and hub (HIVEMIND-AUDIO-1 §6).
+- **Capability fact** — a named, optional assertion of what a node can do
+  (HIVEMIND-CAP-1 §3).
+- **Deployment default** — the conservative assumption a hub makes about
+  an un-advertised capability (HIVEMIND-CAP-1 §4).

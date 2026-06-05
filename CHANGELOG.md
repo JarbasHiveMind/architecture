@@ -23,6 +23,30 @@ affected spec's `Version` field and adds an entry here.
 
 - Initial draft.
 
+## HIVEMIND-TRANSPORT-1 — Transport Bindings
+
+### 1
+
+- Initial draft.
+
+## HIVEMIND-AUDIO-1 — Audio Binary Transport
+
+### 1
+
+- Initial draft.
+
+## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
+
+### 1
+
+- Initial draft.
+
+## HIVEMIND-CAP-1 — Capability Advertisement
+
+### 1
+
+- Initial draft.
+
 ## HIVEMIND-NODE-1 — Node Roles, Relay Topology and Routing
 
 ### 1

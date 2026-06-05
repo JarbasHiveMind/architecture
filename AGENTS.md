@@ -33,12 +33,14 @@ into three stacks:
 - **Wire stack** — `hivemind-msg-1.md` (HiveMessage envelope +
   message-type registry) → `hivemind-wire-1.md` (encodings + binary
   framing) → `hivemind-crypto-1.md` (handshake, identity, session
-  encryption).
+  encryption) → `hivemind-transport-1.md` (WebSocket/HTTP/MQTT/Usenet
+  bindings) → `hivemind-audio-1.md` (audio binary transport).
 - **Mesh stack** — `hivemind-node-1.md` (node roles, relay topology,
   routing, query streaming) → `hivemind-discovery-1.md` (hub discovery
-  and pairing).
+  and pairing) → `hivemind-cap-1.md` (capability advertisement).
 - **Admission and integration stack** — `hivemind-policy-1.md`
   (admission chain, verdicts, mutations, deny codes) →
+  `hivemind-agent-1.md` (answering-backend contract) →
   `hivemind-bridge-1.md` (Layer-2 conformance to OVOS-BRIDGE-1 /
   OVOS-SESSION-1 / OVOS-SESSION-2).
 

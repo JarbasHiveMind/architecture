@@ -1,0 +1,213 @@
+# Transport Bindings Specification
+
+**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 1 · **Status:** Draft
+
+This document defines the **transport contract** — the obligations any
+carrier must meet to move HiveMessages between nodes (§2) — and the
+**bindings** for the specific transports HiveMind defines: WebSocket
+(§3), HTTP polling (§4), MQTT (§5), and Usenet (§6).
+
+It sits **below** **HIVEMIND-WIRE-1** (which fixes the bytes a transport
+carries) and **HIVEMIND-CRYPTO-1** (which encrypts those bytes): a
+transport carries opaque, already-encrypted frames and never interprets
+them.
+
+The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
+**MAY**, and **RECOMMENDED** are used as in RFC 2119.
+
+---
+
+## 1. Scope
+
+This specification defines:
+
+- the **transport contract** (§2) — what any carrier must provide:
+  byte-stream delivery, a connection lifecycle, per-peer ordering, and
+  opacity;
+- the **WebSocket binding** (§3) — the reference transport;
+- the **HTTP polling binding** (§4);
+- the **MQTT binding** (§5);
+- the **Usenet binding** (§6).
+
+This specification does **not** define:
+
+- the **frame bytes** — those are **HIVEMIND-WIRE-1**; a transport
+  moves them without parsing;
+- **encryption or the handshake** — those are **HIVEMIND-CRYPTO-1**;
+  the handshake runs *over* a transport once connected;
+- **routing** — what a node does with a delivered message is
+  **HIVEMIND-NODE-1**.
+
+---
+
+## 2. The transport contract
+
+A **transport binding** is a carrier that moves HiveMessage frames
+between two nodes. Any transport, to be conformant, **MUST** provide:
+
+- **Byte-stream delivery.** It **MUST** carry the opaque frame bytes
+  produced by **HIVEMIND-WIRE-1**, in either text-encoded or binary
+  form, without altering them. A transport that cannot carry raw bytes
+  **MUST** use a reversible encoding (e.g. Base64) and restore the
+  exact bytes on the far side.
+- **A connection lifecycle.** It **MUST** expose, in order: a point at
+  which a connecting peer is **admitted** (its credentials presented
+  and looked up), a **message loop** over which frames flow in both
+  directions, and a **disconnect** signal when the peer leaves. The
+  handshake (**HIVEMIND-CRYPTO-1**) and admission
+  (**HIVEMIND-POLICY-1**) run within this lifecycle.
+- **Per-peer FIFO ordering.** Frames from one peer **MUST** be
+  delivered to the node in the order sent, and frames to one peer in
+  the order emitted. This is the transport-level guarantee that
+  **HIVEMIND-BRIDGE-1 §6** and **HIVEMIND-NODE-1 §5** depend on.
+  Ordering across *different* peers is **not** required.
+- **Opacity.** The transport **MUST NOT** depend on, inspect, or
+  rewrite frame contents. Confidentiality and integrity come from
+  **HIVEMIND-CRYPTO-1**; a transport that can read the messages it
+  carries is carrying them wrong.
+
+A transport **MAY** add its own transport-level security (e.g. TLS); it
+is complementary to, never a replacement for, the session encryption of
+**HIVEMIND-CRYPTO-1**.
+
+A node identifies itself to a transport at admission by presenting a
+credential (an access key). The transport looks the credential up and,
+on success, hands control to the handshake. How the credential is
+carried is binding-specific (§§3–6).
+
+---
+
+## 3. WebSocket binding (reference)
+
+The WebSocket binding is the **reference transport** and the one every
+general-purpose implementation **SHOULD** support.
+
+- It is a **persistent, bidirectional** connection: once open, either
+  side sends a frame at any time, and ordering is the socket's native
+  FIFO.
+- The connecting peer presents its credential at connection open. On
+  success the node admits the peer and the handshake begins.
+- A HiveMessage frame maps to **one** WebSocket message: a text message
+  for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
+  for a binary frame (**HIVEMIND-WIRE-1 §4**).
+- The **RECOMMENDED** default port is **5678**.
+- Closing the socket is the disconnect signal.
+
+Its persistent, low-latency nature makes it the only binding in this
+spec suitable for real-time audio streaming (**HIVEMIND-AUDIO-1**).
+
+---
+
+## 4. HTTP polling binding
+
+The HTTP binding serves environments where a persistent socket is
+unavailable (restrictive proxies, simple clients). It trades latency
+for reach.
+
+- It is **stateful on the node side and polled by the peer**: the node
+  maintains a per-peer outbound queue; the peer **pulls** messages
+  rather than receiving a push.
+- The peer **MUST** open a session before sending or polling, and close
+  it when done; these correspond to the admit and disconnect points of
+  §2.
+- The peer **sends** a frame by submitting it; the node **enqueues**
+  outbound frames and the peer **retrieves** them by polling. Text and
+  binary frames are retrieved over distinct retrieval paths, binary
+  frames reversibly encoded for transit (§2).
+- Because there is no server push, the node **MUST** retain a peer's
+  outbound frames until polled or the session closes; the peer **SHOULD**
+  poll often enough to bound response latency.
+- The **RECOMMENDED** default port is **5679**.
+
+Per-peer FIFO is provided by the per-peer queue. The binding is
+appropriate for command/response interactions; it is **not**
+appropriate for real-time audio.
+
+---
+
+## 5. MQTT binding
+
+The MQTT binding carries frames through a broker, fitting deployments
+that already run one (home automation, IoT fleets). It is **planned**:
+the design below is normative for an implementation but no reference
+implementation ships yet.
+
+- Frames travel on a **topic scheme** that separates directions and
+  status, namespaced per hub and per satellite — conventionally a
+  client-to-hub topic, a hub-to-client topic, and a retained status
+  topic per satellite.
+- A binding **MUST** carry control frames with an at-least-once
+  delivery guarantee (QoS 1) and **MAY** carry loss-tolerant audio
+  frames (**HIVEMIND-AUDIO-1**) with at-most-once delivery (QoS 0) for
+  latency. Per-topic ordering gives the required per-peer FIFO (§2).
+- Disconnect detection **MUST** use the broker's **last-will**
+  mechanism: each satellite registers a retained last-will on its
+  status topic so the hub learns of an ungraceful drop.
+- Broker-level authentication, if present, is **additional** to — never
+  a substitute for — the HiveMind handshake (**HIVEMIND-CRYPTO-1**),
+  which still runs in-payload. The broker **MUST** only ever see
+  ciphertext (§2 opacity).
+- A binding **MAY** obscure satellite identifiers in topic names where
+  the broker is not trusted with metadata.
+
+---
+
+## 6. Usenet binding
+
+The Usenet binding is an **experimental, high-latency, store-and-forward**
+carrier for covert or last-resort control links — useful when peers
+cannot reach each other directly. It is **not** suitable for audio.
+
+- Frames are posted as articles and retrieved by polling; delivery is
+  measured in poll intervals, not milliseconds.
+- Peers address each other with a **hashed-subject** scheme derived from
+  a shared per-peer secret, so an article's intended reader is
+  identifiable without naming the peer in the clear.
+- Each frame **MUST** be end-to-end encrypted independently
+  (consistent with **HIVEMIND-CRYPTO-1**'s peer-to-peer layer), because
+  the carrier is a public store; the transport's opacity (§2) is here a
+  hard requirement, not a courtesy.
+- Per-peer FIFO follows article order; large frames are chunked and
+  reassembled, with duplicate suppression on retrieval.
+
+---
+
+## 7. Conformance
+
+### A transport binding **MUST**:
+
+- carry **HIVEMIND-WIRE-1** frame bytes unaltered, encoding reversibly
+  if it cannot carry raw bytes (§2);
+- expose the admit → message-loop → disconnect lifecycle within which
+  the handshake and admission run (§2);
+- preserve per-peer FIFO ordering in both directions (§2);
+- treat frame contents as opaque, never depending on or rewriting them
+  (§2).
+
+### A transport binding **MUST NOT**:
+
+- substitute its own transport security for the session encryption of
+  **HIVEMIND-CRYPTO-1** (§2);
+- require ordering across different peers as a correctness condition
+  (§2).
+
+### Per-binding:
+
+- WebSocket **SHOULD** be supported by general-purpose implementations
+  and is the only binding here fit for real-time audio (§3).
+- HTTP **MUST** retain unpolled outbound frames until retrieved or the
+  session closes (§4).
+- MQTT **MUST** carry control frames at QoS 1 and use a retained
+  last-will for disconnect detection (§5).
+- Usenet **MUST** end-to-end encrypt every frame (§6).
+
+---
+
+## See also
+
+- **HIVEMIND-WIRE-1** — the frame bytes a transport carries.
+- **HIVEMIND-CRYPTO-1** — the handshake and encryption that run over a
+  transport.
+- **HIVEMIND-NODE-1** — what a node does with delivered frames.
+- **HIVEMIND-AUDIO-1** — why only persistent, low-latency bindings suit
+  audio.

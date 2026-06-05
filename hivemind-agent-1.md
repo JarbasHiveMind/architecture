@@ -1,0 +1,204 @@
+# Answering-Backend (Agent) Contract Specification
+
+**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 1 · **Status:** Draft
+
+This document defines the **answering backend** — the component a hub
+hands an admitted message to so it can be acted on or answered. It
+covers the backend's two response modes (§2), the bus-handling and
+response-isolation contract (§3), the natural-language streaming
+contract for `QUERY` and `CASCADE` (§4), and the decline-and-escalate
+rule (§5).
+
+It builds on **HIVEMIND-MSG-1** (the `BUS`, `QUERY`, and `CASCADE`
+messages the backend services), **HIVEMIND-NODE-1** (whose §5 streaming
+envelope this document fills in), **HIVEMIND-POLICY-1** (which admits a
+message before the backend ever sees it), and **HIVEMIND-BRIDGE-1**
+(which governs the Layer-1 boundary when the backend is a voice OS).
+
+The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
+**MAY**, and **RECOMMENDED** are used as in RFC 2119.
+
+---
+
+## 1. Scope
+
+This specification defines:
+
+- the **backend's place** (§2) — what a hub delegates to it and in what
+  modes;
+- **bus handling and isolation** (§3) — how a backend acts on a `BUS`
+  payload and how its responses are confined to the originating peer;
+- **natural-language streaming** (§4) — the chunk-then-terminate
+  contract behind `QUERY`/`CASCADE`, including the completion control
+  message;
+- **declining** (§5) — what a backend does when it cannot answer.
+
+This specification does **not** define:
+
+- the **inner Layer-1 message semantics** — what a payload *means* to a
+  voice OS is the host voice-OS specifications' concern, mediated by
+  **HIVEMIND-BRIDGE-1**;
+- **admission** — whether a message reaches the backend is
+  **HIVEMIND-POLICY-1**; the backend operates on already-admitted
+  messages;
+- the **backend's internal design** — whether it is a voice-OS bus, an
+  LLM persona, a media controller, or anything else; this spec fixes
+  only the observable contract at the hub boundary;
+- **binary/audio handling** — servicing `BINARY` payloads (raw audio,
+  STT, TTS) is **HIVEMIND-AUDIO-1**.
+
+---
+
+## 2. The backend's place
+
+A hub authenticates and admits a message, then delegates it to a single
+**answering backend**. The backend is whatever turns an admitted
+message into action or an answer. A hub has exactly one backend bound at
+a time; which one is a deployment choice and is **not** observable to
+peers.
+
+The backend services a message in one of two modes, selected by the
+message's type:
+
+- **Bus mode** — for a `BUS` payload (**HIVEMIND-MSG-1 §3**): the
+  backend acts on the inner Layer-1 message and **MAY** emit Layer-1
+  response messages, which the hub routes back to peers (§3).
+- **Query mode** — for a `QUERY` or `CASCADE` (**HIVEMIND-MSG-1 §3**):
+  the backend answers a natural-language question by **streaming**
+  response chunks (§4).
+
+A backend **MUST** support bus mode. A backend **MAY** support query
+mode; one that does not **MUST** decline (§5) so the hub can escalate.
+
+---
+
+## 3. Bus handling and response isolation
+
+In bus mode, the hub places the admitted inner Layer-1 message into the
+backend, carrying the originating peer's identity in the Layer-1
+`source` (per **HIVEMIND-BRIDGE-1 §3.1**) and its session (per
+**HIVEMIND-BRIDGE-1 §4**).
+
+The backend **MAY** emit zero or more Layer-1 response messages. For
+each response the hub observes:
+
+- The hub **MUST** deliver a response **only** to the peer or peers
+  named in the response's Layer-1 `destination`. A response that names
+  no peer of this hub is not delivered to any peer.
+- A peer **MUST NOT** receive a response generated for a different
+  peer. This **response isolation** is what lets many peers share one
+  backend without observing each other's traffic.
+- The hub wraps each delivered response as a `BUS` message
+  (**HIVEMIND-MSG-1**) addressed to the target peer, and **MAY**
+  overwrite its `source` for topology hiding per **HIVEMIND-BRIDGE-1
+  §3.3**.
+
+Isolation is keyed on the `destination` the backend sets. A backend
+that handles concurrent peers **MUST** stamp each response's
+`destination` with the peer it is for; a backend that fails to do so
+breaks isolation and is non-conformant.
+
+---
+
+## 4. Natural-language streaming
+
+In query mode the backend answers a natural-language utterance by
+producing an **ordered sequence of answer chunks**. This section fills
+in the streaming envelope that **HIVEMIND-NODE-1 §5** requires.
+
+### 4.1 The chunk stream
+
+- The backend produces **zero or more** answer chunks, each a unit of
+  answer text, **in order**.
+- The hub **MUST** relay each chunk toward the originator as it is
+  produced — not buffered to the end — preserving per-originator order
+  (**HIVEMIND-NODE-1 §5**, **HIVEMIND-BRIDGE-1 §6**).
+- Each relayed chunk **MUST** carry the query's identifier so the
+  originator can correlate chunks of concurrent queries.
+
+### 4.2 The completion control message
+
+When the backend has produced its last chunk, the hub **MUST** send a
+**completion control message** — a `BUS` message of type
+**`hive.query.complete`** — toward the originator. A receiver **MUST**
+treat `hive.query.complete` as the definitive end of that query's
+answer and **MUST NOT** expect further chunks for it.
+
+A hub **MUST NOT** send `hive.query.complete` for a query the backend
+**declined** (§5); completion marks a finished *answer*, not a finished
+*attempt*.
+
+### 4.3 `CASCADE` gathering
+
+For a `CASCADE`, every node that can answer streams its own chunk
+sequence and completion message (**HIVEMIND-NODE-1 §4**). The
+originating node gathers the per-responder streams and **MAY** select
+among them progressively as they arrive. A gatherer **MUST** key
+collected responses by query identifier and responder, and **SHOULD**
+bound the number of in-flight gatherings it retains so an unanswered
+`CASCADE` cannot accumulate state without limit.
+
+---
+
+## 5. Declining and escalation
+
+A backend that **cannot answer** a `QUERY`/`CASCADE` — because it has no
+natural-language capability, or because it produced no chunk for this
+utterance — **MUST** signal a decline rather than emit an empty answer.
+
+On a decline:
+
+- the hub **MUST NOT** send a `hive.query.complete` for that query
+  (§4.2);
+- the hub **SHOULD** escalate the query further upstream
+  (**HIVEMIND-NODE-1 §5**) so another node may answer;
+- the originator **MUST** be able to distinguish "answered with empty
+  content" (a completed stream of zero chunks followed by
+  `hive.query.complete`) from "declined" (no completion, escalation
+  instead). A backend that has *an* answer but it is empty completes;
+  a backend that has *no* answer declines.
+
+This distinction is the contract that makes escalation work: a decline
+is a request for someone else to try, an empty completion is a final
+answer that happens to be empty.
+
+---
+
+## 6. Conformance
+
+### A backend **MUST**:
+
+- support bus mode (§2);
+- stamp each emitted response's `destination` with the peer it is for,
+  so the hub can isolate responses per peer (§3);
+- in query mode, produce ordered answer chunks and let the hub relay
+  them incrementally (§4.1);
+- decline rather than emit an empty answer when it cannot answer (§5).
+
+### A hub **MUST**:
+
+- deliver a backend response only to the peer(s) its `destination`
+  names (§3);
+- relay query chunks incrementally and correlate them by query id
+  (§4.1);
+- send `hive.query.complete` after the last chunk of an answered query,
+  and **never** for a declined one (§4.2, §5);
+- escalate a declined query rather than returning an empty answer (§5).
+
+### A backend **MUST NOT**:
+
+- emit a response without a `destination`, or addressed to a peer it is
+  not answering (§3);
+- emit an empty answer in place of a decline (§5).
+
+---
+
+## See also
+
+- **HIVEMIND-MSG-1** — the `BUS`, `QUERY`, and `CASCADE` message types.
+- **HIVEMIND-NODE-1** — the routing and streaming envelope this backend
+  fills in (§5).
+- **HIVEMIND-POLICY-1** — the admission that precedes the backend.
+- **HIVEMIND-BRIDGE-1** — the Layer-1 boundary, identity stamping, and
+  session handling when the backend is a voice OS.
+- **HIVEMIND-AUDIO-1** — servicing audio `BINARY` payloads (STT/TTS).

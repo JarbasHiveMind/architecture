@@ -55,7 +55,41 @@ Policies that implicitly assume admin exemption should be made explicit.
 ## Binary payload "raw audio" underspecification
 
 `HiveMindBinaryPayloadType.RAW_AUDIO` is documented in code with a
-"TODO spec exactly what raw audio means." WIRE-1 §5 names the tag and
-its handling intent but, like the code, does not yet pin the audio
-sample format, rate, or framing. That belongs in a future revision or a
-dedicated audio-transport spec.
+"TODO spec exactly what raw audio means." AUDIO-1 §2 now pins the
+default (16 kHz / 16-bit / mono PCM) matching the `FakeMicrophone`
+constants and the hub's `sample_rate=16000`/`sample_width=2` fallbacks,
+but multi-channel, alternate codecs, and `RAW_AUDIO` chunk framing
+remain open (gaps §). WIRE-1 §5 still only names the tags.
+
+## Capability advertisement does not exist yet (CAP-1)
+
+CAP-1 is the most forward-looking spec in the set. Current code carries
+`site_id`, `session`, and `pubkey` in the encrypted HELLO but **no
+structured capability set** — there are no `audio.input`/`audio.output`/
+`display`/`processing.*` facts on the wire. CAP-1 specifies the
+mechanism (facts in the post-handshake encrypted identity message) and a
+small well-known vocabulary; implementations must add it. Until they do,
+every node is served under the §4 deployment defaults, which is exactly
+the backward-compatible behaviour CAP-1 mandates — so the spec is
+"ahead of" the code without breaking it.
+
+## Agent query uses a fresh per-query session (AGENT-1)
+
+The reference OVOS agent answers a `QUERY` by injecting the utterance
+under a fresh, query-scoped session id and correlating `speak` responses
+by a `query_id` in message context, terminating on
+`ovos.utterance.handled` or a timeout. AGENT-1 abstracts this as
+"ordered chunks correlated by query id, then a completion control
+message," and names the Layer-2 terminator `hive.query.complete`
+(the code's `QUERY_STREAM_END`). The 10-second answer timeout is an
+implementation detail left out of the normative text.
+
+## Agent "decline" is `NotImplementedError` / immediate `None`
+
+AGENT-1 §5's decline-vs-empty-completion distinction maps to the code's
+two signals: raising `NotImplementedError` (no NL backend) or yielding
+`None` before any chunk. Both cause the hub to escalate without sending
+`hive.query.complete`. The persona agent unconditionally yields `None`
+at the end, so an answered persona query completes; a no-backend agent
+declines. Implementations should keep these two outcomes wire-distinct,
+as the spec requires.

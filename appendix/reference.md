@@ -72,3 +72,38 @@ message; PBKDF2-SHA-256 key derivation for the password handshake.
 | 0 | JSON | Pre-shared key | None |
 | 1 | JSON | Password handshake | None |
 | 2 | JSON or binary | Password handshake | Optional |
+
+## Transport bindings (TRANSPORT-1)
+
+| Binding | Model | Default port | Ordering | Audio-fit | Status |
+|---|---|---|---|---|---|
+| WebSocket | Persistent socket | 5678 | socket FIFO | yes | reference |
+| HTTP | Polled, node-side queue | 5679 | per-peer queue | no | shipping |
+| MQTT | Broker pub/sub | broker's | per-topic FIFO | tolerable (QoS 0) | planned |
+| Usenet | Store-and-forward poll | — | article order | no | experimental |
+
+## Default raw-audio format (AUDIO-1 §2)
+
+signed 16-bit PCM, little-endian · 16000 Hz · mono. Overridable per
+payload via `sample_rate` / `sample_width` metadata.
+
+## Binary metadata by tag (AUDIO-1 §5)
+
+| Tag | Metadata fields |
+|---|---|
+| `RAW_AUDIO` / `STT_AUDIO_*` | `sample_rate`, `sample_width`; `lang` (STT) |
+| `TTS_AUDIO` | `lang`, `utterance`, `file_name` |
+| `FILE` | `file_name` |
+| `NUMPY_IMAGE` | `camera_id` |
+
+## Query streaming (AGENT-1 §4)
+
+ordered chunks (each tagged with the query id) → `hive.query.complete`
+control `BUS` message on the answered path. A **decline** sends no
+completion and triggers escalation (AGENT-1 §5).
+
+## Capability facts (CAP-1 §3, all optional)
+
+`audio.input`, `audio.output`, `display`, `processing.wakeword`,
+`processing.stt`, `processing.tts`. Absent fact ⇒ unknown ⇒ hub
+deployment default (not "false").

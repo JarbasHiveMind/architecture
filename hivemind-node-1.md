@@ -203,5 +203,8 @@ stopping at the first responder.
   before joining the topology.
 - **HIVEMIND-POLICY-1** — admission control applied at each hub before
   routing.
+- **HIVEMIND-AGENT-1** — the answering backend that produces the
+  `QUERY`/`CASCADE` chunk stream and the `hive.query.complete`
+  terminator this spec's §5 requires.
 - **HIVEMIND-BRIDGE-1** — the FIFO and session guarantees a hub honours
   when a `BUS`/`QUERY` crosses into a Layer-1 backend.

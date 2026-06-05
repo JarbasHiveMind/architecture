@@ -40,18 +40,21 @@ the session, and injecting admission decisions as session mutations.
 
 ## The stack taxonomy
 
-The seven specs group into three stacks:
+The eleven specs group into three stacks:
 
 - **Wire stack** — what travels over one link: the HiveMessage envelope
   and its message types (MSG-1), how it is encoded and binary-framed
-  (WIRE-1), and how it is authenticated and encrypted (CRYPTO-1).
+  (WIRE-1), how it is authenticated and encrypted (CRYPTO-1), the
+  carriers that move the frames (TRANSPORT-1), and how audio rides the
+  binary tags (AUDIO-1).
 - **Mesh stack** — how the network behaves: node roles and the routing
   of broadcast/propagate/escalate/cascade/query across nested
-  topologies (NODE-1), and how a satellite finds a hub in the first
-  place (DISCOVERY-1).
+  topologies (NODE-1), how a satellite finds a hub in the first place
+  (DISCOVERY-1), and what it advertises about itself once connected
+  (CAP-1).
 - **Admission and integration stack** — who is allowed and who handles:
-  the fail-closed policy chain (POLICY-1) and the voice-OS bridge
-  conformance (BRIDGE-1).
+  the fail-closed policy chain (POLICY-1), the answering-backend
+  contract (AGENT-1), and the voice-OS bridge conformance (BRIDGE-1).
 
 ## Reference implementations
 
