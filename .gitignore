@@ -1,0 +1,6 @@
+TODO.md
+.opencode/
+.claude/
+node_modules/
+*.tmp
+.DS_Store

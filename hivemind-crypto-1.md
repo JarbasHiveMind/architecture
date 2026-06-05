@@ -1,0 +1,204 @@
+# Handshake, Identity and Session Encryption Specification
+
+**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 1 · **Status:** Draft
+
+This document defines how two HiveMind nodes establish a trusted,
+encrypted session: node identity (§2), the connection handshake and
+its message sequence (§3), the session cipher and its use (§4), and
+the second, end-to-end encryption layer for peer-addressed `INTERCOM`
+messages (§5).
+
+It builds on **HIVEMIND-MSG-1** (the `HANDSHAKE`, `HELLO`, and
+`INTERCOM` message types) and **HIVEMIND-WIRE-1** (the protocol-version
+ladder negotiated here). Encryption defined here is applied to the
+encoded bytes that **HIVEMIND-WIRE-1** produces.
+
+The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
+**MAY**, and **RECOMMENDED** are used as in RFC 2119.
+
+---
+
+## 1. Scope
+
+This specification defines:
+
+- **node identity** (§2) — the long-lived identity a node presents;
+- the **handshake** (§3) — the ordered exchange that authenticates the
+  peers and derives a session key;
+- **session encryption** (§4) — the symmetric cipher and the
+  per-message guarantees;
+- the **`INTERCOM` end-to-end layer** (§5) — peer-to-peer encryption
+  that relays cannot read.
+
+This specification does **not** define:
+
+- **message framing or encoding** — those are **HIVEMIND-WIRE-1**;
+  this spec consumes the negotiated version and encoding;
+- **transport-level security** — running the carrier over TLS is a
+  deployment choice, complementary to and independent of the session
+  encryption here;
+- **admission control** — what an authenticated node is permitted to
+  do is **HIVEMIND-POLICY-1**; authentication answers *who*, not
+  *what*.
+
+---
+
+## 2. Node identity
+
+Every node has a long-lived **identity** comprising:
+
+- a **node identifier** — a human-meaningful name announced to peers;
+- an **asymmetric key pair** — a public key, shared with peers, and a
+  private key, never transmitted.
+
+A node **MUST** keep its private key secret and **MUST NOT** transmit
+it. A node's public key is announced in the clear during the handshake
+(§3) and is the basis of the end-to-end layer (§5). A node **SHOULD**
+persist its identity across restarts so peers can recognize it.
+
+Identity establishes *who a node is*. It is independent of any
+per-connection session key, which is ephemeral (§4).
+
+---
+
+## 3. The handshake
+
+When a node connects to a hub, the two exchange a fixed sequence of
+unencrypted `HELLO` and `HANDSHAKE` messages that authenticate the
+peers and derive a shared session key. After the sequence completes,
+all further traffic is encrypted (§4).
+
+### 3.1 Sequence
+
+1. **Hub announces itself** — `HELLO`, unencrypted: the hub sends its
+   public key and node identifier.
+2. **Hub states connection parameters** — `HANDSHAKE`, unencrypted:
+   the hub advertises whether the handshake is mandatory, whether
+   binary framing is supported, whether a pre-shared key or a password
+   handshake is available, whether unencrypted messages will be
+   dropped (`crypto_required`), and the minimum and maximum protocol
+   versions it supports (**HIVEMIND-WIRE-1 §2**).
+3. **Node initiates key exchange** — `HANDSHAKE`, unencrypted: the node
+   replies with its binary-framing capability and a handshake
+   **envelope** for the hub to validate.
+4. **Hub completes key exchange** — `HANDSHAKE`, unencrypted: the hub
+   validates the node's envelope, derives the session key, and returns
+   its own envelope for the node to validate.
+5. **Node sends session data** — `HELLO`, **encrypted**: once the key
+   is established, the node sends its session data, site identifier,
+   and its public key for the end-to-end layer (§5).
+
+A node **MUST** complete this sequence before exchanging any
+application message, unless a key was exchanged out of band (§3.3).
+
+### 3.2 Authentication modes
+
+A handshake authenticates by one of:
+
+- **Password handshake** (the common mode) — both peers know a shared
+  secret. The session key is derived from the password and a
+  per-handshake random salt using **PBKDF2** (SHA-256, a high iteration
+  count). A fresh salt per handshake **MUST** be used so that two
+  sessions sharing the same password derive different keys.
+- **Asymmetric (public-key) handshake** — the hub presents its public
+  key; the node verifies the hub's authenticity, and the symmetric
+  session key is transmitted encrypted under the public key. First-time
+  connections **MAY** use implicit trust when no prior public key is
+  known; an implementation **SHOULD** support out-of-band verification
+  of public keys to resist a machine-in-the-middle.
+
+A node **MUST** treat an authentication failure as fatal: the
+handshake terminates and the connection is rejected.
+
+### 3.3 Skipping the handshake
+
+If a symmetric key was exchanged out of band beforehand, the peers
+**MAY** skip the handshake and use that pre-shared key directly. A hub
+that advertised `crypto_required` **MUST** still drop any subsequent
+unencrypted message.
+
+---
+
+## 4. Session encryption
+
+After the handshake, both peers hold a shared symmetric **session
+key**. All further messages are encrypted with it.
+
+- The session cipher is an **AEAD** cipher negotiated from a
+  preference-ordered set; the registered ciphers are
+  `CHACHA20-POLY1305` and `AES-GCM` (AES-256-GCM). A node **MUST**
+  support at least one and **MUST** select the most-preferred cipher
+  both peers support.
+- Each message **MUST** use a **fresh, unique initialization vector**
+  (12 bytes). Reusing an IV under the same key is a conformance
+  failure.
+- The AEAD tag provides integrity: a receiver **MUST** reject any
+  message whose authentication tag does not verify.
+
+The session key is **ephemeral**: it lives only for the duration of the
+connection, and a reconnection **MUST** renegotiate a fresh key. A node
+that advertised `crypto_required` **MUST** drop any unencrypted message
+received after the handshake.
+
+---
+
+## 5. The `INTERCOM` end-to-end layer
+
+`INTERCOM` messages (**HIVEMIND-MSG-1 §3**) carry traffic addressed to
+a specific peer that **intermediate relay nodes must not be able to
+read**. They add a second encryption layer on top of the per-hop
+session encryption of §4.
+
+- An `INTERCOM` payload **MUST** be signed by the originating peer and
+  encrypted to the **target peer's public key** (§2), so that only the
+  named target can decrypt it.
+- A relay node forwarding an `INTERCOM` message **MUST** treat the
+  payload as opaque: it routes by the envelope metadata
+  (**HIVEMIND-MSG-1 §5**) and **MUST NOT** attempt to decrypt or
+  rewrite the payload.
+- The target peer **MUST** verify the signature before acting on the
+  payload and **MUST** reject a message whose signature does not
+  verify.
+
+This layer makes peer-to-peer confidentiality independent of the trust
+placed in any relay along the path.
+
+---
+
+## 6. Conformance
+
+### A node **MUST**:
+
+- hold a long-lived identity and keep its private key secret (§2);
+- complete the handshake sequence (§3.1) before any application
+  message, unless a key was pre-shared out of band (§3.3);
+- use a fresh per-handshake salt for password derivation (§3.2);
+- treat authentication failure as a fatal, connection-rejecting error
+  (§3.2);
+- encrypt all post-handshake traffic with the negotiated AEAD cipher
+  and a unique IV per message (§4);
+- reject any message whose AEAD tag fails to verify (§4);
+- renegotiate a fresh session key on every reconnection (§4);
+- drop unencrypted post-handshake messages when `crypto_required` was
+  advertised (§4);
+- keep `INTERCOM` payloads opaque when relaying and verify their
+  signature when they are the target (§5).
+
+### A node **MUST NOT**:
+
+- transmit its private key (§2);
+- reuse an IV under the same session key (§4);
+- decrypt or rewrite an `INTERCOM` payload it is merely relaying (§5).
+
+---
+
+## See also
+
+- **HIVEMIND-MSG-1** — the `HANDSHAKE`, `HELLO`, and `INTERCOM` message
+  types.
+- **HIVEMIND-WIRE-1** — the protocol-version ladder and encodings
+  negotiated in the handshake.
+- **HIVEMIND-NODE-1** — how `INTERCOM` and other types are routed
+  across the mesh.
+- **HIVEMIND-POLICY-1** — what an authenticated node is permitted to
+  do.
