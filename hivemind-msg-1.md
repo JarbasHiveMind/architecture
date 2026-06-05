@@ -1,6 +1,6 @@
 # HiveMessage Envelope and Message Types Specification
 
-**Spec ID:** HIVEMIND-MSG-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-MSG-1 · **Version:** 2 · **Status:** Draft
 
 This document defines the **HiveMessage** — the single unit of
 communication exchanged between nodes of a HiveMind mesh. It covers
@@ -99,6 +99,12 @@ different routing intent. New routing intents are introduced by adding
 a type to this registry in a new version of this spec, never by
 overloading an existing one.
 
+This registry is the **canonical** set of types. `PONG` is **not** a
+type: keepalive is served by the bidirectional `PING`. Not every type
+has a compact binary encoding — `QUERY`, `CASCADE`, and `RENDEZVOUS`
+are carried only as text-encoded frames; the binary-coverage rules are
+normative in **HIVEMIND-WIRE-1 §4.2–§4.3**.
+
 `THIRDPRTY` is the sanctioned extension point for application-specific
 traffic: a node **MUST** forward or ignore an unrecognized
 `THIRDPRTY` payload but **MUST NOT** reject the connection over it.
@@ -141,11 +147,13 @@ where present:
 - **`source_peer`** — an identifier for the immediate peer that handed
   this message to the current node. A node **MUST** set this when it
   cannot otherwise be derived from the connection.
-- **`route`** — the ordered list of node identifiers the message has
-  traversed. A node that forwards a routing message (`PROPAGATE`,
-  `ESCALATE`, `CASCADE`, `PING`) **MUST** append its own identifier to
-  `route` and **MUST NOT** forward a message whose `route` already
-  contains its identifier, to prevent loops.
+- **`route`** — the ordered list of **hops** the message has traversed.
+  Each hop is a structured entry, not a bare string: it records at
+  least the forwarding node in a `source` field, so that a response can
+  be walked back along the recorded path. A node that forwards a
+  routing message (`PROPAGATE`, `ESCALATE`, `CASCADE`, `PING`) **MUST**
+  append a hop naming itself and **MUST NOT** forward a message whose
+  `route` already contains a hop naming it, to prevent loops.
 - **`destination`** — when present, names the peer a response is bound
   for. A node **MUST** use it to route responses back toward the
   originator.

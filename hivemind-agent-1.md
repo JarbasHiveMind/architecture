@@ -1,6 +1,6 @@
 # Answering-Backend (Agent) Contract Specification
 
-**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 2 · **Status:** Draft
 
 This document defines the **answering backend** — the component a hub
 hands an admitted message to so it can be acted on or answered. It
@@ -134,9 +134,10 @@ For a `CASCADE`, every node that can answer streams its own chunk
 sequence and completion message (**HIVEMIND-NODE-1 §4**). The
 originating node gathers the per-responder streams and **MAY** select
 among them progressively as they arrive. A gatherer **MUST** key
-collected responses by query identifier and responder, and **SHOULD**
-bound the number of in-flight gatherings it retains so an unanswered
-`CASCADE` cannot accumulate state without limit.
+collected responses by query identifier and responder, and **MUST NOT**
+let the state for never-completed `CASCADE` gatherings accumulate
+without limit. How that limit is enforced — eviction, timeout, or a
+cap — is the implementation's choice.
 
 ---
 

@@ -83,7 +83,3 @@ the document where the term is defined or principally used.
   `STT_AUDIO_HANDLE` (transcribe and act) (HIVEMIND-AUDIO-1 §3).
 - **Processing split** — where audio handling divides between satellite
   and hub (HIVEMIND-AUDIO-1 §6).
-- **Capability fact** — a named, optional assertion of what a node can do
-  (HIVEMIND-CAP-1 §3).
-- **Deployment default** — the conservative assumption a hub makes about
-  an un-advertised capability (HIVEMIND-CAP-1 §4).

@@ -7,7 +7,10 @@ Quick lookup tables collected from the normative specs.
 
 ## Message types (MSG-1 §3)
 
-| Type | Wire value (string) | Binary code (WIRE-1 §4.2) | Routing intent |
+Binary code per WIRE-1 §4.2; `text-only` means no binary code — sent as
+a text-encoded frame even on a v2 connection (WIRE-1 §4.3).
+
+| Type | Wire value (string) | Binary code | Routing intent |
 |---|---|---|---|
 | `HANDSHAKE` | `shake` | 0 | Cipher/key negotiation |
 | `BUS` | `bus` | 1 | Carry a Layer-1 bus message |
@@ -17,12 +20,13 @@ Quick lookup tables collected from the normative specs.
 | `ESCALATE` | `escalate` | 5 | Upstream to authority |
 | `INTERCOM` | `intercom` | 6 | Peer-to-peer, end-to-end |
 | `PING` | `ping` | 7 | Map / keepalive |
-| `PONG` | — | 8 | (binary table only; see divergences §5) |
+| *(reserved)* | — | 8 | reserved (legacy `PONG`, not a type) |
 | `HELLO` | `hello` | 9 | Identity announcement |
 | `THIRDPRTY` | `3rdparty` | 10 | User-land |
-| `QUERY` | `query` | — | NL query, stop at first answer |
-| `CASCADE` | `cascade` | — | Scatter/gather query |
-| `RENDEZVOUS` | `rendezvous` | — | Rendezvous exchange |
+| *(reserved)* | — | 11 | reserved / unassigned |
+| `QUERY` | `query` | text-only | NL query, stop at first answer |
+| `CASCADE` | `cascade` | text-only | Scatter/gather query |
+| `RENDEZVOUS` | `rendezvous` | text-only | Rendezvous exchange |
 | `BINARY` | `bin` | 12 | Raw bytes container |
 
 ## Binary payload tags (WIRE-1 §5)
@@ -101,9 +105,3 @@ payload via `sample_rate` / `sample_width` metadata.
 ordered chunks (each tagged with the query id) → `hive.query.complete`
 control `BUS` message on the answered path. A **decline** sends no
 completion and triggers escalation (AGENT-1 §5).
-
-## Capability facts (CAP-1 §3, all optional)
-
-`audio.input`, `audio.output`, `display`, `processing.wakeword`,
-`processing.stt`, `processing.tts`. Absent fact ⇒ unknown ⇒ hub
-deployment default (not "false").

@@ -1,6 +1,6 @@
 # Handshake, Identity and Session Encryption Specification
 
-**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 2 · **Status:** Draft
 
 This document defines how two HiveMind nodes establish a trusted,
 encrypted session: node identity (§2), the connection handshake and
@@ -93,19 +93,26 @@ application message, unless a key was exchanged out of band (§3.3).
 
 ### 3.2 Authentication modes
 
-A handshake authenticates by one of:
+A handshake authenticates by one of two modes. The **password
+handshake** is the **baseline**: every conformant implementation
+**MUST** support it. The **asymmetric handshake** is **optional and
+provisional** — implementations **MAY** support it, and the details
+below are expected to tighten in a future version.
 
-- **Password handshake** (the common mode) — both peers know a shared
-  secret. The session key is derived from the password and a
+- **Password handshake** (baseline, **MUST** support) — both peers know
+  a shared secret. The session key is derived from the password and a
   per-handshake random salt using **PBKDF2** (SHA-256, a high iteration
   count). A fresh salt per handshake **MUST** be used so that two
   sessions sharing the same password derive different keys.
-- **Asymmetric (public-key) handshake** — the hub presents its public
-  key; the node verifies the hub's authenticity, and the symmetric
-  session key is transmitted encrypted under the public key. First-time
-  connections **MAY** use implicit trust when no prior public key is
-  known; an implementation **SHOULD** support out-of-band verification
-  of public keys to resist a machine-in-the-middle.
+- **Asymmetric (public-key) handshake** (optional, provisional) — the
+  hub presents its public key; the node verifies the hub's authenticity,
+  and the symmetric session key is transmitted encrypted under the
+  public key. First-time connections **MAY** use implicit trust when no
+  prior public key is known; an implementation that offers this mode
+  **SHOULD** support out-of-band verification of public keys to resist a
+  machine-in-the-middle. Because this mode is not yet fully specified, a
+  deployment that requires strong authentication today **SHOULD** rely
+  on the password handshake.
 
 A node **MUST** treat an authentication failure as fatal: the
 handshake terminates and the connection is rejected.
@@ -203,5 +210,3 @@ placed in any relay along the path.
 - **HIVEMIND-POLICY-1** — what an authenticated node is permitted to
   do.
 - **HIVEMIND-TRANSPORT-1** — the carrier the handshake runs over.
-- **HIVEMIND-CAP-1** — the capability advertisement carried in the
-  post-handshake encrypted identity message.

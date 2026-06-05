@@ -1,6 +1,6 @@
 # Transport Bindings Specification
 
-**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 2 · **Status:** Draft
 
 This document defines the **transport contract** — the obligations any
 carrier must meet to move HiveMessages between nodes (§2) — and the
@@ -127,10 +127,12 @@ appropriate for real-time audio.
 
 ## 5. MQTT binding
 
+> **Status: Provisional.** This binding is specified ahead of a
+> reference implementation. Its requirements are expected to tighten
+> once one exists; conformance against it is provisional until then.
+
 The MQTT binding carries frames through a broker, fitting deployments
-that already run one (home automation, IoT fleets). It is **planned**:
-the design below is normative for an implementation but no reference
-implementation ships yet.
+that already run one (home automation, IoT fleets).
 
 - Frames travel on a **topic scheme** that separates directions and
   status, namespaced per hub and per satellite — conventionally a
@@ -154,9 +156,12 @@ implementation ships yet.
 
 ## 6. Usenet binding
 
-The Usenet binding is an **experimental, high-latency, store-and-forward**
-carrier for covert or last-resort control links — useful when peers
-cannot reach each other directly. It is **not** suitable for audio.
+> **Status: Provisional (experimental).** A niche, low-maturity carrier;
+> its requirements are provisional and may change as it is exercised.
+
+The Usenet binding is a **high-latency, store-and-forward** carrier for
+covert or last-resort control links — useful when peers cannot reach
+each other directly. It is **not** suitable for audio.
 
 - Frames are posted as articles and retrieved by polling; delivery is
   measured in poll intervals, not milliseconds.

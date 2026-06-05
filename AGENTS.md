@@ -37,7 +37,7 @@ into three stacks:
   bindings) → `hivemind-audio-1.md` (audio binary transport).
 - **Mesh stack** — `hivemind-node-1.md` (node roles, relay topology,
   routing, query streaming) → `hivemind-discovery-1.md` (hub discovery
-  and pairing) → `hivemind-cap-1.md` (capability advertisement).
+  and pairing).
 - **Admission and integration stack** — `hivemind-policy-1.md`
   (admission chain, verdicts, mutations, deny codes) →
   `hivemind-agent-1.md` (answering-backend contract) →

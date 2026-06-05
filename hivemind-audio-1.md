@@ -1,6 +1,6 @@
 # Audio Binary Transport Specification
 
-**Spec ID:** HIVEMIND-AUDIO-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-AUDIO-1 · **Version:** 2 · **Status:** Draft
 
 This document defines how audio and related media travel as `BINARY`
 messages: the default raw-audio format (§2), the two speech-to-text
@@ -66,6 +66,14 @@ negotiation in a raw stream.
 hub-processes case (§6) and **SHOULD** be sent only over a persistent,
 low-latency transport (**HIVEMIND-TRANSPORT-1 §3**).
 
+For a `RAW_AUDIO` stream, **endpointing is the hub's responsibility**:
+the hub detects utterance boundaries (voice-activity detection) within
+the stream it receives. This is the opposite of the STT tags (§3),
+where the satellite has **already** endpointed and submits one complete
+utterance per payload. A sender **MAY** gate silence locally to save
+bandwidth, but doing so does not transfer endpointing authority — on a
+`RAW_AUDIO` stream the hub still decides where an utterance ends.
+
 ---
 
 ## 3. STT request modes
@@ -103,9 +111,8 @@ giving at least the spoken text and its language, so the receiver can
 log, caption, or de-duplicate playback. The audio is a self-contained
 clip (a complete encoded audio file), not a stream.
 
-A satellite that advertises no audio output (**HIVEMIND-CAP-1**)
-**SHOULD NOT** be sent `TTS_AUDIO`; a hub **MAY** suppress synthesis for
-such peers.
+A hub **SHOULD NOT** send `TTS_AUDIO` to a peer it knows has no audio
+output, and **MAY** suppress synthesis for such peers.
 
 ---
 
@@ -147,9 +154,9 @@ split uses, not a normative requirement.
 | Microphone, VAD, wake word, STT, TTS | Backend only | `BUS` text utterance (no audio on the wire) |
 
 The lighter the satellite, the earlier in the pipeline it offloads, and
-the more audio it streams. A satellite **SHOULD** advertise which split
-it implements (**HIVEMIND-CAP-1**) so the hub knows whether to expect a
-raw stream, a per-utterance STT payload, or already-transcribed text.
+the more audio it streams. Which split a satellite implements determines
+which tag it sends — a raw stream, a per-utterance STT payload, or
+already-transcribed text on a `BUS` message.
 
 ---
 
@@ -188,5 +195,3 @@ raw stream, a per-utterance STT payload, or already-transcribed text.
 - **HIVEMIND-MSG-1** — the `BINARY` message type.
 - **HIVEMIND-AGENT-1** — the backend that services injected utterances.
 - **HIVEMIND-TRANSPORT-1** — why audio needs a persistent transport.
-- **HIVEMIND-CAP-1** — how a satellite advertises its audio capabilities
-  and processing split.

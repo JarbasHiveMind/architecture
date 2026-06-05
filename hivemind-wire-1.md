@@ -1,6 +1,6 @@
 # Wire Encoding and Binary Framing Specification
 
-**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 2 · **Status:** Draft
 
 This document defines how a **HiveMessage** (HIVEMIND-MSG-1) is
 serialized for transport: the protocol-version ladder (§2), the
@@ -124,15 +124,38 @@ integer with the following assignment:
 | 5 | `ESCALATE` |
 | 6 | `INTERCOM` |
 | 7 | `PING` |
-| 8 | `PONG` |
+| 8 | *reserved* |
 | 9 | `HELLO` |
 | 10 | `THIRDPRTY` |
+| 11 | *reserved* |
 | 12 | `BINARY` |
 
 A receiver **MUST** map the 5-bit value back to its message type and
-**MUST** reject a frame carrying an unassigned value as malformed. The
-5-bit width reserves room for future types without changing the header
-layout.
+**MUST** reject a frame carrying an unassigned or reserved value as
+malformed. The 5-bit width reserves room for future types without
+changing the header layout.
+
+Code **8** is **reserved**: it once carried a distinct `PONG`, which is
+not a type in the **HIVEMIND-MSG-1 §3** registry (keepalive uses the
+bidirectional `PING`). Code **11** is **reserved** and unassigned. A
+sender **MUST NOT** emit either; the codes are retained, not reused, to
+keep existing decoders stable.
+
+### 4.3 Types with no binary encoding
+
+The table in §4.2 covers the **payload-bearing, per-link** types. The
+**routing and streaming wrapper** types — `QUERY`, `CASCADE`, and
+`RENDEZVOUS` (**HIVEMIND-MSG-1 §3**) — have **no binary code** and
+**MUST** be sent as text-encoded frames (§3), even on a version-2
+connection that uses binary framing for other messages. A version-2
+connection therefore mixes binary frames (for `BUS`, `BINARY`, and the
+other coded types) with text frames (for the wrapper types) as needed.
+A receiver **MUST** accept both forms on the same connection.
+
+This is a deliberate limitation, not an omission: the wrapper types
+carry a nested HiveMessage (**HIVEMIND-MSG-1 §4**) rather than a
+compact per-link payload, so the binary frame's density buys nothing
+for them.
 
 ---
 

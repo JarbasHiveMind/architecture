@@ -151,5 +151,3 @@ Discovery makes connection *possible*; the handshake makes it *safe*.
 - **HIVEMIND-NODE-1** — the topology a satellite joins once connected.
 - **HIVEMIND-MSG-1** — the `RENDEZVOUS` message type reserved for
   rendezvous exchange.
-- **HIVEMIND-CAP-1** — what a node advertises about itself once
-  connected and authenticated.
