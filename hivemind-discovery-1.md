@@ -1,6 +1,6 @@
 # Hub Discovery and Pairing Specification
 
-**Spec ID:** HIVEMIND-DISCOVERY-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-DISCOVERY-1 · **Version:** 2 · **Status:** Draft
 
 This document defines how a satellite **finds** a hub to connect to
 before the handshake begins: the discovery methods (§2), what an
@@ -46,7 +46,7 @@ support several. The defined methods are:
 | Method | Reach | Summary |
 |---|---|---|
 | **Beacon** | LAN | A zero-dependency UDP broadcast on the local network. The default method. |
-| **mDNS** | LAN | Multicast-DNS service advertisement; optional, via a presence component. |
+| **mDNS** | LAN | Multicast-DNS service advertisement; optional. |
 | **GGWave** | Proximity | Audio-encoded pairing for devices in physical earshot. |
 | **Rendezvous** | WAN | A dead-drop exchange through a rendezvous node when peers cannot reach each other directly. |
 | **Manual** | Any | The hub address is configured directly on the satellite. |
@@ -60,8 +60,8 @@ discovery method**. It works only within a broadcast domain.
 
 ### 2.2 mDNS
 
-A hub **MAY** advertise itself over multicast DNS via a presence
-component. mDNS is **optional** and is appropriate where the network
+A hub **MAY** advertise itself over multicast DNS. mDNS is
+**optional** and is appropriate where the network
 already relies on multicast service discovery.
 
 ### 2.3 GGWave (proximity pairing)

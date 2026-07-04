@@ -1,6 +1,6 @@
 # Audio Binary Transport Specification
 
-**Spec ID:** HIVEMIND-AUDIO-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-AUDIO-1 · **Version:** 3 · **Status:** Draft
 
 This document defines how audio and related media travel as `BINARY`
 messages: the default raw-audio format (§2), the two speech-to-text
@@ -63,8 +63,9 @@ negotiation in a raw stream.
 
 `RAW_AUDIO` is a **continuous stream**: a sender emits successive
 `RAW_AUDIO` payloads as audio is captured. It is the satellite-streams,
-hub-processes case (§6) and **SHOULD** be sent only over a persistent,
-low-latency transport (**HIVEMIND-TRANSPORT-1 §3**).
+hub-processes case (§6) and **MUST NOT** be streamed over a transport
+unfit for real-time delivery where a persistent, low-latency one
+(**HIVEMIND-TRANSPORT-1 §3**) is available.
 
 For a `RAW_AUDIO` stream, **endpointing is the hub's responsibility**:
 the hub detects utterance boundaries (voice-activity detection) within

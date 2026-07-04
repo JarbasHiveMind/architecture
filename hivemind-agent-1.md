@@ -1,6 +1,6 @@
 # Answering-Backend (Agent) Contract Specification
 
-**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 3 · **Status:** Draft
 
 This document defines the **answering backend** — the component a hub
 hands an admitted message to so it can be acted on or answered. It
@@ -153,6 +153,12 @@ On a decline:
   (§4.2);
 - the hub **SHOULD** escalate the query further upstream
   (**HIVEMIND-NODE-1 §5**) so another node may answer;
+- a decline is **wire-invisible** to the originator: an intermediate
+  node that declines escalates silently, sending nothing back down.
+  Only at the **top of the chain** — a declining node with no upstream
+  to escalate to — **MUST** the originator receive an explicit error
+  response, a `BUS` message of type **`hive.query.timeout`** carrying
+  the query identifier (`query_id`) and `error: "no_answer"`;
 - the originator **MUST** be able to distinguish "answered with empty
   content" (a completed stream of zero chunks followed by
   `hive.query.complete`) from "declined" (no completion, escalation

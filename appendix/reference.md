@@ -7,8 +7,9 @@ Quick lookup tables collected from the normative specs.
 
 ## Message types (MSG-1 §3)
 
-Binary code per WIRE-1 §4.2; `text-only` means no binary code — sent as
-a text-encoded frame even on a v2 connection (WIRE-1 §4.3).
+Wire strings are **normative** in MSG-1 §3; binary codes per WIRE-1
+§4.2; `text-only` means no binary code — sent as a text-encoded frame
+even on a v2 connection (WIRE-1 §4.3).
 
 | Type | Wire value (string) | Binary code | Routing intent |
 |---|---|---|---|
@@ -58,6 +59,12 @@ message; PBKDF2-SHA-256 key derivation for the password handshake.
 | `acl_disallowed_type` | message-type gate | type not in client whitelist |
 | `policy_error` | chain runner | policy or mutation raised |
 | `policy_chain_unavailable` | fallback | chain could not be built |
+
+Deployment-policy codes (minted by individual policies, **not**
+registered in POLICY-1 §6):
+
+| Code | Source | Meaning |
+|---|---|---|
 | `session_id_default_forbidden` | bridge/session policy | unauthorized use of reserved default session |
 
 ## Layer-2 vs Layer-1 — what lives where (BRIDGE-1 §5)

@@ -1,6 +1,6 @@
 # Transport Bindings Specification
 
-**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 3 · **Status:** Draft
 
 This document defines the **transport contract** — the obligations any
 carrier must meet to move HiveMessages between nodes (§2) — and the
@@ -85,8 +85,12 @@ general-purpose implementation **SHOULD** support.
 - It is a **persistent, bidirectional** connection: once open, either
   side sends a frame at any time, and ordering is the socket's native
   FIFO.
-- The connecting peer presents its credential at connection open. On
-  success the node admits the peer and the handshake begins.
+- The connecting peer presents its credential at connection open: it
+  connects to `ws(s)://host:port` with a URL query parameter
+  **`authorization`** whose value is
+  `base64(useragent + ":" + access_key)`. No headers or first-message
+  authentication are used. On success the node admits the peer and the
+  handshake begins.
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).
@@ -94,7 +98,8 @@ general-purpose implementation **SHOULD** support.
 - Closing the socket is the disconnect signal.
 
 Its persistent, low-latency nature makes it the only binding in this
-spec suitable for real-time audio streaming (**HIVEMIND-AUDIO-1**).
+spec **RECOMMENDED** for real-time audio streaming
+(**HIVEMIND-AUDIO-1**).
 
 ---
 
@@ -132,12 +137,12 @@ appropriate for real-time audio.
 > once one exists; conformance against it is provisional until then.
 
 The MQTT binding carries frames through a broker, fitting deployments
-that already run one (home automation, IoT fleets).
+that already run one (home automation, IoT deployments).
 
 - Frames travel on a **topic scheme** that separates directions and
-  status, namespaced per hub and per satellite — conventionally a
-  client-to-hub topic, a hub-to-client topic, and a retained status
-  topic per satellite.
+  status, namespaced per hub and per satellite. A binding **MUST**
+  define a topic scheme comprising a client-to-hub topic, a
+  hub-to-client topic, and a retained status topic per satellite.
 - A binding **MUST** carry control frames with an at-least-once
   delivery guarantee (QoS 1) and **MAY** carry loss-tolerant audio
   frames (**HIVEMIND-AUDIO-1**) with at-most-once delivery (QoS 0) for
@@ -199,7 +204,7 @@ each other directly. It is **not** suitable for audio.
 ### Per-binding:
 
 - WebSocket **SHOULD** be supported by general-purpose implementations
-  and is the only binding here fit for real-time audio (§3).
+  and is the only binding here **RECOMMENDED** for real-time audio (§3).
 - HTTP **MUST** retain unpolled outbound frames until retrieved or the
   session closes (§4).
 - MQTT **MUST** carry control frames at QoS 1 and use a retained

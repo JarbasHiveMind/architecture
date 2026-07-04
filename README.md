@@ -78,26 +78,26 @@ is voluntary; conformance, once adopted, is not.
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 2 | Draft |
-| HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 2 | Draft |
-| HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 2 | Draft |
-| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 2 | Draft · MQTT/Usenet bindings provisional |
-| HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 2 | Draft |
+| HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 3 | Draft |
+| HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 3 | Draft |
+| HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 3 | Draft |
+| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 3 | Draft · MQTT/Usenet bindings provisional |
+| HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 3 | Draft |
 
 ### Mesh stack — how the network behaves
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-NODE-1 | [Node Roles, Relay Topology and Routing](hivemind-node-1.md) | 1 | Draft |
-| HIVEMIND-DISCOVERY-1 | [Hub Discovery and Pairing](hivemind-discovery-1.md) | 1 | Draft |
+| HIVEMIND-NODE-1 | [Node Roles, Relay Topology and Routing](hivemind-node-1.md) | 2 | Draft |
+| HIVEMIND-DISCOVERY-1 | [Hub Discovery and Pairing](hivemind-discovery-1.md) | 2 | Draft |
 
 ### Admission and integration stack — who is allowed, who handles
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-POLICY-1 | [Policy Admission Chain](hivemind-policy-1.md) | 1 | Draft |
-| HIVEMIND-BRIDGE-1 | [Voice-OS Bridge Conformance](hivemind-bridge-1.md) | 1 | Draft |
-| HIVEMIND-AGENT-1 | [Answering-Backend (Agent) Contract](hivemind-agent-1.md) | 2 | Draft |
+| HIVEMIND-POLICY-1 | [Policy Admission Chain](hivemind-policy-1.md) | 2 | Draft |
+| HIVEMIND-BRIDGE-1 | [Voice-OS Bridge Conformance](hivemind-bridge-1.md) | 2 | Draft |
+| HIVEMIND-AGENT-1 | [Answering-Backend (Agent) Contract](hivemind-agent-1.md) | 3 | Draft |
 
 Each spec carries its own scope statement, normative body, and
 conformance section. Open the document for the full picture — the

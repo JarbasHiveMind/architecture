@@ -1,6 +1,6 @@
 # Policy Admission Chain Specification
 
-**Spec ID:** HIVEMIND-POLICY-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-POLICY-1 · **Version:** 2 · **Status:** Draft
 
 This document defines **admission control** in a HiveMind hub: the
 chain of policies every inbound message crosses before reaching the
@@ -49,9 +49,10 @@ This specification does **not** define:
 ## 2. The admission chain
 
 A hub admits messages through an ordered **chain** of policies. Every
-message that carries application intent — every `BUS` message and every
-`BINARY` payload — **MUST** cross the chain before reaching the
-answering backend.
+inbound message crosses the message-type gate (§4); in addition, every
+message that carries application content — every `BUS` message and
+every `BINARY` payload — **MUST** cross the full chain before reaching
+the answering backend.
 
 - The chain calls each policy **in order**.
 - Each policy returns a **verdict** (§3): an allow (optionally carrying
@@ -90,7 +91,7 @@ example, attaching a restriction that the backend will honour.
 Mutation types are **specific to the backend** they target and travel
 with the policy that targets that backend, not with this spec. A
 mutation that targets a Layer-1 backend **MUST** apply its change at
-the boundary defined by **HIVEMIND-BRIDGE-1 §4.2**.
+the boundary defined by **HIVEMIND-BRIDGE-1 §5**.
 
 Deny **codes** are stable identifiers meant for programmatic handling
 (§6). A policy author **MUST** use stable codes and **SHOULD** reuse a
@@ -115,7 +116,7 @@ enforces a per-client **allowed-types whitelist**:
 The allowed-types whitelist is HiveMind's **Layer-2 gate**. It is a
 property of the *client's mesh credentials*, **not** a Layer-1 session
 field, and **MUST NOT** be confused with the session restrictions a
-backend-specific mutation may inject (**HIVEMIND-BRIDGE-1 §4**).
+backend-specific mutation may inject (**HIVEMIND-BRIDGE-1 §5**).
 
 ---
 

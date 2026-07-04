@@ -1,6 +1,6 @@
 # Node Roles, Relay Topology and Routing Specification
 
-**Spec ID:** HIVEMIND-NODE-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-NODE-1 · **Version:** 2 · **Status:** Draft
 
 This document defines the **mesh**: the roles a node can play (§2), how
 nodes compose into relay and nested topologies (§3), how each routing
@@ -36,9 +36,8 @@ This specification does **not** define:
 - **admission control** — whether a node may send a routing type is
   **HIVEMIND-POLICY-1**;
 - the **agent that answers a query** — the contract for the backend
-  that produces answer chunks is out of scope for this version (it is
-  flagged as planned in the appendix); this spec defines only the
-  streaming envelope around it.
+  that produces answer chunks is defined in **HIVEMIND-AGENT-1**; this
+  specification defines only the streaming envelope around it.
 
 ---
 
@@ -133,9 +132,12 @@ governs *how the message travels*; the inner wrapped message
   mesh like `PROPAGATE`, but **gathers responses** from the nodes that
   receive it. Individual responses are optional; the originator
   collects whatever returns.
-- **`PING`** — traverses the mesh like `CASCADE` but exists to **map
-  reachability and keep connections alive**, not to deliver
-  application work.
+- **`PING`** — travels **wrapped inside a `PROPAGATE`** and fans out
+  across the mesh; each recipient replies with its own `PING` carrying
+  the same `flood_id` (likewise `PROPAGATE`-wrapped), and nodes drop
+  messages whose `flood_id` they have already seen
+  (**HIVEMIND-MSG-1 §4**). It exists to **map reachability and keep
+  connections alive**, not to deliver application work.
 
 A node **MUST** honour the traversal direction of the outer type and
 **MUST NOT** widen it — for example, it **MUST NOT** turn an
@@ -162,7 +164,10 @@ The streaming contract is:
    terminator and **MUST NOT** expect further chunks for the query.
 4. If the backend produces **no answer at all**, the node **MUST NOT**
    fabricate an empty answer; instead it **SHOULD** escalate the
-   `QUERY` further upstream so another node may answer.
+   `QUERY` further upstream so another node may answer. The escalation
+   is silent on the wire; only when a declining node has **no
+   upstream** does the originator receive an explicit
+   `hive.query.timeout` error response (**HIVEMIND-AGENT-1 §5**).
 
 `CASCADE` reuses the same per-node streaming shape but scatters the
 query across the mesh and gathers each node's stream rather than

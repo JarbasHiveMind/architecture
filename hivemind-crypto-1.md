@@ -1,6 +1,6 @@
 # Handshake, Identity and Session Encryption Specification
 
-**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 3 · **Status:** Draft
 
 This document defines how two HiveMind nodes establish a trusted,
 encrypted session: node identity (§2), the connection handshake and
@@ -52,8 +52,13 @@ Every node has a long-lived **identity** comprising:
   private key, never transmitted.
 
 A node **MUST** keep its private key secret and **MUST NOT** transmit
-it. A node's public key is announced in the clear during the handshake
-(§3) and is the basis of the end-to-end layer (§5). A node **SHOULD**
+it. Public keys travel **in the clear** before any session key exists —
+`HELLO` and `HANDSHAKE` messages are exempt from encryption: the hub's
+public key is sent in its initial unencrypted `HELLO` (§3.1), and in
+the asymmetric mode (§3.2) the node's public key is sent in the clear
+in its handshake reply. The node also repeats its public key in the
+encrypted `HELLO` it sends after key establishment (§3.1). The public
+key is the basis of the end-to-end layer (§5). A node **SHOULD**
 persist its identity across restarts so peers can recognize it.
 
 Identity establishes *who a node is*. It is independent of any
@@ -64,29 +69,39 @@ per-connection session key, which is ephemeral (§4).
 ## 3. The handshake
 
 When a node connects to a hub, the two exchange a fixed sequence of
-unencrypted `HELLO` and `HANDSHAKE` messages that authenticate the
-peers and derive a shared session key. After the sequence completes,
-all further traffic is encrypted (§4).
+`HELLO` and `HANDSHAKE` messages that authenticate the peers and
+derive a shared session key. `HELLO` and `HANDSHAKE` are **exempt**
+from encryption — they may be sent before any key exists. After the
+key is established, all further traffic is encrypted (§4).
 
 ### 3.1 Sequence
 
-1. **Hub announces itself** — `HELLO`, unencrypted: the hub sends its
-   public key and node identifier.
+1. **Hub announces itself** — `HELLO`, unencrypted, sent immediately
+   on connect: the hub sends its public key (`pubkey`), peer
+   identifier (`peer`), and node identifier (`node_id`).
 2. **Hub states connection parameters** — `HANDSHAKE`, unencrypted:
-   the hub advertises whether the handshake is mandatory, whether
-   binary framing is supported, whether a pre-shared key or a password
-   handshake is available, whether unencrypted messages will be
-   dropped (`crypto_required`), and the minimum and maximum protocol
-   versions it supports (**HIVEMIND-WIRE-1 §2**).
+   the hub advertises whether the handshake is mandatory
+   (`handshake`), whether binary framing is supported (`binarize`),
+   whether a pre-shared key (`preshared_key`) or a password handshake
+   (`password`) is available, whether unencrypted messages will be
+   dropped (`crypto_required`), the minimum and maximum protocol
+   versions it supports (`min_protocol_version`,
+   `max_protocol_version`; **HIVEMIND-WIRE-1 §2**), and the
+   `encodings` and `ciphers` it offers (**HIVEMIND-WIRE-1 §3**, §4).
 3. **Node initiates key exchange** — `HANDSHAKE`, unencrypted: the node
-   replies with its binary-framing capability and a handshake
-   **envelope** for the hub to validate.
+   replies with its binary-framing capability (`binarize`), its
+   **preference-ordered** `encodings` and `ciphers`, and either a
+   handshake **envelope** for the hub to validate (password mode) or
+   its **public key** in the clear (`pubkey`, asymmetric mode).
 4. **Hub completes key exchange** — `HANDSHAKE`, unencrypted: the hub
-   validates the node's envelope, derives the session key, and returns
-   its own envelope for the node to validate.
+   validates the node's envelope (or encrypts the session key to the
+   node's public key), derives the session key, and returns its own
+   `envelope` together with the selected `encoding` and `cipher` — one
+   of each, chosen from the node's lists.
 5. **Node sends session data** — `HELLO`, **encrypted**: once the key
-   is established, the node sends its session data, site identifier,
-   and its public key for the end-to-end layer (§5).
+   is established, the node sends its session data (`session`), site
+   identifier (`site_id`), and repeats its public key (`pubkey`) for
+   the end-to-end layer (§5).
 
 A node **MUST** complete this sequence before exchanging any
 application message, unless a key was exchanged out of band (§3.3).
@@ -96,8 +111,7 @@ application message, unless a key was exchanged out of band (§3.3).
 A handshake authenticates by one of two modes. The **password
 handshake** is the **baseline**: every conformant implementation
 **MUST** support it. The **asymmetric handshake** is **optional and
-provisional** — implementations **MAY** support it, and the details
-below are expected to tighten in a future version.
+provisional** — implementations **MAY** support it.
 
 - **Password handshake** (baseline, **MUST** support) — both peers know
   a shared secret. The session key is derived from the password and a
@@ -111,7 +125,7 @@ below are expected to tighten in a future version.
   prior public key is known; an implementation that offers this mode
   **SHOULD** support out-of-band verification of public keys to resist a
   machine-in-the-middle. Because this mode is not yet fully specified, a
-  deployment that requires strong authentication today **SHOULD** rely
+  deployment that requires strong authentication **SHOULD** rely
   on the password handshake.
 
 A node **MUST** treat an authentication failure as fatal: the

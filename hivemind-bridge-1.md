@@ -1,6 +1,6 @@
 # Voice-OS Bridge Conformance Specification
 
-**Spec ID:** HIVEMIND-BRIDGE-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-BRIDGE-1 · **Version:** 2 · **Status:** Draft
 
 This document defines how a HiveMind hub acts as the **Layer-2 bridge**
 in front of a Layer-1 voice operating system: the layering model (§2),
@@ -13,7 +13,7 @@ specifications. It **builds on** **HIVEMIND-MSG-1**, **HIVEMIND-NODE-1**,
 and **HIVEMIND-POLICY-1**, and it **conforms to** the following Layer-1
 specifications, referenced normatively by ID and version:
 
-- **OVOS-BRIDGE-1** (Bus Bridge and Opaque Relay), version 1 — the
+- **OVOS-BRIDGE-1** (Bus Bridge and Opaque Relay), version 2 — the
   Layer-1 contract a bridge MUST satisfy;
 - **OVOS-SESSION-1** (Session Carrier Wire Shape), version 1 — the
   shape of the session object carried across the boundary;
@@ -104,7 +104,7 @@ that is meaningless to the mesh peer before relaying.
 
 The hub **MAY** overwrite the `source` of outbound messages with a
 single generic assistant identity, hiding the mesh's internal
-structure from peers, as permitted by **OVOS-BRIDGE-1 §6**.
+structure from peers, as permitted by **OVOS-BRIDGE-1 §3.2**.
 
 ---
 
@@ -131,7 +131,10 @@ orchestrator sees, except for the authorized mutation of §5.
 ### 4.1 The reserved default session
 
 The session id reserved as **device-local** by **OVOS-SESSION-2** is
-orchestrator-owned, not client-owned. A remote peer **MUST NOT** be
+orchestrator-owned, not client-owned. **OVOS-BRIDGE-1** itself permits
+a remote participant to use that id; the restriction below is a
+**Layer-2 policy this specification adds** on top of the Layer-1
+contract. A remote peer **MUST NOT** be
 permitted to use that reserved id unless it has been explicitly granted
 administrative standing; a hub **MUST** deny an unauthorized attempt to
 do so (the denial flows through **HIVEMIND-POLICY-1 §6**).
@@ -140,9 +143,10 @@ do so (the denial flows through **HIVEMIND-POLICY-1 §6**).
 
 ## 5. Mutation injection (the Layer-2 boundary)
 
-**OVOS-BRIDGE-1 §4.2** identifies the bridge as the **injection point**
-for Layer-2 access control. This is where **HIVEMIND-POLICY-1**
-mutations meet Layer-1 state.
+**OVOS-BRIDGE-1 §4.1** identifies the bridge as the **injection point**
+for Layer-2 access control, and **OVOS-BRIDGE-1 §3.4.1** carves out the
+Layer-2 session mutation as compatible with the transparent-relay rule.
+This is where **HIVEMIND-POLICY-1** mutations meet Layer-1 state.
 
 - When an admission policy returns a mutation that restricts what the
   Layer-1 backend may do for this peer — for example injecting a set of
@@ -166,8 +170,10 @@ admission produced.
 
 ## 6. Ordering
 
-Per **OVOS-BRIDGE-1 §5**, the hub **MUST** preserve the temporal order
-of messages for any given session or peer:
+**OVOS-BRIDGE-1 §5** recommends (a **SHOULD** at Layer 1) that a bridge
+preserve temporal order. This specification **tightens** that
+recommendation: the hub **MUST** preserve the temporal order of
+messages for any given session or peer:
 
 - successive messages from one peer **MUST** reach the Layer-1 bus in
   the order received;
