@@ -362,6 +362,26 @@ on the wire.
   advertised in the server's step-2 parameters and thus
   prologue-bound.
 
+A node's PSK source is a **provisioning choice, negotiated by
+capability**, and does not change what appears on the wire:
+
+- A **capable** node (a server, or a client that can run argon2id)
+  derives the PSK from the password at connect time.
+- A **constrained** node (a microcontroller — argon2id's memory cost is
+  infeasible there) is **provisioned with the 32-byte PSK directly**,
+  computed once on a capable host as `argon2id(password, SHA-256(node_id))`
+  for the server it will connect to. Because the value is identical to
+  what the server derives, the two interoperate with no server-side
+  distinction. A constrained node **MUST NOT** be assumed to derive the
+  PSK on-device.
+- Equivalently, a constrained node **MAY** be provisioned with a static
+  key pair and use the **`KKpsk0`** pattern (§3.4.2), avoiding on-device
+  DH-key generation as well.
+
+The salt (`SHA-256(node_id)`) fixes the PSK to a specific server, so a
+provisioned PSK is server-specific — the same property a
+password-deriving peer gets automatically.
+
 Because the PSK only *authenticates* the handshake — the session keys
 come from the ephemeral DH — compromise of the password does **not**
 decrypt recorded sessions, and observation of any number of handshakes
