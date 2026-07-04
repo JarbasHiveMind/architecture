@@ -1,6 +1,6 @@
 # Transport Bindings Specification
 
-**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 3 · **Status:** Draft
+**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 4 · **Status:** Draft
 
 This document defines the **transport contract** — the obligations any
 carrier must meet to move HiveMessages between nodes (§2) — and the
@@ -69,16 +69,23 @@ between two nodes. Any transport, to be conformant, **MUST** provide:
 A transport **MAY** add its own transport-level security (e.g. TLS); it
 is complementary to, never a replacement for, the session encryption of
 **HIVEMIND-CRYPTO-1**, and no binding requires it — a HiveMind mesh
-operates fully without TLS. Deployments weigh the residual exposures the
-session layer leaves on an unprotected link — the credential presented
-at admission, the password-handshake verifier (**HIVEMIND-CRYPTO-1
-§3.2**), and replay by an active attacker (**HIVEMIND-CRYPTO-1 §4.1**) —
-against their threat model.
+operates fully without TLS. Deployments running protocol versions 0–2
+weigh the residual exposures that session layer leaves on an
+unprotected link — the credential presented at admission, the
+password-handshake verifier (**HIVEMIND-CRYPTO-1 §3.2**), and replay by
+an active attacker (**HIVEMIND-CRYPTO-1 §4.1**) — against their threat
+model. Protocol version 3 removes those exposures inside the HiveMind
+layer (**HIVEMIND-CRYPTO-1 §3.4**); TLS remains, at every version, an
+optional outer wrapper and nothing more.
 
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
 on success, hands control to the handshake. How the credential is
-carried is binding-specific (§§3–6).
+carried is binding-specific (§§3–6) **for protocol versions 0–2 only**:
+on a protocol-version-3 connection the credential **MUST NOT** appear
+in any cleartext transport artifact — it is presented inside the Noise
+channel (**HIVEMIND-CRYPTO-1 §3.4.6**), and the transport carries at
+most a non-secret routing identifier.
 
 ---
 
@@ -90,18 +97,25 @@ general-purpose implementation **SHOULD** support.
 - It is a **persistent, bidirectional** connection: once open, either
   side sends a frame at any time, and ordering is the socket's native
   FIFO.
-- The connecting peer presents its credential at connection open: it
-  connects to `ws(s)://host:port` with a URL query parameter
-  **`authorization`** whose value is
-  `base64(useragent + ":" + access_key)`. No headers or first-message
-  authentication are used. On success the node admits the peer and the
-  handshake begins.
+- On a connection negotiated at protocol version 0–2, the connecting
+  peer presents its credential at connection open: it connects to
+  `ws(s)://host:port` with a URL query parameter **`authorization`**
+  whose value is `base64(useragent + ":" + access_key)`. No headers or
+  first-message authentication are used. On success the node admits
+  the peer and the handshake begins.
 
   A credential in a URL query string is exposed wherever URLs are
   recorded — proxy, gateway, and server access logs. Deployments whose
   links cross networks they do not trust **SHOULD** mitigate (e.g.
   `wss://`, a trusted overlay network, or per-deployment key rotation);
   none of these is required for conformance.
+- On a protocol-version-3 connection the URL **MUST NOT** carry the
+  access key: it **MAY** carry a non-secret routing identifier (e.g.
+  the `useragent`), and the credential is presented inside the Noise
+  channel after the handshake (**HIVEMIND-CRYPTO-1 §3.4.6**). A peer
+  that intends to negotiate version 3 connects without the
+  `authorization` query parameter; a server that admits such a
+  connection defers admission to the in-channel credential.
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).

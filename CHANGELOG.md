@@ -36,6 +36,22 @@ affected spec's `Version` field and adds an entry here.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
 
+### 4
+
+- §2 — protocol version **3** added to the ladder: JSON or binary
+  framing, key exchange via the Noise handshake (CRYPTO-1 §3.4),
+  optional compression, and **always-encrypted** sessions
+  (`crypto_required` implicitly true; no cleartext version-3 session).
+- §2 — the negotiation rule is stated for the mixed case: two
+  version-3-capable peers run the Noise handshake; a version-3-capable
+  peer whose counterpart's maximum is 2 or lower falls back to the
+  version-2 handshake. On version 3 the advertised versions and
+  offered lists are bound into the Noise prologue, so negotiation
+  tampering aborts the handshake.
+- §4, §4.3 — binary-framing availability phrased as "version 2 or
+  higher"; the text-only wrapper-type rule phrased
+  version-independently. The frame bit-layout is unchanged.
+
 ### 3
 
 - §2 — version negotiation corrected: the server advertises
@@ -81,6 +97,67 @@ affected spec's `Version` field and adds an entry here.
 - Initial draft.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
+
+### 4
+
+**Introduces protocol version 3: a Noise-framework authenticated key
+exchange, entirely in the HiveMind layer (TLS remains optional
+defense-in-depth, never a dependency).**
+
+- §3 — the handshake now has two generations: the legacy handshake of
+  protocol versions 1–2 (§3.1–§3.3, unchanged in substance) and the
+  Noise handshake of protocol version 3 (§3.4, new, **provisional**
+  until a reference implementation exists). Peers run the generation
+  matching the highest version both support.
+- §3.4.1 — cipher suites: X25519 + ChaCha20-Poly1305 + SHA-256
+  (`…_25519_ChaChaPoly_SHA256`) is mandatory to implement;
+  AES-256-GCM (`…_25519_AESGCM_SHA256`) MAY be offered.
+- §3.4.2 — handshake patterns: `Noise_XXpsk2` (default, MUST — mutual
+  static-key exchange with the shared site password in the PSK slot,
+  TOFU-then-pin) and `Noise_KKpsk0` (MAY — pre-provisioned static
+  keys, preferred when available).
+- §3.4.3 — the Noise messages map onto the existing §3.1 flow: steps
+  1–2 (server cleartext `HELLO` + parameter `HANDSHAKE`) become the
+  **prologue**, binding the advertised versions and offered lists so
+  any downgrade or list tampering aborts the handshake; the Noise
+  handshake messages ride inside `HANDSHAKE` envelopes; the encrypted
+  `HELLO` is the first Noise transport message. Authentication
+  failure at any step is fatal, and a wrong password fails
+  cryptographically at handshake time.
+- §3.4.4 — the PSK is 32 bytes: a provisioned full-entropy key
+  directly, or argon2id (RECOMMENDED) / PBKDF2-HMAC-SHA256 (MAY) of
+  the password salted by the server's node identifier. The PSK only
+  authenticates; session keys come from the ephemeral DH, so password
+  compromise never decrypts recorded sessions and observation yields
+  no offline oracle.
+- §3.4.5 — after `Split()` the two Noise transport `CipherState`s
+  encrypt all traffic with implicit monotonic nonces: a receiver MUST
+  reject out-of-order or rewound messages, giving inherent replay
+  resistance and ordering (superseding §4's fresh-IV AEAD and closing
+  §4.1's residual exposure for version-3 sessions); rekey or
+  reconnect before nonce exhaustion; `crypto_required` is implicitly
+  true (no cleartext version-3 session); static keys are pinned
+  TOFU-then-pin and enforced on reconnection.
+- §3.4.6 — the access key MUST NOT appear in a URL or any cleartext
+  transport artifact at version 3: it is presented inside the first
+  encrypted message (baseline) or as an HMAC-SHA256
+  challenge–response bound to the handshake hash (optional).
+- §2 — a version-3 node's identity additionally comprises a static
+  X25519 key pair (its Noise static key), which MAY be distinct from
+  the end-to-end-layer key pair.
+- §3.3 — the out-of-band-key shortcut is scoped to versions 0–2;
+  pre-provisioned keys at version 3 select the `KK` pattern instead of
+  skipping the handshake.
+- §4 — scoped to protocol versions 0–2; §4.1 notes that version 3
+  closes the replay exposure in the HiveMind layer, with an ordered
+  carrier remaining defense-in-depth only.
+- §5 — forward-looking note: a future revision MAY move `INTERCOM` key
+  agreement onto the Noise framework; the layer is otherwise
+  unchanged.
+- §6 — conformance updated for the two generations plus a
+  version-3-specific MUST list; the erroneous "run the transport over
+  TLS when using the password handshake" item is corrected to match
+  §3.2, which requires no transport security for conformance.
 
 ### 3
 
@@ -132,6 +209,18 @@ affected spec's `Version` field and adds an entry here.
 - Initial draft.
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
+
+### 4
+
+- §2 — the residual-exposure paragraph is scoped to protocol versions
+  0–2; protocol version 3 removes those exposures inside the HiveMind
+  layer (CRYPTO-1 §3.4). TLS remains, at every version, an optional
+  outer wrapper.
+- §2, §3 — credential carriage is binding-specific for versions 0–2
+  only: on a version-3 connection the access key MUST NOT appear in
+  any cleartext transport artifact; the WebSocket URL carries at most
+  a non-secret routing identifier, and the credential is presented
+  inside the Noise channel (CRYPTO-1 §3.4.6).
 
 ### 3
 

@@ -47,10 +47,22 @@ even on a v2 connection (WIRE-1 §4.3).
 `JSON-B64`, `JSON-URLSAFE-B64`, `JSON-B91`, `JSON-Z85B`, `JSON-Z85P`,
 `JSON-B32`, `JSON-HEX`.
 
-## Session ciphers (CRYPTO-1 §4)
+## Session ciphers (CRYPTO-1 §4, versions 0–2)
 
 `CHACHA20-POLY1305`, `AES-GCM` (AES-256-GCM). 12-byte unique IV per
 message; PBKDF2-SHA-256 key derivation for the password handshake.
+
+## Noise handshake, version 3 (CRYPTO-1 §3.4)
+
+| Item | Value |
+|---|---|
+| Patterns | `Noise_XXpsk2` (default, MUST) · `Noise_KKpsk0` (pre-provisioned keys, MAY) |
+| Mandatory suite | `25519_ChaChaPoly_SHA256` |
+| Optional suite | `25519_AESGCM_SHA256` |
+| PSK | 32 bytes: provisioned key, or argon2id/PBKDF2-SHA256(password, SHA-256(server node_id)) |
+| Prologue | exact bytes of the server's cleartext `HELLO` + parameter `HANDSHAKE` |
+| Session | Noise transport `CipherState`s, implicit counter nonces (replay/order enforced) |
+| Admission | access key in first encrypted `HELLO`, or HMAC-SHA256(key, challenge ‖ h) |
 
 ## Registered deny codes (POLICY-1 §6)
 
@@ -78,11 +90,12 @@ registered in POLICY-1 §6):
 
 ## Protocol versions (WIRE-1 §2)
 
-| Version | Framing | Key exchange | Compression |
-|---|---|---|---|
-| 0 | JSON | Pre-shared key | None |
-| 1 | JSON | Password handshake | None |
-| 2 | JSON or binary | Password handshake | Optional |
+| Version | Framing | Key exchange | Compression | Encryption |
+|---|---|---|---|---|
+| 0 | JSON | Pre-shared key | None | optional |
+| 1 | JSON | Password handshake | None | optional |
+| 2 | JSON or binary | Password handshake | Optional | optional |
+| 3 | JSON or binary | Noise handshake (CRYPTO-1 §3.4) | Optional | always |
 
 ## Transport bindings (TRANSPORT-1)
 
