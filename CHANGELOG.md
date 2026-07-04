@@ -46,10 +46,9 @@ affected spec's `Version` field and adds an entry here.
   independent of the negotiated connection protocol version; the format
   in §4 is frame-format version 1, and a receiver MUST reject frames
   whose frame-format version it does not implement.
-- §3 — encoding surface reduced: `JSON-URLSAFE-B64` is the sole
-  REQUIRED encoding, `JSON-HEX` is RECOMMENDED for debugging, and the
-  remaining encodings (B64, B91, Z85B, Z85P, B32) are OPTIONAL and
-  historical; a node MUST NOT offer an encoding it does not implement.
+- §3 — a node MUST NOT offer a text encoding it does not implement; the
+  full registered encoding set (B64, URL-safe-B64, B91, Z85B, Z85P, B32,
+  HEX) is retained, and negotiation selects one both peers offer.
 - §6 — compression-before-encryption side-channel warning (CRIME-class):
   implementations SHOULD disable compression for payloads mixing secret
   and attacker-influenced data.
@@ -102,15 +101,16 @@ affected spec's `Version` field and adds an entry here.
   a cleartext hashed verifier (`IV || SHA256(IV || password)`) with a
   salt derived from cleartext IVs is open to offline dictionary attack
   by a passive observer; PBKDF2 stretching protects only the derived
-  session key. Deployments using the password handshake over an
-  untrusted network MUST run the transport over TLS
-  (HIVEMIND-TRANSPORT-1 §2). Authentication is implicit key
-  confirmation (a wrong password fails on the first encrypted frame);
-  explicit verifier rejection at handshake time is RECOMMENDED.
+  session key. Deployments SHOULD provision a high-entropy shared
+  secret when the handshake may be observed (which removes the exposure
+  outright) and MAY additionally shield the link; no transport security
+  is required. Authentication is implicit key confirmation (a wrong
+  password fails on the first encrypted frame); explicit verifier
+  rejection at handshake time is RECOMMENDED.
 - §4.1 (new) — the session layer provides no replay protection of its
-  own; deployments exposed to active attackers MUST obtain it from an
-  ordered, replay-protected transport (TLS) or a future
-  sequence-binding revision.
+  own; deployments exposed to active attackers SHOULD obtain it from an
+  ordered, replay-protected transport or a future sequence-binding
+  revision. Stated as a residual exposure, not a required transport.
 - §5 — the INTERCOM signature MUST is qualified: the target MUST verify
   only when it holds an established trust anchor (a pinned public key)
   for the originator; absent one, INTERCOM provides confidentiality to
@@ -143,17 +143,19 @@ affected spec's `Version` field and adds an entry here.
   allowance).
 - §5 — the MQTT topic scheme (client-to-server, server-to-client, retained
   status topic per satellite) is prescriptive.
-- §2 — transport-level TLS graduates from MAY to SHOULD, and is a MUST
-  on any link crossing an untrusted network (protects the admission
-  credential, the password-handshake verifier, and against replay).
+- §2 — transport-level security (e.g. TLS) is clarified as an optional
+  complement, never required: a HiveMind mesh operates fully without it.
+  The residual exposures the session layer leaves on an unprotected link
+  (admission credential, password-handshake verifier, replay) are named
+  so deployments can weigh them against their threat model.
 - §3 — the URL-query-string credential is noted as exposed to
-  intermediary logs; new binding revisions SHOULD carry the credential
-  in a header or first-message payload, and deployments MUST use TLS
-  (`wss://`) when the credential crosses an untrusted network.
-- §6 — the Usenet binding is demoted to **informative** (experimental,
-  non-normative): no reference implementation exists, its MUSTs are
-  converted to descriptive prose, and it defines no conformance
-  requirements.
+  intermediary logs; deployments whose links cross untrusted networks
+  SHOULD mitigate (e.g. `wss://`, a trusted overlay, or key rotation),
+  none required for conformance.
+- §6 — the Usenet binding's requirements are aligned with the carrier
+  design: per-article end-to-end encryption to the peer, hSub
+  addressing, and chunk/reassembly by logical-message id, sequence
+  index, and count.
 - Terminology — the role formerly called *hub* is renamed **server**
   throughout.
 

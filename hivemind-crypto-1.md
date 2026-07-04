@@ -125,9 +125,13 @@ provisional** — implementations **MAY** support it.
   verifier is a plain salted hash of the password, so an observer of a
   single handshake on an unprotected link can mount an **offline
   dictionary attack** against it. PBKDF2 stretching protects only the
-  derived session key, not the verifier. A deployment using the
-  password handshake over an untrusted network **MUST** run the
-  transport over TLS (**HIVEMIND-TRANSPORT-1 §2**).
+  derived session key, not the verifier. A deployment therefore
+  **SHOULD** provision a **high-entropy** shared secret (one not
+  vulnerable to dictionary search) whenever the handshake may be
+  observed, and **MAY** additionally shield the link (e.g. a trusted
+  overlay network or TLS). None of these is required for conformance;
+  the exposure is a property of the password mode a deployment accepts
+  when it chooses it, and is removed outright by a high-entropy secret.
 
   Authentication is **implicit key confirmation**: a peer holding the
   wrong password derives a different session key, and the first
@@ -186,10 +190,12 @@ key holder; they do not bind the message to its position in the
 stream. A captured genuine ciphertext re-injected by an active
 attacker will authenticate and decrypt like the original.
 
-A deployment exposed to active attackers **MUST** obtain replay
-protection from an ordered, replay-protected transport (TLS,
-**HIVEMIND-TRANSPORT-1 §2**) or from a future revision of this
-specification that binds messages to a sequence.
+A deployment exposed to active attackers **SHOULD** obtain replay
+protection from an ordered, replay-protected transport (for example a
+trusted overlay network or TLS, **HIVEMIND-TRANSPORT-1 §2**) or from a
+future revision of this specification that binds messages to a
+sequence. This is a residual exposure of the session layer, not a
+transport a HiveMind mesh is required to run over.
 
 ---
 

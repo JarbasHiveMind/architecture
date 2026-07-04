@@ -73,22 +73,18 @@ the handshake (**HIVEMIND-CRYPTO-1 §3.1** preference lists) and
 **MUST NOT** offer an encoding it does not implement. The registered
 encodings are:
 
-| Encoding | Description | Status |
-|---|---|---|
-| `JSON-URLSAFE-B64` | URL-safe Base64 | **REQUIRED** |
-| `JSON-HEX` | Hexadecimal | **RECOMMENDED** (debugging) |
-| `JSON-B64` | Base64 | OPTIONAL (historical) |
-| `JSON-B91` | Base91 | OPTIONAL (historical) |
-| `JSON-Z85B` | Z85 (binary variant) | OPTIONAL (historical) |
-| `JSON-Z85P` | Z85 (printable variant) | OPTIONAL (historical) |
-| `JSON-B32` | Base32 | OPTIONAL (historical) |
+| Encoding | Description |
+|---|---|
+| `JSON-B64` | Base64 |
+| `JSON-URLSAFE-B64` | URL-safe Base64 |
+| `JSON-B91` | Base91 |
+| `JSON-Z85B` | Z85 (binary variant) |
+| `JSON-Z85P` | Z85 (printable variant) |
+| `JSON-B32` | Base32 |
+| `JSON-HEX` | Hexadecimal |
 
-A node **MUST** support `JSON-URLSAFE-B64`; it is the guaranteed
-common encoding, so negotiation always succeeds. `JSON-HEX` is
-**RECOMMENDED** for its debugging value. The remaining encodings are
-**OPTIONAL** and retained for registry history — a node **MAY**
-support them, and negotiation selects one only when both peers offer
-it.
+A node **MUST** support at least one registered encoding; negotiation
+selects an encoding only when both peers offer it.
 
 Encodings differ only in transport-safety and density; they carry the
 same JSON. A node **MUST NOT** treat the choice of encoding as
@@ -237,9 +233,8 @@ ciphertext lengths can recover the secret. An implementation
 
 - operate at the highest protocol version both peers support, with the
   server advertising its minimum and maximum in the handshake (§2);
-- support the `JSON-URLSAFE-B64` encoding, negotiate the encoding in
-  the handshake, and never offer an encoding it does not implement
-  (§3);
+- support at least one text encoding, negotiate the encoding in the
+  handshake, and never offer an encoding it does not implement (§3);
 - never send binary frames on a sub-version-2 connection (§2);
 - encode and decode the binary frame exactly as in §4.1, including the
   front zero-padding to byte alignment, and reject frames whose

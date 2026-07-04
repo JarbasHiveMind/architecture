@@ -27,7 +27,7 @@ This specification defines:
 - the **WebSocket binding** (§3) — the reference transport;
 - the **HTTP polling binding** (§4);
 - the **MQTT binding** (§5);
-- the **Usenet binding** (§6, informative).
+- the **Usenet binding** (§6).
 
 This specification does **not** define:
 
@@ -66,13 +66,14 @@ between two nodes. Any transport, to be conformant, **MUST** provide:
   **HIVEMIND-CRYPTO-1**; a transport that can read the messages it
   carries is carrying them wrong.
 
-A transport **SHOULD** add its own transport-level security (TLS); it
+A transport **MAY** add its own transport-level security (e.g. TLS); it
 is complementary to, never a replacement for, the session encryption of
-**HIVEMIND-CRYPTO-1**. A deployment **MUST** use TLS on any link that
-crosses an untrusted network: the session layer alone does not protect
-the credential presented at admission, the password-handshake verifier
-(**HIVEMIND-CRYPTO-1 §3.2**), or against replay by an active attacker
-(**HIVEMIND-CRYPTO-1 §4.1**).
+**HIVEMIND-CRYPTO-1**, and no binding requires it — a HiveMind mesh
+operates fully without TLS. Deployments weigh the residual exposures the
+session layer leaves on an unprotected link — the credential presented
+at admission, the password-handshake verifier (**HIVEMIND-CRYPTO-1
+§3.2**), and replay by an active attacker (**HIVEMIND-CRYPTO-1 §4.1**) —
+against their threat model.
 
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
@@ -97,10 +98,10 @@ general-purpose implementation **SHOULD** support.
   handshake begins.
 
   A credential in a URL query string is exposed wherever URLs are
-  recorded — proxy, gateway, and server access logs. New binding
-  revisions **SHOULD** carry the credential in a header or in a
-  first-message payload instead. A deployment **MUST** use TLS (`wss://`)
-  whenever the credential crosses an untrusted network (§2).
+  recorded — proxy, gateway, and server access logs. Deployments whose
+  links cross networks they do not trust **SHOULD** mitigate (e.g.
+  `wss://`, a trusted overlay network, or per-deployment key rotation);
+  none of these is required for conformance.
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).
@@ -171,26 +172,30 @@ that already run one (home automation, IoT deployments).
 
 ## 6. Usenet binding
 
-> **Status: Informative (experimental, non-normative).** No reference
-> implementation exists. This section sketches the design; it defines
-> no conformance requirements. It would become normative only in a
-> revision accompanied by an implementation.
+> **Status: Provisional (experimental).** A niche, high-latency carrier;
+> its requirements are provisional and may be refined as it is exercised.
 
 The Usenet binding is a **high-latency, store-and-forward** carrier for
-covert or last-resort control links — useful when peers cannot reach
-each other directly. It is **not** suitable for audio.
+anonymous, censorship-resistant, or last-resort control links — useful
+when peers cannot reach each other directly. It is **not** suitable for
+audio.
 
-- Frames are posted as articles and retrieved by polling; delivery is
-  measured in poll intervals, not milliseconds.
-- Peers address each other with a **hashed-subject** scheme derived from
-  a shared per-peer secret, so an article's intended reader is
-  identifiable without naming the peer in the clear.
-- Each frame would need to be end-to-end encrypted independently
-  (consistent with **HIVEMIND-CRYPTO-1**'s peer-to-peer layer), because
-  the carrier is a public store; the transport's opacity (§2) is here a
-  hard requirement, not a courtesy.
-- Per-peer FIFO follows article order; large frames are chunked and
-  reassembled, with duplicate suppression on retrieval.
+- Frames are posted as articles to a shared newsgroup and retrieved by
+  polling; delivery is measured in poll intervals, not milliseconds.
+- Peers address each other with a **hashed-subject** (hSub) scheme
+  derived from a shared per-peer secret, so an article's intended reader
+  is identifiable without naming the peer in the clear.
+- Because the carrier is a public store, each article **MUST** be
+  end-to-end encrypted to the peer independently of the session layer
+  (the transport's opacity in §2 is here a hard requirement, not a
+  courtesy). This binding **MAY** provide that encryption at the
+  carrier — encrypting each chunk to the peer's public key — carrying
+  **HIVEMIND-CRYPTO-1** session frames on top unchanged.
+- A payload larger than one article **MUST** be chunked and reassembled:
+  each chunk carries a logical-message id, a zero-based sequence index,
+  and the total chunk count, and a receiver reassembles in sequence
+  order and suppresses duplicates on retrieval.
+- Per-peer FIFO follows logical-message order.
 
 ---
 
@@ -221,7 +226,8 @@ each other directly. It is **not** suitable for audio.
   session closes (§4).
 - MQTT **MUST** carry control frames at QoS 1 and use a retained
   last-will for disconnect detection (§5).
-- Usenet (§6) is informative and defines no conformance requirements.
+- Usenet **MUST** end-to-end encrypt every article and reassemble
+  chunked logical messages in sequence order (§6).
 
 ---
 
