@@ -138,10 +138,11 @@ defense-in-depth, never a dependency).**
   reconnect before nonce exhaustion; `crypto_required` is implicitly
   true (no cleartext version-3 session); static keys are pinned
   TOFU-then-pin and enforced on reconnection.
-- §3.4.6 — the access key MUST NOT appear in a URL or any cleartext
-  transport artifact at version 3: it is presented inside the first
-  encrypted message (baseline) or as an HMAC-SHA256
-  challenge–response bound to the handshake hash (optional).
+- §3.4.6 — the access key is a non-secret identifier (a username) that
+  MAY be carried in the clear at every version; its disclosure is not a
+  compromise. The sole admission secret is the password, which is never
+  transmitted (it is the Noise PSK, §3.4.4). No credential-in-channel or
+  challenge machinery is required.
 - §2 — a version-3 node's identity additionally comprises a static
   X25519 key pair (its Noise static key), which MAY be distinct from
   the end-to-end-layer key pair.
@@ -216,11 +217,11 @@ defense-in-depth, never a dependency).**
   0–2; protocol version 3 removes those exposures inside the HiveMind
   layer (CRYPTO-1 §3.4). TLS remains, at every version, an optional
   outer wrapper.
-- §2, §3 — credential carriage is binding-specific for versions 0–2
-  only: on a version-3 connection the access key MUST NOT appear in
-  any cleartext transport artifact; the WebSocket URL carries at most
-  a non-secret routing identifier, and the credential is presented
-  inside the Noise channel (CRYPTO-1 §3.4.6).
+- §2, §3 — the access key is clarified as a non-secret identifier (a
+  username) that MAY be carried in the clear at every version, including
+  in the WebSocket URL; the password that authenticates the peer is
+  never transmitted (CRYPTO-1 §3.4.6). The prior version-3 rule moving
+  the access key into the encrypted channel is removed as unnecessary.
 
 ### 3
 

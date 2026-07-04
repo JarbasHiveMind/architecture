@@ -288,8 +288,7 @@ initiator**; the server is the responder.
 1. **Server announces itself** — `HELLO`, cleartext, as §3.1 step 1.
 2. **Server states connection parameters** — `HANDSHAKE`, cleartext,
    as §3.1 step 2, additionally advertising its supported Noise
-   **patterns** and **suites** (preference-ordered) and, when using
-   challenge-response admission (§3.4.6), a fresh random `challenge`.
+   **patterns** and **suites** (preference-ordered).
 3. **Node sends Noise message 1** — `HANDSHAKE`: the envelope names,
    in the clear, the node's **selected** pattern and suite (one of
    each, from the server's advertised lists — the Noise protocol name
@@ -316,7 +315,7 @@ initiator**; the server is the responder.
 7. **Node sends session data** — `HELLO`, as the **first Noise
    transport message**: session data (`session`), site identifier
    (`site_id`), its public key (`pubkey`) for the end-to-end layer
-   (§5), and its admission credential or challenge response (§3.4.6).
+   (§5), and its access-key identifier (§3.4.6).
 
 **Prologue (downgrade protection).** Both peers **MUST** initialize the
 Noise handshake with a **prologue** consisting of, in order: the exact
@@ -409,31 +408,29 @@ what make the `KKpsk0` pattern available on reconnection.
 The session keys remain **ephemeral** (§4): they live only for the
 duration of the connection, and a reconnection runs a fresh handshake.
 
-#### 3.4.6 Admission credential
+#### 3.4.6 Access key and admission
 
-At protocol version 3 the access key — the admission credential the
-transport looks up (**HIVEMIND-TRANSPORT-1 §2**) — **MUST NOT** be
-carried in a URL, query string, or any other cleartext transport
-artifact. The connection URL **MAY** carry a non-secret routing
-identifier only. The credential is presented in one of two ways, both
-inside or under the protection of the Noise handshake:
+Admission uses two distinct pieces, and only one of them is secret:
 
-- **Encrypted presentation** (baseline, **MUST** support): the node
-  places the access key in its encrypted `HELLO` (§3.4.3 step 7) —
-  the first Noise transport message. The server verifies it there and
-  drops the connection on mismatch.
-- **Challenge–response** (**MAY** support): the server includes a
-  fresh random `challenge` (at least 16 bytes) in its step-2
-  parameters (prologue-bound); the node returns
-  `HMAC-SHA256(access_key, challenge || h)` — where `h` is the final
-  handshake hash — in its encrypted `HELLO`, instead of the key
-  itself. The server recomputes and compares. Binding `h` makes the
-  response single-use and specific to this handshake; it cannot be
-  replayed even if the session were somehow observed.
+- The **access key** is a **non-secret identifier** — a username by
+  which the server looks a node up (**HIVEMIND-TRANSPORT-1 §2**). It
+  **MAY** be carried in the clear, including in the connection URL, at
+  every protocol version. Its disclosure is **not** a compromise: an
+  observer who learns an access key learns only *which* node is
+  connecting, and still cannot authenticate without the secret below.
+- The **password** is the **sole admission secret**, and it **never
+  crosses the wire** at any version. At protocol version 3 it is the
+  Noise PSK (§3.4.4): a peer that does not hold the correct password
+  fails the handshake cryptographically (§3.4.3) and is disconnected.
 
-In both forms the access key never crosses the wire in the clear and
-never appears in transport logs. Admission (what the credential
-permits) remains **HIVEMIND-POLICY-1**'s concern.
+Because the password is the PSK, a version-3 handshake that completes
+has already proven the connecting node holds the shared secret — the
+access key needs no separate confidentiality or challenge machinery. A
+node **MAY** present its access key in its encrypted `HELLO` (§3.4.3
+step 7) so the server can bind the authenticated session to a specific
+identity, but this is an identifier for lookup, not a secret to
+protect. Admission (what an authenticated node is *permitted* to do)
+remains **HIVEMIND-POLICY-1**'s concern.
 
 ---
 
@@ -559,17 +556,14 @@ secrecy for the end-to-end layer.
 - rekey or reconnect before a `CipherState` nonce is exhausted
   (§3.4.5);
 - enforce a pinned static key on every handshake with a pinned peer
-  identity (§3.4.5);
-- present the access key only inside the Noise-protected channel —
-  encrypted presentation or HMAC challenge–response — never in a URL
-  or other cleartext transport artifact (§3.4.6).
+  identity (§3.4.5).
 
 ### A node **MUST NOT**:
 
 - transmit its private key (§2);
+- transmit the password (the admission secret) at any version — it is
+  the PSK, never sent (§3.4.4, §3.4.6);
 - reuse an IV under the same session key (§4);
-- carry the access key in a URL or query string on a version-3
-  connection (§3.4.6);
 - decrypt or rewrite an `INTERCOM` payload it is merely relaying (§5).
 
 ---
