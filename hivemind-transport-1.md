@@ -27,7 +27,7 @@ This specification defines:
 - the **WebSocket binding** (§3) — the reference transport;
 - the **HTTP polling binding** (§4);
 - the **MQTT binding** (§5);
-- the **Usenet binding** (§6).
+- the **Usenet binding** (§6, informative).
 
 This specification does **not** define:
 
@@ -66,9 +66,13 @@ between two nodes. Any transport, to be conformant, **MUST** provide:
   **HIVEMIND-CRYPTO-1**; a transport that can read the messages it
   carries is carrying them wrong.
 
-A transport **MAY** add its own transport-level security (e.g. TLS); it
+A transport **SHOULD** add its own transport-level security (TLS); it
 is complementary to, never a replacement for, the session encryption of
-**HIVEMIND-CRYPTO-1**.
+**HIVEMIND-CRYPTO-1**. A deployment **MUST** use TLS on any link that
+crosses an untrusted network: the session layer alone does not protect
+the credential presented at admission, the password-handshake verifier
+(**HIVEMIND-CRYPTO-1 §3.2**), or against replay by an active attacker
+(**HIVEMIND-CRYPTO-1 §4.1**).
 
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
@@ -91,6 +95,12 @@ general-purpose implementation **SHOULD** support.
   `base64(useragent + ":" + access_key)`. No headers or first-message
   authentication are used. On success the node admits the peer and the
   handshake begins.
+
+  A credential in a URL query string is exposed wherever URLs are
+  recorded — proxy, gateway, and server access logs. New binding
+  revisions **SHOULD** carry the credential in a header or in a
+  first-message payload instead. A deployment **MUST** use TLS (`wss://`)
+  whenever the credential crosses an untrusted network (§2).
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).
@@ -161,8 +171,10 @@ that already run one (home automation, IoT deployments).
 
 ## 6. Usenet binding
 
-> **Status: Provisional (experimental).** A niche, low-maturity carrier;
-> its requirements are provisional and may change as it is exercised.
+> **Status: Informative (experimental, non-normative).** No reference
+> implementation exists. This section sketches the design; it defines
+> no conformance requirements. It would become normative only in a
+> revision accompanied by an implementation.
 
 The Usenet binding is a **high-latency, store-and-forward** carrier for
 covert or last-resort control links — useful when peers cannot reach
@@ -173,7 +185,7 @@ each other directly. It is **not** suitable for audio.
 - Peers address each other with a **hashed-subject** scheme derived from
   a shared per-peer secret, so an article's intended reader is
   identifiable without naming the peer in the clear.
-- Each frame **MUST** be end-to-end encrypted independently
+- Each frame would need to be end-to-end encrypted independently
   (consistent with **HIVEMIND-CRYPTO-1**'s peer-to-peer layer), because
   the carrier is a public store; the transport's opacity (§2) is here a
   hard requirement, not a courtesy.
@@ -209,7 +221,7 @@ each other directly. It is **not** suitable for audio.
   session closes (§4).
 - MQTT **MUST** carry control frames at QoS 1 and use a retained
   last-will for disconnect detection (§5).
-- Usenet **MUST** end-to-end encrypt every frame (§6).
+- Usenet (§6) is informative and defines no conformance requirements.
 
 ---
 

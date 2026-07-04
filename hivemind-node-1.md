@@ -143,6 +143,14 @@ A node **MUST** honour the traversal direction of the outer type and
 **MUST NOT** widen it — for example, it **MUST NOT** turn an
 `ESCALATE` into a mesh-wide `PROPAGATE`.
 
+**Scale boundary.** `BROADCAST`, `PROPAGATE`, `CASCADE`, and `PING`
+are **unbounded floods**: loop prevention (§3.4) bounds each message's
+loop traversal but not the total fan-out work a flood generates. These
+primitives are intended for **small or sparse meshes** — the typical
+site of one server plus its satellites. A deployment running a large
+or densely cross-connected mesh **SHOULD** impose a hop-count ceiling
+on flooding types as a deployment control.
+
 ---
 
 ## 5. Query streaming
@@ -168,6 +176,12 @@ The streaming contract is:
    is silent on the wire; only when a declining node has **no
    upstream** does the originator receive an explicit
    `hive.query.timeout` error response (**HIVEMIND-AGENT-1 §5**).
+5. Because escalation is silent, a stalled or vanished intermediate
+   node would otherwise leave the originator waiting forever. An
+   originator that has received **neither a further chunk, a
+   `hive.query.complete`, nor a `hive.query.timeout`** within a
+   deployment-configured interval **MUST** treat the query as failed
+   and **MAY** re-issue it.
 
 `CASCADE` reuses the same per-node streaming shape but scatters the
 query across the mesh and gathers each node's stream rather than
@@ -189,7 +203,9 @@ stopping at the first responder.
 - stream `QUERY` answer chunks in order and emit a stream-completion
   terminator when the answer ends (§5);
 - escalate rather than fabricate an answer when its backend yields
-  nothing (§5).
+  nothing (§5);
+- as originator, treat a query as failed when no chunk, completion, or
+  timeout arrives within a deployment-configured interval (§5).
 
 ### A node **MUST NOT**:
 

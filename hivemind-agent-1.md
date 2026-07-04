@@ -169,6 +169,13 @@ This distinction is the contract that makes escalation work: a decline
 is a request for someone else to try, an empty completion is a final
 answer that happens to be empty.
 
+Because intermediate declines are silent, the originator carries its
+own liveness bound: an originator that has received **neither a
+further chunk, a `hive.query.complete`, nor a `hive.query.timeout`**
+within a deployment-configured interval **MUST** treat the query as
+failed and **MAY** re-issue it (**HIVEMIND-NODE-1 §5**). A stalled or
+vanished intermediate node therefore delays a query, never strands it.
+
 ---
 
 ## 6. Conformance

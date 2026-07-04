@@ -42,6 +42,17 @@ affected spec's `Version` field and adds an entry here.
   `min_protocol_version`/`max_protocol_version` in the handshake; the
   node does not echo a version field; binary frames may carry their own
   optional per-frame version byte.
+- §2, §4.1 — the per-frame version byte is a **frame-format version**,
+  independent of the negotiated connection protocol version; the format
+  in §4 is frame-format version 1, and a receiver MUST reject frames
+  whose frame-format version it does not implement.
+- §3 — encoding surface reduced: `JSON-URLSAFE-B64` is the sole
+  REQUIRED encoding, `JSON-HEX` is RECOMMENDED for debugging, and the
+  remaining encodings (B64, B91, Z85B, Z85P, B32) are OPTIONAL and
+  historical; a node MUST NOT offer an encoding it does not implement.
+- §6 — compression-before-encryption side-channel warning (CRIME-class):
+  implementations SHOULD disable compression for payloads mixing secret
+  and attacker-influenced data.
 - §4.1 — the frame bit-layout is fully specified: front zero-padding to
   byte alignment (receivers skip leading zeros to the first `1` start
   bit), the 4-bit binary payload tag placed between the metadata block
@@ -87,6 +98,24 @@ affected spec's `Version` field and adds an entry here.
   selection (`envelope`, `encoding`, `cipher`).
 - §3.2 — removed time-anchored language from the asymmetric-mode
   guidance.
+- §3.2 — the password handshake's security posture is stated honestly:
+  a cleartext hashed verifier (`IV || SHA256(IV || password)`) with a
+  salt derived from cleartext IVs is open to offline dictionary attack
+  by a passive observer; PBKDF2 stretching protects only the derived
+  session key. Deployments using the password handshake over an
+  untrusted network MUST run the transport over TLS
+  (HIVEMIND-TRANSPORT-1 §2). Authentication is implicit key
+  confirmation (a wrong password fails on the first encrypted frame);
+  explicit verifier rejection at handshake time is RECOMMENDED.
+- §4.1 (new) — the session layer provides no replay protection of its
+  own; deployments exposed to active attackers MUST obtain it from an
+  ordered, replay-protected transport (TLS) or a future
+  sequence-binding revision.
+- §5 — the INTERCOM signature MUST is qualified: the target MUST verify
+  only when it holds an established trust anchor (a pinned public key)
+  for the originator; absent one, INTERCOM provides confidentiality to
+  the target without origin authenticity. Trust-anchor establishment is
+  deferred to a spec revision.
 - Terminology — the role formerly called *hub* is renamed **server**
   throughout.
 
@@ -114,6 +143,17 @@ affected spec's `Version` field and adds an entry here.
   allowance).
 - §5 — the MQTT topic scheme (client-to-server, server-to-client, retained
   status topic per satellite) is prescriptive.
+- §2 — transport-level TLS graduates from MAY to SHOULD, and is a MUST
+  on any link crossing an untrusted network (protects the admission
+  credential, the password-handshake verifier, and against replay).
+- §3 — the URL-query-string credential is noted as exposed to
+  intermediary logs; new binding revisions SHOULD carry the credential
+  in a header or first-message payload, and deployments MUST use TLS
+  (`wss://`) when the credential crosses an untrusted network.
+- §6 — the Usenet binding is demoted to **informative** (experimental,
+  non-normative): no reference implementation exists, its MUSTs are
+  converted to descriptive prose, and it defines no conformance
+  requirements.
 - Terminology — the role formerly called *hub* is renamed **server**
   throughout.
 
@@ -159,6 +199,10 @@ affected spec's `Version` field and adds an entry here.
   nodes escalate silently; only a declining node with no upstream sends
   the originator a `hive.query.timeout` error response carrying
   `query_id` and `error: "no_answer"`.
+- §5 — the originator-side liveness bound of HIVEMIND-NODE-1 §5 is
+  restated: no chunk, completion, or timeout within a
+  deployment-configured interval means the query has failed and MAY be
+  re-issued.
 - Terminology — the role formerly called *hub* is renamed **server**
   throughout.
 
@@ -185,6 +229,15 @@ affected spec's `Version` field and adds an entry here.
 - §5 — a declined query escalates silently; a declining node with no
   upstream returns `hive.query.timeout` to the originator
   (cross-reference to HIVEMIND-AGENT-1 §5).
+- §4 — scale-boundary note: `BROADCAST`/`PROPAGATE`/`CASCADE`/`PING`
+  are unbounded floods (route-append bounds loops, not fan-out work),
+  intended for small or sparse meshes; large or densely
+  cross-connected meshes SHOULD impose a hop-count ceiling as a
+  deployment control.
+- §5 — originator-side liveness bound: an originator receiving neither
+  a further chunk, `hive.query.complete`, nor `hive.query.timeout`
+  within a deployment-configured interval MUST treat the query as
+  failed and MAY re-issue it.
 - Terminology — the role formerly called *hub* is renamed **server**
   throughout.
 

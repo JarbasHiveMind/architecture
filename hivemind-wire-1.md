@@ -58,7 +58,8 @@ protocol versions it supports (`min_protocol_version`,
 **not** echo a version field in its handshake reply. Both peers
 **MUST** operate at the highest version both support. Independently of
 the negotiated connection version, a binary frame **MAY** carry its own
-optional per-frame protocol-version byte (§4.1). A node **MUST NOT**
+optional per-frame **frame-format version** byte (§4.1); that byte
+versions the frame layout, not the connection. A node **MUST NOT**
 send binary frames (§4) on a connection negotiated below version 2.
 
 ---
@@ -67,19 +68,27 @@ send binary frames (§4) on a connection negotiated below version 2.
 
 When a message is framed as text, its JSON serialization is wrapped in
 a negotiated **encoding** so that the encrypted bytes survive any
-transport. A node **MUST** support at least one encoding and **MUST**
-announce the encodings it accepts during the handshake. The registered
+transport. A node **MUST** announce the encodings it accepts during
+the handshake (**HIVEMIND-CRYPTO-1 §3.1** preference lists) and
+**MUST NOT** offer an encoding it does not implement. The registered
 encodings are:
 
-| Encoding | Description |
-|---|---|
-| `JSON-B64` | Base64 |
-| `JSON-URLSAFE-B64` | URL-safe Base64 |
-| `JSON-B91` | Base91 |
-| `JSON-Z85B` | Z85 (binary variant) |
-| `JSON-Z85P` | Z85 (printable variant) |
-| `JSON-B32` | Base32 |
-| `JSON-HEX` | Hexadecimal |
+| Encoding | Description | Status |
+|---|---|---|
+| `JSON-URLSAFE-B64` | URL-safe Base64 | **REQUIRED** |
+| `JSON-HEX` | Hexadecimal | **RECOMMENDED** (debugging) |
+| `JSON-B64` | Base64 | OPTIONAL (historical) |
+| `JSON-B91` | Base91 | OPTIONAL (historical) |
+| `JSON-Z85B` | Z85 (binary variant) | OPTIONAL (historical) |
+| `JSON-Z85P` | Z85 (printable variant) | OPTIONAL (historical) |
+| `JSON-B32` | Base32 | OPTIONAL (historical) |
+
+A node **MUST** support `JSON-URLSAFE-B64`; it is the guaranteed
+common encoding, so negotiation always succeeds. `JSON-HEX` is
+**RECOMMENDED** for its debugging value. The remaining encodings are
+**OPTIONAL** and retained for registry history — a node **MAY**
+support them, and negotiation selects one only when both peers offer
+it.
 
 Encodings differ only in transport-safety and density; they carry the
 same JSON. A node **MUST NOT** treat the choice of encoding as
@@ -98,17 +107,24 @@ metadata block and then the payload block.
 ### 4.1 Header layout
 
 ```
-[0…=left_padding] <1=start_marker> <1=versioned_bit> [<8=protocol_version>] <5=msg_type> <1=compression_bit> <8=metadata_len> <metadata bytes> [<4=binary_payload_tag>] <payload bits>
+[0…=left_padding] <1=start_marker> <1=versioned_bit> [<8=frame_format_version>] <5=msg_type> <1=compression_bit> <8=metadata_len> <metadata bytes> [<4=binary_payload_tag>] <payload bits>
 ```
 
 | Field | Bits | Meaning |
 |---|---|---|
 | Start marker | 1 | Always `1`; used for bit-alignment. |
-| Versioned flag | 1 | `1` if a protocol-version byte follows. |
-| Protocol version | 8 | Present only when the versioned flag is `1`. |
+| Versioned flag | 1 | `1` if a frame-format-version byte follows. |
+| Frame-format version | 8 | Present only when the versioned flag is `1`. |
 | Message type | 5 | The message type, encoded per §4.2 (up to 32 types). |
 | Compression flag | 1 | `1` if the payload and metadata are zlib-compressed (§6). |
 | Metadata length | 8 | Length, in bytes, of the metadata block. |
+
+The **frame-format version** is independent of the negotiated
+connection protocol version (§2): it versions this frame layout. The
+frame format defined by this section is frame-format version **1** —
+the value a sender emits when it sets the versioned flag. A receiver
+**MUST** reject a frame whose frame-format version it does not
+implement.
 
 After the header come the **metadata bytes**. When — and only when —
 the message type is `BINARY`, a bit-packed 4-bit **binary payload tag**
@@ -205,6 +221,14 @@ a sender **SHOULD** set the flag only when the uncompressed size makes
 it worthwhile and **MUST NOT** assume the receiver can infer
 compression from anything other than the flag.
 
+Compression happens **before** encryption (**HIVEMIND-CRYPTO-1**
+encrypts the compressed bytes), so the ciphertext length leaks the
+compressed size. Compressing a payload that mixes **secret data with
+attacker-influenced data** creates a compression side-channel
+(CRIME-class): an attacker who can vary its contribution and observe
+ciphertext lengths can recover the secret. An implementation
+**SHOULD** disable compression for such payloads.
+
 ---
 
 ## 7. Conformance
@@ -213,11 +237,13 @@ compression from anything other than the flag.
 
 - operate at the highest protocol version both peers support, with the
   server advertising its minimum and maximum in the handshake (§2);
-- support at least one text encoding and negotiate it in the handshake
+- support the `JSON-URLSAFE-B64` encoding, negotiate the encoding in
+  the handshake, and never offer an encoding it does not implement
   (§3);
 - never send binary frames on a sub-version-2 connection (§2);
 - encode and decode the binary frame exactly as in §4.1, including the
-  front zero-padding to byte alignment;
+  front zero-padding to byte alignment, and reject frames whose
+  frame-format version it does not implement (§4.1);
 - map message types to their 5-bit codes per §4.2 and reject
   unassigned codes;
 - honour the binary payload tag (§5), treating unknown tags as

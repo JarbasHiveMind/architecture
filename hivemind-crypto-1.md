@@ -114,10 +114,27 @@ handshake** is the **baseline**: every conformant implementation
 provisional** — implementations **MAY** support it.
 
 - **Password handshake** (baseline, **MUST** support) — both peers know
-  a shared secret. The session key is derived from the password and a
-  per-handshake random salt using **PBKDF2** (SHA-256, a high iteration
-  count). A fresh salt per handshake **MUST** be used so that two
-  sessions sharing the same password derive different keys.
+  a shared secret. Each side transmits a cleartext **hashed verifier**
+  (`IV || SHA256(IV || password)`), and the session key is derived from
+  the password using **PBKDF2** (SHA-256, a high iteration count) with a
+  salt derived from the cleartext IVs. A fresh IV per handshake **MUST**
+  be used so that two sessions sharing the same password derive
+  different keys.
+
+  This construction is **not resistant to passive observation**: the
+  verifier is a plain salted hash of the password, so an observer of a
+  single handshake on an unprotected link can mount an **offline
+  dictionary attack** against it. PBKDF2 stretching protects only the
+  derived session key, not the verifier. A deployment using the
+  password handshake over an untrusted network **MUST** run the
+  transport over TLS (**HIVEMIND-TRANSPORT-1 §2**).
+
+  Authentication is **implicit key confirmation**: a peer holding the
+  wrong password derives a different session key, and the first
+  encrypted frame it sends or receives fails to decrypt. An
+  implementation is **RECOMMENDED** to additionally reject a mismatched
+  verifier explicitly at handshake time, so a wrong password fails fast
+  rather than as a decrypt error on the first frame.
 - **Asymmetric (public-key) handshake** (optional, provisional) — the
   server presents its public key; the node verifies the server's authenticity,
   and the symmetric session key is transmitted encrypted under the
@@ -161,6 +178,19 @@ connection, and a reconnection **MUST** renegotiate a fresh key. A node
 that advertised `crypto_required` **MUST** drop any unencrypted message
 received after the handshake.
 
+### 4.1 Replay
+
+The session layer provides **no replay protection of its own**. A
+fresh IV and a valid AEAD tag prove that a message was produced by a
+key holder; they do not bind the message to its position in the
+stream. A captured genuine ciphertext re-injected by an active
+attacker will authenticate and decrypt like the original.
+
+A deployment exposed to active attackers **MUST** obtain replay
+protection from an ordered, replay-protected transport (TLS,
+**HIVEMIND-TRANSPORT-1 §2**) or from a future revision of this
+specification that binds messages to a sequence.
+
 ---
 
 ## 5. The `INTERCOM` end-to-end layer
@@ -173,13 +203,20 @@ session encryption of §4.
 - An `INTERCOM` payload **MUST** be signed by the originating peer and
   encrypted to the **target peer's public key** (§2), so that only the
   named target can decrypt it.
+- The target peer **MUST** verify the signature when it holds an
+  **established trust anchor** — a pinned public key — for the
+  originator. Absent a trust anchor, the signature proves only that
+  *some* key holder signed the payload: `INTERCOM` then provides
+  confidentiality to the target **without origin authenticity**. How a
+  trust anchor is established (pinning, out-of-band exchange, or
+  otherwise) is not defined here; a revision of this specification will
+  define it.
 - A relay node forwarding an `INTERCOM` message **MUST** treat the
   payload as opaque: it routes by the envelope metadata
   (**HIVEMIND-MSG-1 §5**) and **MUST NOT** attempt to decrypt or
   rewrite the payload.
-- The target peer **MUST** verify the signature before acting on the
-  payload and **MUST** reject a message whose signature does not
-  verify.
+- A target peer that verifies a signature (against a trust anchor as
+  above) **MUST** reject a message whose signature does not verify.
 
 This layer makes peer-to-peer confidentiality independent of the trust
 placed in any relay along the path.
@@ -193,7 +230,11 @@ placed in any relay along the path.
 - hold a long-lived identity and keep its private key secret (§2);
 - complete the handshake sequence (§3.1) before any application
   message, unless a key was pre-shared out of band (§3.3);
-- use a fresh per-handshake salt for password derivation (§3.2);
+- use a fresh IV (and thus salt) per password handshake (§3.2);
+- run the transport over TLS when using the password handshake across
+  an untrusted network (§3.2);
+- obtain replay protection from the transport or a sequence-binding
+  revision when exposed to active attackers (§4.1);
 - treat authentication failure as a fatal, connection-rejecting error
   (§3.2);
 - encrypt all post-handshake traffic with the negotiated AEAD cipher
@@ -203,7 +244,8 @@ placed in any relay along the path.
 - drop unencrypted post-handshake messages when `crypto_required` was
   advertised (§4);
 - keep `INTERCOM` payloads opaque when relaying and verify their
-  signature when they are the target (§5).
+  signature when they are the target and hold a trust anchor for the
+  originator (§5).
 
 ### A node **MUST NOT**:
 
