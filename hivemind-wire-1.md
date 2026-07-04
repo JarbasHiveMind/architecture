@@ -1,6 +1,6 @@
 # Wire Encoding and Binary Framing Specification
 
-**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 3 · **Status:** Draft
+**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 4 · **Status:** Draft
 
 This document defines how a **HiveMessage** (HIVEMIND-MSG-1) is
 serialized for transport: the protocol-version ladder (§2), the
@@ -42,21 +42,29 @@ This specification does **not** define:
 
 ## 2. Protocol versions
 
-A connection operates at one of three protocol versions, negotiated
+A connection operates at one of four protocol versions, negotiated
 during the handshake (**HIVEMIND-CRYPTO-1**). Higher versions are
 supersets of lower ones in capability.
 
-| Version | Framing | Key exchange | Compression |
-|---|---|---|---|
-| **0** | JSON only | Pre-shared key only | None |
-| **1** | JSON, with a password handshake | Password handshake | None |
-| **2** | JSON **or** binary frames | Password handshake | Optional |
+| Version | Framing | Key exchange | Compression | Session encryption |
+|---|---|---|---|---|
+| **0** | JSON only | Pre-shared key only | None | Optional (`crypto_required`) |
+| **1** | JSON, with a password handshake | Password handshake | None | Optional (`crypto_required`) |
+| **2** | JSON **or** binary frames | Password handshake | Optional | Optional (`crypto_required`) |
+| **3** | JSON **or** binary frames | Noise handshake (**HIVEMIND-CRYPTO-1 §3.4**) | Optional | **Always** (no cleartext session) |
 
 During the handshake the **server** advertises the minimum and maximum
 protocol versions it supports (`min_protocol_version`,
 `max_protocol_version`; **HIVEMIND-CRYPTO-1 §3.1**); the node does
 **not** echo a version field in its handshake reply. Both peers
-**MUST** operate at the highest version both support. Independently of
+**MUST** operate at the highest version both support: two
+version-3-capable peers run the Noise handshake; a version-3-capable
+peer whose counterpart's maximum is 2 or lower falls back to the
+version-2 handshake and session layer. On a version-3 connection the
+advertised versions and offered lists are bound into the Noise
+handshake prologue (**HIVEMIND-CRYPTO-1 §3.4.3**), so tampering with
+the negotiation aborts the handshake, and every post-handshake message
+is encrypted — `crypto_required` is implicitly true. Independently of
 the negotiated connection version, a binary frame **MAY** carry its own
 optional per-frame **frame-format version** byte (§4.1); that byte
 versions the frame layout, not the connection. A node **MUST NOT**
@@ -95,7 +103,7 @@ security-relevant — confidentiality and integrity come from
 
 ## 4. Binary frame
 
-At protocol version 2, when both peers negotiate binary framing, a
+At protocol version 2 or higher, when both peers negotiate binary framing, a
 message **MAY** be sent as a compact binary frame instead of a text
 encoding. The frame begins with a bit-packed header, followed by a
 metadata block and then the payload block.
@@ -167,9 +175,9 @@ NOT** emit it and the registry **MUST NOT** reuse it. Code **11** is
 The table in §4.2 covers the **payload-bearing, per-link** types. The
 **routing and streaming wrapper** types — `QUERY`, `CASCADE`, and
 `RENDEZVOUS` (**HIVEMIND-MSG-1 §3**) — have **no binary code** and
-**MUST** be sent as text-encoded frames (§3), even on a version-2
-connection that uses binary framing for other messages. A version-2
-connection therefore mixes binary frames (for `BUS`, `BINARY`, and the
+**MUST** be sent as text-encoded frames (§3), even on a connection
+that uses binary framing for other messages. Such a connection
+therefore mixes binary frames (for `BUS`, `BINARY`, and the
 other coded types) with text frames (for the wrapper types) as needed.
 A receiver **MUST** accept both forms on the same connection.
 

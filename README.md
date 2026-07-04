@@ -79,9 +79,9 @@ is voluntary; conformance, once adopted, is not.
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
 | HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 3 | Draft |
-| HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 3 | Draft |
-| HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 3 | Draft |
-| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 3 | Draft · MQTT/Usenet bindings provisional |
+| HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 4 | Draft |
+| HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 4 | Draft · protocol-version-3 Noise handshake provisional |
+| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 4 | Draft · MQTT/Usenet bindings provisional |
 | HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 3 | Draft |
 
 ### Mesh stack — how the network behaves

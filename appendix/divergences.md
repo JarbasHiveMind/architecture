@@ -39,6 +39,23 @@ handshake*, and version 0 as JSON-with-preshared-key. The code's inline
 comments map ONE → handshake and TWO → binary, consistent with the
 spec; no behavioural divergence, only naming style.
 
+## Protocol version 3 (Noise) has no implementation yet
+
+CRYPTO-1 §3.4 specifies protocol version 3 — a Noise `XXpsk2`/`KKpsk0`
+authenticated key exchange — ahead of any implementation, which is why
+it carries a **Provisional** marker. Mapping to current code:
+`poorman_handshake`'s `PasswordHandShake` (hSub verifier + PBKDF2) and
+`HandShake` (RSA-OAEP key transport) implement the *legacy* §3.2 modes
+and would be superseded on v3 connections by a Noise library (e.g.
+`noiseprotocol`/`dissononce` in Python); `hivemind-core`'s
+`HiveMindClientConnection` and the websocket client's handshake state
+machine gain a v3 branch keyed off the negotiated protocol version;
+the `?authorization=` query parameter in `hivemind-bus-client` is
+dropped for v3 connections in favour of in-channel admission (§3.4.6);
+`NodeIdentity` grows an X25519 static key plus the `trusted_keys`
+pinning store §3.4.5 requires. The legacy v2 path stays for
+interoperability until v3 adoption is broad.
+
 ## `crypto_required` and unencrypted control
 
 The handshake exchange (CRYPTO-1 §3) is conducted in cleartext by

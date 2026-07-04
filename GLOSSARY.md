@@ -33,14 +33,29 @@ the document where the term is defined or principally used.
   opaque to relays (HIVEMIND-MSG-1 §3, HIVEMIND-CRYPTO-1 §5).
 - **Binary payload tag** — the 4-bit handling instruction attached to a
   `BINARY` message (HIVEMIND-WIRE-1 §5).
-- **Protocol version** — the negotiated capability level (0/1/2) of a
+- **Protocol version** — the negotiated capability level (0–3) of a
   connection (HIVEMIND-WIRE-1 §2).
-- **Node identity** — a node's long-lived name plus asymmetric key pair
+- **Node identity** — a node's long-lived name plus asymmetric key
+  pair(s), including its Noise static X25519 key at protocol version 3
   (HIVEMIND-CRYPTO-1 §2).
-- **Handshake** — the unencrypted exchange that authenticates peers and
-  derives a session key (HIVEMIND-CRYPTO-1 §3).
-- **Session key** — the ephemeral symmetric key encrypting a
-  connection's traffic (HIVEMIND-CRYPTO-1 §4).
+- **Handshake** — the exchange that authenticates peers and derives a
+  session key: the legacy cleartext exchange at protocol versions 1–2,
+  the Noise handshake at version 3 (HIVEMIND-CRYPTO-1 §3).
+- **Noise handshake** — the protocol-version-3 authenticated key
+  agreement, built on the Noise Protocol Framework patterns
+  `XXpsk2`/`KKpsk0` (HIVEMIND-CRYPTO-1 §3.4).
+- **PSK** — the 32-byte pre-shared key slot of the Noise handshake,
+  carrying the shared site password or a KDF image of it
+  (HIVEMIND-CRYPTO-1 §3.4.4).
+- **Prologue** — the pre-handshake bytes (the server's cleartext
+  `HELLO` and parameter `HANDSHAKE`) bound into the Noise handshake so
+  negotiation tampering aborts it (HIVEMIND-CRYPTO-1 §3.4.3).
+- **TOFU-then-pin** — trusting a peer's static key on first
+  authenticated contact and requiring it to match on every subsequent
+  handshake (HIVEMIND-CRYPTO-1 §3.4.5).
+- **Session key** — the ephemeral symmetric key (or, at protocol
+  version 3, the pair of Noise transport `CipherState`s) encrypting a
+  connection's traffic (HIVEMIND-CRYPTO-1 §4, §3.4.5).
 - **Beacon** — the default zero-dependency UDP-broadcast discovery
   method (HIVEMIND-DISCOVERY-1 §2.1).
 - **Rendezvous** — a dead-drop exchange through a third node when peers
