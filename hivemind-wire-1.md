@@ -1,6 +1,6 @@
 # Wire Encoding and Binary Framing Specification
 
-**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 3 · **Status:** Draft
 
 This document defines how a **HiveMessage** (HIVEMIND-MSG-1) is
 serialized for transport: the protocol-version ladder (§2), the
@@ -52,8 +52,13 @@ supersets of lower ones in capability.
 | **1** | JSON, with a password handshake | Password handshake | None |
 | **2** | JSON **or** binary frames | Password handshake | Optional |
 
-A node **MUST** advertise the highest version it supports and **MUST**
-operate at the highest version both peers support. A node **MUST NOT**
+During the handshake the **server** advertises the minimum and maximum
+protocol versions it supports (`min_protocol_version`,
+`max_protocol_version`; **HIVEMIND-CRYPTO-1 §3.1**); the node does
+**not** echo a version field in its handshake reply. Both peers
+**MUST** operate at the highest version both support. Independently of
+the negotiated connection version, a binary frame **MAY** carry its own
+optional per-frame protocol-version byte (§4.1). A node **MUST NOT**
 send binary frames (§4) on a connection negotiated below version 2.
 
 ---
@@ -93,7 +98,7 @@ metadata block and then the payload block.
 ### 4.1 Header layout
 
 ```
-<1=start_marker> <1=versioned_bit> [<8=protocol_version>] <5=msg_type> <1=compression_bit> <8=metadata_len>
+[0…=left_padding] <1=start_marker> <1=versioned_bit> [<8=protocol_version>] <5=msg_type> <1=compression_bit> <8=metadata_len> <metadata bytes> [<4=binary_payload_tag>] <payload bits>
 ```
 
 | Field | Bits | Meaning |
@@ -105,9 +110,15 @@ metadata block and then the payload block.
 | Compression flag | 1 | `1` if the payload and metadata are zlib-compressed (§6). |
 | Metadata length | 8 | Length, in bytes, of the metadata block. |
 
-After the header come the **metadata bytes**, then the **payload
-bytes**. A sender **MUST** zero-pad the trailing bits to a byte
-boundary; a receiver **MUST** ignore that padding.
+After the header come the **metadata bytes**. When — and only when —
+the message type is `BINARY`, a bit-packed 4-bit **binary payload tag**
+(§5) immediately follows the metadata block. The **payload** then
+occupies **all remaining bits** of the frame.
+
+The frame is byte-aligned at the **front**: a sender **MUST** prepend
+zero bits until the total frame length is a multiple of 8, and a
+receiver **MUST** skip leading zero bits until the first `1` bit, which
+is the start marker.
 
 ### 4.2 Message-type encoding
 
@@ -135,11 +146,9 @@ A receiver **MUST** map the 5-bit value back to its message type and
 malformed. The 5-bit width reserves room for future types without
 changing the header layout.
 
-Code **8** is **reserved**: it once carried a distinct `PONG`, which is
-not a type in the **HIVEMIND-MSG-1 §3** registry (keepalive uses the
-bidirectional `PING`). Code **11** is **reserved** and unassigned. A
-sender **MUST NOT** emit either; the codes are retained, not reused, to
-keep existing decoders stable.
+Code **8** is **reserved** (formerly assigned): implementations **MUST
+NOT** emit it and the registry **MUST NOT** reuse it. Code **11** is
+**reserved** and unassigned; a sender **MUST NOT** emit it either.
 
 ### 4.3 Types with no binary encoding
 
@@ -152,18 +161,19 @@ connection therefore mixes binary frames (for `BUS`, `BINARY`, and the
 other coded types) with text frames (for the wrapper types) as needed.
 A receiver **MUST** accept both forms on the same connection.
 
-This is a deliberate limitation, not an omission: the wrapper types
-carry a nested HiveMessage (**HIVEMIND-MSG-1 §4**) rather than a
-compact per-link payload, so the binary frame's density buys nothing
-for them.
+This is a registry-history constraint: the binary codes are retained
+exactly as assigned, for compatibility with existing decoders, and new
+codes are assigned only by a revision of this specification. Until such
+a revision assigns them codes, these types travel as text frames.
 
 ---
 
 ## 5. Binary payload tags
 
 A `BINARY` message (type 12) carries opaque bytes. Because the bytes
-themselves describe nothing, a **4-bit binary payload tag** immediately
-follows the metadata block and tells the receiver how to handle the
+themselves describe nothing, a **4-bit binary payload tag** — bit-packed
+between the metadata block and the payload bits (§4.1), and present only
+when the message type is `BINARY` — tells the receiver how to handle the
 content:
 
 | Value | Tag | Handling |
@@ -201,12 +211,13 @@ compression from anything other than the flag.
 
 ### An implementation **MUST**:
 
-- operate at the highest protocol version both peers support (§2);
+- operate at the highest protocol version both peers support, with the
+  server advertising its minimum and maximum in the handshake (§2);
 - support at least one text encoding and negotiate it in the handshake
   (§3);
 - never send binary frames on a sub-version-2 connection (§2);
-- encode and decode the binary header exactly as in §4.1, including
-  trailing-bit padding;
+- encode and decode the binary frame exactly as in §4.1, including the
+  front zero-padding to byte alignment;
 - map message types to their 5-bit codes per §4.2 and reject
   unassigned codes;
 - honour the binary payload tag (§5), treating unknown tags as

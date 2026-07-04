@@ -58,7 +58,7 @@ Policies that implicitly assume admin exemption should be made explicit.
 `HiveMindBinaryPayloadType.RAW_AUDIO` is documented in code with a
 "TODO spec exactly what raw audio means." AUDIO-1 §2 now pins the
 default (16 kHz / 16-bit / mono PCM) matching the `FakeMicrophone`
-constants and the hub's `sample_rate=16000`/`sample_width=2` fallbacks,
+constants and the server's `sample_rate=16000`/`sample_width=2` fallbacks,
 but multi-channel, alternate codecs, and `RAW_AUDIO` chunk framing
 remain open (gaps §). WIRE-1 §5 still only names the tags.
 
@@ -79,7 +79,7 @@ in the encrypted HELLO but **no structured capability set**. Rather than
 ship a spec ahead of any implementation — and risk the first implementer
 defining a schema in conflict with it — capability advertisement is
 deferred until a node advertises something real (see `gaps.md`). AUDIO-1
-v2 consequently speaks of a hub "knowing" a peer lacks audio output
+v2 consequently speaks of a server "knowing" a peer lacks audio output
 without pinning *how* it knows.
 
 ## Agent query uses a fresh per-query session (AGENT-1)
@@ -97,7 +97,7 @@ implementation detail left out of the normative text.
 
 AGENT-1 §5's decline-vs-empty-completion distinction maps to the code's
 two signals: raising `NotImplementedError` (no NL backend) or yielding
-`None` before any chunk. Both cause the hub to escalate without sending
+`None` before any chunk. Both cause the server to escalate without sending
 `hive.query.complete`. The persona agent unconditionally yields `None`
 at the end, so an answered persona query completes; a no-backend agent
 declines. Implementations should keep these two outcomes wire-distinct,

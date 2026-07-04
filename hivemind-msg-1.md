@@ -1,6 +1,6 @@
 # HiveMessage Envelope and Message Types Specification
 
-**Spec ID:** HIVEMIND-MSG-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-MSG-1 · **Version:** 3 · **Status:** Draft
 
 This document defines the **HiveMessage** — the single unit of
 communication exchanged between nodes of a HiveMind mesh. It covers
@@ -77,22 +77,27 @@ exactly the types below. Each type fixes a routing intent; the
 node-level routing rules are normative in **HIVEMIND-NODE-1**, and are
 summarized here only to give each type its meaning.
 
-| Type | Typical direction | Meaning |
-|---|---|---|
-| `HANDSHAKE` | bidirectional | Negotiate the session cipher and keys on connect. Carries no application payload. |
-| `HELLO` | hub → node | Announce a node's identity to the peer it just connected to. |
-| `BUS` | bidirectional | Carry one Layer-1 bus message — the most common type. The payload is the unit a node wants handled. |
-| `SHARED_BUS` | hub → node | Passively share a Layer-1 bus event with a node, without expecting it to be handled as a request. |
-| `BROADCAST` | hub → downstream | Deliver the inner message to every directly connected downstream node. |
-| `PROPAGATE` | any → neighbours | Forward the inner message to every connected node, both downstream and upstream. |
-| `ESCALATE` | node → upstream | Forward the inner message up the authority chain toward the top of the mesh. |
-| `QUERY` | node → upstream | Pose a natural-language query; the mesh streams answer chunks back and stops at the first node able to answer. |
-| `CASCADE` | hub → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
-| `PING` | bidirectional | Map and keepalive: traverses the mesh like `CASCADE` to discover reachable nodes. |
-| `INTERCOM` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to relays (**HIVEMIND-CRYPTO-1**). |
-| `RENDEZVOUS` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |
-| `THIRDPRTY` | any | User-land message with no mesh-defined semantics; nodes that do not understand it **MUST** ignore it rather than error. |
-| `BINARY` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
+Each type has a **canonical wire string** — the value carried in the
+`msg_type` field of a JSON-framed message (**HIVEMIND-WIRE-1 §3**).
+The strings below are **normative**: a sender **MUST** emit exactly the
+listed string and a receiver **MUST** match it exactly.
+
+| Type | Wire string | Typical direction | Meaning |
+|---|---|---|---|
+| `HANDSHAKE` | `shake` | bidirectional | Negotiate the session cipher and keys on connect. Carries no application payload. |
+| `HELLO` | `hello` | bidirectional | Announce a node's identity: the server sends it unencrypted immediately on connect; the node sends its own after key establishment (**HIVEMIND-CRYPTO-1 §3.1**). |
+| `BUS` | `bus` | bidirectional | Carry one Layer-1 bus message — the most common type. The payload is the unit a node wants handled. |
+| `SHARED_BUS` | `shared_bus` | server → node | Passively share a Layer-1 bus event with a node, without expecting it to be handled as a request. |
+| `BROADCAST` | `broadcast` | server → downstream | Deliver the inner message to every directly connected downstream node. |
+| `PROPAGATE` | `propagate` | any → neighbours | Forward the inner message to every connected node, both downstream and upstream. |
+| `ESCALATE` | `escalate` | node → upstream | Forward the inner message up the authority chain toward the top of the mesh. |
+| `QUERY` | `query` | node → upstream | Pose a natural-language query; the mesh streams answer chunks back and stops at the first node able to answer. |
+| `CASCADE` | `cascade` | server → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
+| `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
+| `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to relays (**HIVEMIND-CRYPTO-1**). |
+| `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |
+| `THIRDPRTY` | `3rdparty` | any | User-land message with no mesh-defined semantics; nodes that do not understand it **MUST** ignore it rather than error. |
+| `BINARY` | `bin` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
 
 A node **MUST NOT** silently re-purpose a registry type for a
 different routing intent. New routing intents are introduced by adding
@@ -119,8 +124,8 @@ form depends on `msg_type`:
 - For `BUS` and `SHARED_BUS`, the payload is a single **Layer-1 bus
   message** — an envelope of the host voice OS, carried opaquely. The
   bridge that injects it is governed by **HIVEMIND-BRIDGE-1**.
-- For `BROADCAST`, `PROPAGATE`, `ESCALATE`, `QUERY`, `CASCADE`, and
-  `PING`, the payload is **itself a HiveMessage** (a nested envelope)
+- For `BROADCAST`, `PROPAGATE`, `ESCALATE`, `QUERY`, and `CASCADE`,
+  the payload is **itself a HiveMessage** (a nested envelope)
   whose `msg_type` is typically `BUS`. The outer type expresses *how
   to route*; the inner type expresses *what to do on arrival*. A node
   that admits the outer message **MUST** preserve the inner envelope
@@ -128,7 +133,12 @@ form depends on `msg_type`:
 - For `BINARY`, the payload is an opaque byte string with an
   associated handling instruction (**HIVEMIND-WIRE-1 §4**).
 - For `HANDSHAKE`, `HELLO`, and `PING`, the payload carries only the
-  control fields those types require, and **MAY** be empty.
+  control fields those types require, and **MAY** be empty. A `PING`
+  payload is a plain mapping — **not** a nested HiveMessage — carrying
+  `flood_id`, `peer`, `site_id`, and `timestamp`. A `PING` travels
+  **wrapped inside a `PROPAGATE`**; a responder replies with its own
+  `PING` carrying the same `flood_id` (likewise `PROPAGATE`-wrapped),
+  and nodes deduplicate by already-seen `flood_id`.
 
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly

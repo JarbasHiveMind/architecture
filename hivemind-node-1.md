@@ -1,6 +1,6 @@
 # Node Roles, Relay Topology and Routing Specification
 
-**Spec ID:** HIVEMIND-NODE-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** HIVEMIND-NODE-1 · **Version:** 2 · **Status:** Draft
 
 This document defines the **mesh**: the roles a node can play (§2), how
 nodes compose into relay and nested topologies (§3), how each routing
@@ -36,9 +36,8 @@ This specification does **not** define:
 - **admission control** — whether a node may send a routing type is
   **HIVEMIND-POLICY-1**;
 - the **agent that answers a query** — the contract for the backend
-  that produces answer chunks is out of scope for this version (it is
-  flagged as planned in the appendix); this spec defines only the
-  streaming envelope around it.
+  that produces answer chunks is defined in **HIVEMIND-AGENT-1**; this
+  specification defines only the streaming envelope around it.
 
 ---
 
@@ -65,10 +64,10 @@ A node **MUST** present a role consistent with its behaviour: a
 Terminal **MUST NOT** accept downstream connections, and a Master Mind
 **MUST NOT** initiate an upstream connection.
 
-The term **hub** is used throughout the HiveMind specifications for any
+The term **server** is used throughout the HiveMind specifications for any
 node that accepts connections and routes for the nodes below it — that
 is, a node acting in a Mind or Master-Mind role. The term **satellite**
-is used for a leaf node — typically a Terminal — that connects to a hub
+is used for a leaf node — typically a Terminal — that connects to a server
 and does not route for others.
 
 ---
@@ -84,19 +83,19 @@ network layout.
 
 ### 3.2 Direct topology
 
-In the simplest mesh, satellites connect directly to a single hub. The
-hub authenticates each satellite (**HIVEMIND-CRYPTO-1**), admits its
+In the simplest mesh, satellites connect directly to a single server. The
+server authenticates each satellite (**HIVEMIND-CRYPTO-1**), admits its
 messages (**HIVEMIND-POLICY-1**), and routes between the satellite and
 the answering backend.
 
 ### 3.3 Relay and nested topology
 
-A hub **MAY** itself connect upstream to another hub. In that role it
+A server **MAY** itself connect upstream to another server. In that role it
 is a **relay node**: it holds its own credential store for its
 downstream nodes and forwards messages upstream when they are not
 resolved locally. This composes into nested, multi-tier topologies —
-a local hub aggregates nearby satellites and delegates to a central
-hub.
+a local server aggregates nearby satellites and delegates to a central
+server.
 
 A relay node **MUST** apply its own admission control to traffic from
 its downstream nodes before forwarding upstream, and **MUST** preserve
@@ -133,9 +132,12 @@ governs *how the message travels*; the inner wrapped message
   mesh like `PROPAGATE`, but **gathers responses** from the nodes that
   receive it. Individual responses are optional; the originator
   collects whatever returns.
-- **`PING`** — traverses the mesh like `CASCADE` but exists to **map
-  reachability and keep connections alive**, not to deliver
-  application work.
+- **`PING`** — travels **wrapped inside a `PROPAGATE`** and fans out
+  across the mesh; each recipient replies with its own `PING` carrying
+  the same `flood_id` (likewise `PROPAGATE`-wrapped), and nodes drop
+  messages whose `flood_id` they have already seen
+  (**HIVEMIND-MSG-1 §4**). It exists to **map reachability and keep
+  connections alive**, not to deliver application work.
 
 A node **MUST** honour the traversal direction of the outer type and
 **MUST NOT** widen it — for example, it **MUST NOT** turn an
@@ -162,7 +164,10 @@ The streaming contract is:
    terminator and **MUST NOT** expect further chunks for the query.
 4. If the backend produces **no answer at all**, the node **MUST NOT**
    fabricate an empty answer; instead it **SHOULD** escalate the
-   `QUERY` further upstream so another node may answer.
+   `QUERY` further upstream so another node may answer. The escalation
+   is silent on the wire; only when a declining node has **no
+   upstream** does the originator receive an explicit
+   `hive.query.timeout` error response (**HIVEMIND-AGENT-1 §5**).
 
 `CASCADE` reuses the same per-node streaming shape but scatters the
 query across the mesh and gathers each node's stream rather than
@@ -199,12 +204,12 @@ stopping at the first responder.
 
 - **HIVEMIND-MSG-1** — the message types and the `route` / routing
   metadata used here.
-- **HIVEMIND-DISCOVERY-1** — how a node finds and pairs with a hub
+- **HIVEMIND-DISCOVERY-1** — how a node finds and pairs with a server
   before joining the topology.
-- **HIVEMIND-POLICY-1** — admission control applied at each hub before
+- **HIVEMIND-POLICY-1** — admission control applied at each server before
   routing.
 - **HIVEMIND-AGENT-1** — the answering backend that produces the
   `QUERY`/`CASCADE` chunk stream and the `hive.query.complete`
   terminator this spec's §5 requires.
-- **HIVEMIND-BRIDGE-1** — the FIFO and session guarantees a hub honours
+- **HIVEMIND-BRIDGE-1** — the FIFO and session guarantees a server honours
   when a `BUS`/`QUERY` crosses into a Layer-1 backend.

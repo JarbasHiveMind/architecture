@@ -7,15 +7,15 @@
 
 HiveMind is a distributed voice-assistant **mesh**. Lightweight
 satellite devices — a mic puck, a terminal, a browser tab, an ESP32 —
-connect to a hub that authenticates them, decides what each is allowed
+connect to a server that authenticates them, decides what each is allowed
 to do, and routes their messages to an answering backend (an OVOS
-stack, an LLM persona, a media player). Hubs nest: a kitchen hub can be
-a satellite of a house hub, which can be a satellite of a cloud hub.
+stack, an LLM persona, a media player). Servers nest: a kitchen server can be
+a satellite of a house server, which can be a satellite of a cloud server.
 
 The mesh's defining idea is that **the topology itself is access
 control**. A device reaches only what its key and its position in the
 mesh allow. There is no global namespace of capabilities a client picks
-from; there is a path from a client, through hubs that each admit or
+from; there is a path from a client, through servers that each admit or
 deny, to a backend.
 
 ## The two-layer model
@@ -34,7 +34,7 @@ The specs draw a hard line between two layers:
   scope.
 
 HIVEMIND-BRIDGE-1 is the seam. It is a *conformance* spec: it says how a
-HiveMind hub satisfies OVOS-BRIDGE-1 and honours OVOS-SESSION-1/2 when a
+HiveMind server satisfies OVOS-BRIDGE-1 and honours OVOS-SESSION-1/2 when a
 mesh message crosses into a Layer-1 bus — stamping `source`, preserving
 the session, and injecting admission decisions as session mutations.
 
@@ -49,7 +49,7 @@ The ten specs group into three stacks:
   binary tags (AUDIO-1).
 - **Mesh stack** — how the network behaves: node roles and the routing
   of broadcast/propagate/escalate/cascade/query across nested
-  topologies (NODE-1), and how a satellite finds a hub in the first
+  topologies (NODE-1), and how a satellite finds a server in the first
   place (DISCOVERY-1).
 - **Admission and integration stack** — who is allowed and who handles:
   the fail-closed policy chain (POLICY-1), the answering-backend
@@ -58,7 +58,7 @@ The ten specs group into three stacks:
 ## Reference implementations
 
 The specs are abstracted from a working implementation, principally
-`hivemind-core` (the hub), `hivemind-bus-client` (the satellite
+`hivemind-core` (the server), `hivemind-bus-client` (the satellite
 foundation library, package `hivemind_bus_client`), `hivemind-plugin-manager`
 (the plugin factories), and the transport plugins
 (`hivemind-websocket-plugin`, `hivemind-http-plugin`, the planned

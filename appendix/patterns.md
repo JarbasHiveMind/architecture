@@ -6,7 +6,7 @@
 ## The plugin model
 
 `hivemind-core` is assembled, not hard-coded. Four plugin types,
-discovered through `hivemind-plugin-manager`, determine what a hub is:
+discovered through `hivemind-plugin-manager`, determine what a server is:
 
 | Plugin type | Entry-point group | Chooses |
 |---|---|---|
@@ -43,7 +43,7 @@ other.
 
 ## Relay topology
 
-The relay pattern (NODE-1 §3.3) — a hub that is also a satellite — is
+The relay pattern (NODE-1 §3.3) — a server that is also a satellite — is
 the single idea that turns a star into a tree. Each relay re-admits the
 traffic it forwards, so authority is checked at every tier, not just at
 the edge. `route`-based loop prevention (MSG-1 §5) is what keeps a
