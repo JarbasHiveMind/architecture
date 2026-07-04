@@ -27,8 +27,8 @@ alone does not satisfy the threat model.
 ## Brokered vs. meshed
 
 A classic broker (one central server, many dumb clients) is the
-degenerate single-hub case of HiveMind. What HiveMind adds is **nesting**:
-a hub can be a client of another hub, so authority composes into tiers.
+degenerate single-server case of HiveMind. What HiveMind adds is **nesting**:
+a server can be a client of another server, so authority composes into tiers.
 `ESCALATE`/`PROPAGATE`/`CASCADE` are the primitives that make a tiered
 mesh behave coherently — escalate defers upward, cascade scatters and
 gathers, broadcast fans downward.

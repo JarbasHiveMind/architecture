@@ -140,16 +140,16 @@ The MQTT binding carries frames through a broker, fitting deployments
 that already run one (home automation, IoT deployments).
 
 - Frames travel on a **topic scheme** that separates directions and
-  status, namespaced per hub and per satellite. A binding **MUST**
-  define a topic scheme comprising a client-to-hub topic, a
-  hub-to-client topic, and a retained status topic per satellite.
+  status, namespaced per server and per satellite. A binding **MUST**
+  define a topic scheme comprising a client-to-server topic, a
+  server-to-client topic, and a retained status topic per satellite.
 - A binding **MUST** carry control frames with an at-least-once
   delivery guarantee (QoS 1) and **MAY** carry loss-tolerant audio
   frames (**HIVEMIND-AUDIO-1**) with at-most-once delivery (QoS 0) for
   latency. Per-topic ordering gives the required per-peer FIFO (§2).
 - Disconnect detection **MUST** use the broker's **last-will**
   mechanism: each satellite registers a retained last-will on its
-  status topic so the hub learns of an ungraceful drop.
+  status topic so the server learns of an ungraceful drop.
 - Broker-level authentication, if present, is **additional** to — never
   a substitute for — the HiveMind handshake (**HIVEMIND-CRYPTO-1**),
   which still runs in-payload. The broker **MUST** only ever see

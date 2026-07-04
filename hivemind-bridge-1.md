@@ -2,7 +2,7 @@
 
 **Spec ID:** HIVEMIND-BRIDGE-1 · **Version:** 2 · **Status:** Draft
 
-This document defines how a HiveMind hub acts as the **Layer-2 bridge**
+This document defines how a HiveMind server acts as the **Layer-2 bridge**
 in front of a Layer-1 voice operating system: the layering model (§2),
 the identity mapping between a mesh peer and a Layer-1 `source` (§3),
 session fidelity across the boundary (§4), the injection point for
@@ -55,7 +55,7 @@ This specification does **not** define:
 
 ## 2. The two-layer model
 
-A HiveMind hub sits **in front of** a Layer-1 voice OS. The two layers
+A HiveMind server sits **in front of** a Layer-1 voice OS. The two layers
 divide responsibility cleanly:
 
 - **Layer 1 (voice OS)** owns utterance handling, the intent pipeline,
@@ -69,11 +69,11 @@ divide responsibility cleanly:
 Per **OVOS-BRIDGE-1 §1**, authentication, authorization, access
 control, and site policy are **explicitly out of Layer-1 scope** and
 are the bridge's responsibility. HiveMind **is** that bridge: each
-remote mesh peer is an **opaque external participant** that the hub
+remote mesh peer is an **opaque external participant** that the server
 terminates and injects into the Layer-1 bus as a conformant Layer-1
 message.
 
-A hub **MUST** treat the Layer-1 payload of a `BUS` message
+A server **MUST** treat the Layer-1 payload of a `BUS` message
 (**HIVEMIND-MSG-1 §4**) as opaque except for the boundary operations
 this specification authorizes (§3–§5).
 
@@ -87,22 +87,22 @@ Layer-1 message is routed by its own `source`/`destination` keys
 
 ### 3.1 Inbound `source` stamping
 
-On injecting a peer's message into the Layer-1 bus, the hub **MUST**
+On injecting a peer's message into the Layer-1 bus, the server **MUST**
 ensure the resulting Layer-1 message carries a **unique** identifier
-for that peer in its `source`, per **OVOS-BRIDGE-1 §3.1**. When the hub
+for that peer in its `source`, per **OVOS-BRIDGE-1 §3.1**. When the server
 fronts multiple peers, their `source` values **MUST** be distinct, so
 each remote peer appears as a first-class, addressable Layer-1 entity.
 
 ### 3.2 Outbound `destination` routing
 
-The hub **MUST** observe Layer-1 messages whose `destination` names one
+The server **MUST** observe Layer-1 messages whose `destination` names one
 of its active peers and relay them back to that peer, per
 **OVOS-BRIDGE-1 §3.2**. It **SHOULD** strip Layer-1 routing metadata
 that is meaningless to the mesh peer before relaying.
 
 ### 3.3 Topology hiding (optional)
 
-The hub **MAY** overwrite the `source` of outbound messages with a
+The server **MAY** overwrite the `source` of outbound messages with a
 single generic assistant identity, hiding the mesh's internal
 structure from peers, as permitted by **OVOS-BRIDGE-1 §3.2**.
 
@@ -115,16 +115,16 @@ for its own session state**, and the Layer-1 orchestrator holds no
 cross-utterance state for a named session. The bridge **MUST** respect
 this:
 
-- **Inbound:** the hub **MUST** extract the session object from the
+- **Inbound:** the server **MUST** extract the session object from the
   peer's payload and place it, intact, in the Layer-1 message context,
   preserving the **OVOS-SESSION-1** wire shape (§4.1 of that spec) —
   including the rule that a field may be **omitted but is never
   `null`**, where omission means "use the deployment default".
-- **Outbound:** the hub **MUST** extract the session from the Layer-1
+- **Outbound:** the server **MUST** extract the session from the Layer-1
   message and return it to the peer, so the client remains the
   authority on the next turn.
 
-A hub **MUST NOT** silently drop or reshape session fields it does not
+A server **MUST NOT** silently drop or reshape session fields it does not
 understand; fidelity means the session a client sent is the session the
 orchestrator sees, except for the authorized mutation of §5.
 
@@ -136,7 +136,7 @@ a remote participant to use that id; the restriction below is a
 **Layer-2 policy this specification adds** on top of the Layer-1
 contract. A remote peer **MUST NOT** be
 permitted to use that reserved id unless it has been explicitly granted
-administrative standing; a hub **MUST** deny an unauthorized attempt to
+administrative standing; a server **MUST** deny an unauthorized attempt to
 do so (the denial flows through **HIVEMIND-POLICY-1 §6**).
 
 ---
@@ -150,7 +150,7 @@ This is where **HIVEMIND-POLICY-1** mutations meet Layer-1 state.
 
 - When an admission policy returns a mutation that restricts what the
   Layer-1 backend may do for this peer — for example injecting a set of
-  blacklisted skills, intents, or pipelines — the hub **MUST** apply it
+  blacklisted skills, intents, or pipelines — the server **MUST** apply it
   to the **session object** at the bridge boundary, **before** the
   message is placed on the Layer-1 bus, so that the orchestrator's
   pipeline honours the restriction natively.
@@ -162,7 +162,7 @@ This is where **HIVEMIND-POLICY-1** mutations meet Layer-1 state.
   the message ever reaches Layer-1, and **MUST NOT** be written into
   the session object.
 
-This boundary is the single place where the hub is permitted to alter
+This boundary is the single place where the server is permitted to alter
 the otherwise-opaque Layer-1 payload, and only by the session mutations
 admission produced.
 
@@ -172,7 +172,7 @@ admission produced.
 
 **OVOS-BRIDGE-1 §5** recommends (a **SHOULD** at Layer 1) that a bridge
 preserve temporal order. This specification **tightens** that
-recommendation: the hub **MUST** preserve the temporal order of
+recommendation: the server **MUST** preserve the temporal order of
 messages for any given session or peer:
 
 - successive messages from one peer **MUST** reach the Layer-1 bus in
@@ -189,7 +189,7 @@ is a conformance failure.
 
 ## 7. Conformance
 
-### A hub **MUST**:
+### A server **MUST**:
 
 - satisfy **OVOS-BRIDGE-1** for every message it injects into Layer-1
   (§2);
@@ -203,7 +203,7 @@ is a conformance failure.
   injection (§5);
 - maintain per-peer / per-session FIFO ordering (§6).
 
-### A hub **MUST NOT**:
+### A server **MUST NOT**:
 
 - alter the opaque Layer-1 payload except by the authorized session
   mutation of §5;
@@ -211,7 +211,7 @@ is a conformance failure.
   object (§5);
 - reshape or drop session fields it does not understand (§4).
 
-### A hub **MAY**:
+### A server **MAY**:
 
 - perform topology hiding by rewriting the outbound `source` (§3.3).
 

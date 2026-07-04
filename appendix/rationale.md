@@ -32,7 +32,7 @@ expires when the connection does, and a fresh PBKDF2 salt per handshake
 means two devices sharing a password still don't share a key. The
 `INTERCOM` second layer exists because per-hop encryption protects a
 message *from the network* but not *from the relays*; control traffic
-between two specific peers sometimes needs to be opaque to the hubs in
+between two specific peers sometimes needs to be opaque to the servers in
 between, and only end-to-end encryption gives that.
 
 ## HIVEMIND-NODE-1 — why authority has a direction
@@ -40,7 +40,7 @@ between, and only end-to-end encryption gives that.
 Broadcast, propagate, escalate, and cascade are distinguished by
 direction relative to authority, not by physical layout, because the
 mesh's meaning is hierarchical: a leaf that cannot answer *escalates*
-to something more capable; a hub that wants every child to act
+to something more capable; a server that wants every child to act
 *broadcasts* down. Collapsing these into one "send to neighbours"
 primitive would lose the semantics that make a tiered smart home
 coherent. Query stops at the first answerer because a spoken question
@@ -70,7 +70,7 @@ apply to the message-type gate.
 HiveMind could have defined its own session and routing model. It
 doesn't, because the value is in *reusing* the voice OS's, so that a
 skill written for a standalone OVOS device works unchanged behind a
-hub. BRIDGE-1 is therefore phrased as conformance to OVOS-BRIDGE-1 and
+server. BRIDGE-1 is therefore phrased as conformance to OVOS-BRIDGE-1 and
 OVOS-SESSION-1/2: HiveMind earns the right to sit in front of Layer 1
 by honouring Layer 1's contracts exactly, adding only the one thing
 Layer 1 left out — Layer-2 admission, injected as a session mutation at

@@ -2,7 +2,7 @@
 
 **Spec ID:** HIVEMIND-POLICY-1 · **Version:** 2 · **Status:** Draft
 
-This document defines **admission control** in a HiveMind hub: the
+This document defines **admission control** in a HiveMind server: the
 chain of policies every inbound message crosses before reaching the
 answering backend (§2), the verdict and mutation model (§3), the
 mandatory message-type gate (§4), the fail-closed rule (§5), and the
@@ -48,7 +48,7 @@ This specification does **not** define:
 
 ## 2. The admission chain
 
-A hub admits messages through an ordered **chain** of policies. Every
+A server admits messages through an ordered **chain** of policies. Every
 inbound message crosses the message-type gate (§4); in addition, every
 message that carries application content — every `BUS` message and
 every `BINARY` payload — **MUST** cross the full chain before reaching
@@ -127,7 +127,7 @@ The chain is **fail-closed by design**:
 - Any exception raised by a policy, or by the application of a
   mutation, **MUST** be converted into a deny. The denial **SHOULD**
   name the offending policy or mutation in its structured data.
-- If the chain itself cannot be constructed, the hub **MUST** install a
+- If the chain itself cannot be constructed, the server **MUST** install a
   fallback that denies **every** message rather than admitting traffic
   unchecked.
 
@@ -168,7 +168,7 @@ mandatory components; deployment policies mint their own:
 
 ## 7. Conformance
 
-### A hub **MUST**:
+### A server **MUST**:
 
 - pass every `BUS` message and `BINARY` payload through the chain
   before the backend (§2);
@@ -180,7 +180,7 @@ mandatory components; deployment policies mint their own:
 - return the denial wire shape (§6) with a stable `code` on every
   rejection.
 
-### A hub **MUST NOT**:
+### A server **MUST NOT**:
 
 - grant privileged clients special treatment in the chain runner
   itself (§2);

@@ -11,12 +11,14 @@ affected spec's `Version` field and adds an entry here.
 
 - §3 — the canonical JSON wire string for each message type is now
   normative (a `Wire string` column in the registry table); `HELLO` is
-  bidirectional (hub sends it unencrypted on connect, node sends its
+  bidirectional (server sends it unencrypted on connect, node sends its
   own after key establishment).
 - §4 — `PING` carries a plain mapping (`flood_id`, `peer`, `site_id`,
   `timestamp`), not a nested HiveMessage; it travels wrapped inside a
   `PROPAGATE`, is answered by a `PING` with the same `flood_id`, and is
   deduplicated by seen `flood_id`.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 2
 
@@ -36,7 +38,7 @@ affected spec's `Version` field and adds an entry here.
 
 ### 3
 
-- §2 — version negotiation corrected: the hub advertises
+- §2 — version negotiation corrected: the server advertises
   `min_protocol_version`/`max_protocol_version` in the handshake; the
   node does not echo a version field; binary frames may carry their own
   optional per-frame version byte.
@@ -49,6 +51,8 @@ affected spec's `Version` field and adds an entry here.
   MUST NOT reuse), without historical narration.
 - §4.3 — the rationale for uncoded wrapper types is registry
   history/compatibility, not payload nesting.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 2
 
@@ -71,18 +75,20 @@ affected spec's `Version` field and adds an entry here.
 ### 3
 
 - §2, §3 — public-key transmission corrected: `HELLO`/`HANDSHAKE` are
-  exempt from encryption; the hub's public key travels in the clear in
+  exempt from encryption; the server's public key travels in the clear in
   its initial `HELLO`, the node's public key in the clear in its
   asymmetric-mode handshake reply, and the node repeats its key in the
   post-establishment encrypted `HELLO`.
 - §3.1 — the handshake steps now enumerate the negotiated fields:
-  the hub's parameter advertisement (`handshake`, versions, `binarize`,
+  the server's parameter advertisement (`handshake`, versions, `binarize`,
   `preshared_key`, `password`, `crypto_required`, `encodings`,
   `ciphers`), the node's preference-ordered reply (`binarize`,
-  `encodings`, `ciphers`, `envelope` or `pubkey`), and the hub's
+  `encodings`, `ciphers`, `envelope` or `pubkey`), and the server's
   selection (`envelope`, `encoding`, `cipher`).
 - §3.2 — removed time-anchored language from the asymmetric-mode
   guidance.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 2
 
@@ -106,8 +112,10 @@ affected spec's `Version` field and adds an entry here.
 - §3, §7 — WebSocket is the only binding **RECOMMENDED** for real-time
   audio (softened from "suitable", reconciling with §5's QoS-0 audio
   allowance).
-- §5 — the MQTT topic scheme (client-to-hub, hub-to-client, retained
+- §5 — the MQTT topic scheme (client-to-server, server-to-client, retained
   status topic per satellite) is prescriptive.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 2
 
@@ -126,6 +134,8 @@ affected spec's `Version` field and adds an entry here.
 - §2 — aligned the `RAW_AUDIO` transport requirement with §7's
   conditional MUST NOT (never over an unfit transport where a
   persistent, low-latency one is available).
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 2
 
@@ -149,6 +159,8 @@ affected spec's `Version` field and adds an entry here.
   nodes escalate silently; only a declining node with no upstream sends
   the originator a `hive.query.timeout` error response carrying
   `query_id` and `error: "no_answer"`.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 2
 
@@ -173,17 +185,21 @@ affected spec's `Version` field and adds an entry here.
 - §5 — a declined query escalates silently; a declining node with no
   upstream returns `hive.query.timeout` to the originator
   (cross-reference to HIVEMIND-AGENT-1 §5).
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 1
 
 - Initial draft.
 
-## HIVEMIND-DISCOVERY-1 — Hub Discovery and Pairing
+## HIVEMIND-DISCOVERY-1 — Server Discovery and Pairing
 
 ### 2
 
 - §2.2 — removed the implementation-flavoured "via a presence
   component" from the mDNS method.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 1
 
@@ -197,6 +213,8 @@ affected spec's `Version` field and adds an entry here.
   full chain applies to application-content messages (`BUS`, `BINARY`).
 - §3, §4 — corrected the HIVEMIND-BRIDGE-1 mutation-boundary citations
   to §5.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 1
 
@@ -216,6 +234,8 @@ affected spec's `Version` field and adds an entry here.
   transparent-relay carve-out.
 - §6 — the ordering MUST is stated as a HiveMind tightening of
   OVOS-BRIDGE-1 §5's SHOULD, not attributed to it.
+- Terminology — the role formerly called *hub* is renamed **server**
+  throughout.
 
 ### 1
 

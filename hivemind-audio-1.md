@@ -63,17 +63,17 @@ negotiation in a raw stream.
 
 `RAW_AUDIO` is a **continuous stream**: a sender emits successive
 `RAW_AUDIO` payloads as audio is captured. It is the satellite-streams,
-hub-processes case (§6) and **MUST NOT** be streamed over a transport
+server-processes case (§6) and **MUST NOT** be streamed over a transport
 unfit for real-time delivery where a persistent, low-latency one
 (**HIVEMIND-TRANSPORT-1 §3**) is available.
 
-For a `RAW_AUDIO` stream, **endpointing is the hub's responsibility**:
-the hub detects utterance boundaries (voice-activity detection) within
+For a `RAW_AUDIO` stream, **endpointing is the server's responsibility**:
+the server detects utterance boundaries (voice-activity detection) within
 the stream it receives. This is the opposite of the STT tags (§3),
 where the satellite has **already** endpointed and submits one complete
 utterance per payload. A sender **MAY** gate silence locally to save
 bandwidth, but doing so does not transfer endpointing authority — on a
-`RAW_AUDIO` stream the hub still decides where an utterance ends.
+`RAW_AUDIO` stream the server still decides where an utterance ends.
 
 ---
 
@@ -83,11 +83,11 @@ A complete utterance submitted for speech-to-text uses one of two tags
 (**HIVEMIND-WIRE-1 §5**), which differ in what happens **after**
 transcription:
 
-- **`STT_AUDIO_TRANSCRIBE`** — transcribe **only**. The hub returns the
+- **`STT_AUDIO_TRANSCRIBE`** — transcribe **only**. The server returns the
   transcript to the requesting peer and does **nothing further** with
   it. The response is a `BUS` message carrying the transcription result
   and its language.
-- **`STT_AUDIO_HANDLE`** — transcribe **and act**. The hub transcribes,
+- **`STT_AUDIO_HANDLE`** — transcribe **and act**. The server transcribes,
   then injects the resulting utterance into the answering backend as a
   Layer-1 message (**HIVEMIND-AGENT-1 §3**, **HIVEMIND-BRIDGE-1**), so
   it is handled as though spoken.
@@ -99,20 +99,20 @@ control message for an STT payload — payload boundary *is* utterance
 boundary. (This differs from `RAW_AUDIO`, which is an open-ended
 stream.)
 
-If transcription yields nothing, the hub **MUST** signal an unsuccessful
+If transcription yields nothing, the server **MUST** signal an unsuccessful
 recognition to the peer rather than injecting an empty utterance.
 
 ---
 
 ## 4. TTS return path
 
-A `TTS_AUDIO` payload carries **synthesized speech from hub to
+A `TTS_AUDIO` payload carries **synthesized speech from server to
 satellite** for playback. It **MUST** be accompanied by metadata (§5)
 giving at least the spoken text and its language, so the receiver can
 log, caption, or de-duplicate playback. The audio is a self-contained
 clip (a complete encoded audio file), not a stream.
 
-A hub **SHOULD NOT** send `TTS_AUDIO` to a peer it knows has no audio
+A server **SHOULD NOT** send `TTS_AUDIO` to a peer it knows has no audio
 output, and **MAY** suppress synthesis for such peers.
 
 ---
@@ -144,11 +144,11 @@ otherwise opaque (**HIVEMIND-WIRE-1 §5**).
 
 ## 6. Processing split (informative)
 
-Audio handling can be divided between satellite and hub in several
+Audio handling can be divided between satellite and server in several
 places. This section is **informative**: it explains which tag a given
 split uses, not a normative requirement.
 
-| Satellite does locally | Hub does | Wire tag the satellite sends |
+| Satellite does locally | Server does | Wire tag the satellite sends |
 |---|---|---|
 | Microphone, VAD | Wake word, STT, TTS, backend | `RAW_AUDIO` (continuous, VAD-gated stream) |
 | Microphone, VAD, wake word | STT, TTS, backend | `STT_AUDIO_HANDLE` (one utterance after wake) |

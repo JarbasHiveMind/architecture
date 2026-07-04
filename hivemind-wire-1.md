@@ -52,7 +52,7 @@ supersets of lower ones in capability.
 | **1** | JSON, with a password handshake | Password handshake | None |
 | **2** | JSON **or** binary frames | Password handshake | Optional |
 
-During the handshake the **hub** advertises the minimum and maximum
+During the handshake the **server** advertises the minimum and maximum
 protocol versions it supports (`min_protocol_version`,
 `max_protocol_version`; **HIVEMIND-CRYPTO-1 §3.1**); the node does
 **not** echo a version field in its handshake reply. Both peers
@@ -212,7 +212,7 @@ compression from anything other than the flag.
 ### An implementation **MUST**:
 
 - operate at the highest protocol version both peers support, with the
-  hub advertising its minimum and maximum in the handshake (§2);
+  server advertising its minimum and maximum in the handshake (§2);
 - support at least one text encoding and negotiate it in the handshake
   (§3);
 - never send binary frames on a sub-version-2 connection (§2);

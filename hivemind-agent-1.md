@@ -2,7 +2,7 @@
 
 **Spec ID:** HIVEMIND-AGENT-1 · **Version:** 3 · **Status:** Draft
 
-This document defines the **answering backend** — the component a hub
+This document defines the **answering backend** — the component a server
 hands an admitted message to so it can be acted on or answered. It
 covers the backend's two response modes (§2), the bus-handling and
 response-isolation contract (§3), the natural-language streaming
@@ -24,7 +24,7 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 
 This specification defines:
 
-- the **backend's place** (§2) — what a hub delegates to it and in what
+- the **backend's place** (§2) — what a server delegates to it and in what
   modes;
 - **bus handling and isolation** (§3) — how a backend acts on a `BUS`
   payload and how its responses are confined to the originating peer;
@@ -43,7 +43,7 @@ This specification does **not** define:
   messages;
 - the **backend's internal design** — whether it is a voice-OS bus, an
   LLM persona, a media controller, or anything else; this spec fixes
-  only the observable contract at the hub boundary;
+  only the observable contract at the server boundary;
 - **binary/audio handling** — servicing `BINARY` payloads (raw audio,
   STT, TTS) is **HIVEMIND-AUDIO-1**.
 
@@ -51,9 +51,9 @@ This specification does **not** define:
 
 ## 2. The backend's place
 
-A hub authenticates and admits a message, then delegates it to a single
+A server authenticates and admits a message, then delegates it to a single
 **answering backend**. The backend is whatever turns an admitted
-message into action or an answer. A hub has exactly one backend bound at
+message into action or an answer. A server has exactly one backend bound at
 a time; which one is a deployment choice and is **not** observable to
 peers.
 
@@ -62,33 +62,33 @@ message's type:
 
 - **Bus mode** — for a `BUS` payload (**HIVEMIND-MSG-1 §3**): the
   backend acts on the inner Layer-1 message and **MAY** emit Layer-1
-  response messages, which the hub routes back to peers (§3).
+  response messages, which the server routes back to peers (§3).
 - **Query mode** — for a `QUERY` or `CASCADE` (**HIVEMIND-MSG-1 §3**):
   the backend answers a natural-language question by **streaming**
   response chunks (§4).
 
 A backend **MUST** support bus mode. A backend **MAY** support query
-mode; one that does not **MUST** decline (§5) so the hub can escalate.
+mode; one that does not **MUST** decline (§5) so the server can escalate.
 
 ---
 
 ## 3. Bus handling and response isolation
 
-In bus mode, the hub places the admitted inner Layer-1 message into the
+In bus mode, the server places the admitted inner Layer-1 message into the
 backend, carrying the originating peer's identity in the Layer-1
 `source` (per **HIVEMIND-BRIDGE-1 §3.1**) and its session (per
 **HIVEMIND-BRIDGE-1 §4**).
 
 The backend **MAY** emit zero or more Layer-1 response messages. For
-each response the hub observes:
+each response the server observes:
 
-- The hub **MUST** deliver a response **only** to the peer or peers
+- The server **MUST** deliver a response **only** to the peer or peers
   named in the response's Layer-1 `destination`. A response that names
-  no peer of this hub is not delivered to any peer.
+  no peer of this server is not delivered to any peer.
 - A peer **MUST NOT** receive a response generated for a different
   peer. This **response isolation** is what lets many peers share one
   backend without observing each other's traffic.
-- The hub wraps each delivered response as a `BUS` message
+- The server wraps each delivered response as a `BUS` message
   (**HIVEMIND-MSG-1**) addressed to the target peer, and **MAY**
   overwrite its `source` for topology hiding per **HIVEMIND-BRIDGE-1
   §3.3**.
@@ -110,7 +110,7 @@ in the streaming envelope that **HIVEMIND-NODE-1 §5** requires.
 
 - The backend produces **zero or more** answer chunks, each a unit of
   answer text, **in order**.
-- The hub **MUST** relay each chunk toward the originator as it is
+- The server **MUST** relay each chunk toward the originator as it is
   produced — not buffered to the end — preserving per-originator order
   (**HIVEMIND-NODE-1 §5**, **HIVEMIND-BRIDGE-1 §6**).
 - Each relayed chunk **MUST** carry the query's identifier so the
@@ -118,13 +118,13 @@ in the streaming envelope that **HIVEMIND-NODE-1 §5** requires.
 
 ### 4.2 The completion control message
 
-When the backend has produced its last chunk, the hub **MUST** send a
+When the backend has produced its last chunk, the server **MUST** send a
 **completion control message** — a `BUS` message of type
 **`hive.query.complete`** — toward the originator. A receiver **MUST**
 treat `hive.query.complete` as the definitive end of that query's
 answer and **MUST NOT** expect further chunks for it.
 
-A hub **MUST NOT** send `hive.query.complete` for a query the backend
+A server **MUST NOT** send `hive.query.complete` for a query the backend
 **declined** (§5); completion marks a finished *answer*, not a finished
 *attempt*.
 
@@ -149,9 +149,9 @@ utterance — **MUST** signal a decline rather than emit an empty answer.
 
 On a decline:
 
-- the hub **MUST NOT** send a `hive.query.complete` for that query
+- the server **MUST NOT** send a `hive.query.complete` for that query
   (§4.2);
-- the hub **SHOULD** escalate the query further upstream
+- the server **SHOULD** escalate the query further upstream
   (**HIVEMIND-NODE-1 §5**) so another node may answer;
 - a decline is **wire-invisible** to the originator: an intermediate
   node that declines escalates silently, sending nothing back down.
@@ -177,12 +177,12 @@ answer that happens to be empty.
 
 - support bus mode (§2);
 - stamp each emitted response's `destination` with the peer it is for,
-  so the hub can isolate responses per peer (§3);
-- in query mode, produce ordered answer chunks and let the hub relay
+  so the server can isolate responses per peer (§3);
+- in query mode, produce ordered answer chunks and let the server relay
   them incrementally (§4.1);
 - decline rather than emit an empty answer when it cannot answer (§5).
 
-### A hub **MUST**:
+### A server **MUST**:
 
 - deliver a backend response only to the peer(s) its `destination`
   names (§3);

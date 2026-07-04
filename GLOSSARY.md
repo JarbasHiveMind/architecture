@@ -5,18 +5,20 @@ the document where the term is defined or principally used.
 
 - **Mesh** — the network of HiveMind nodes as a whole (HIVEMIND-NODE-1).
 - **Node** — any participant connected to the mesh (HIVEMIND-NODE-1 §2).
-- **Hub** — a node that accepts connections and routes for the nodes
+- **Server** — a node that accepts connections and routes for the nodes
   below it; a node in a Mind or Master-Mind role (HIVEMIND-NODE-1 §2).
+- **Hub** — legacy name for the **Server** role; not used by the
+  specifications.
 - **Satellite** — a leaf node, typically a Terminal, that connects to a
-  hub and does not route for others (HIVEMIND-NODE-1 §2).
+  server and does not route for others (HIVEMIND-NODE-1 §2).
 - **Mind** — a node that listens for connections and provides the
   answering backend (HIVEMIND-NODE-1 §2).
 - **Terminal** — a user-facing endpoint that connects to a Mind and
   does not accept connections (HIVEMIND-NODE-1 §2).
 - **Bridge (node role)** — a node that connects an external service
   into the mesh (HIVEMIND-NODE-1 §2). Distinct from the **Layer-2
-  bridge** role of a hub in HIVEMIND-BRIDGE-1.
-- **Relay node** — a hub that also connects upstream to another hub,
+  bridge** role of a server in HIVEMIND-BRIDGE-1.
+- **Relay node** — a server that also connects upstream to another server,
   forwarding between tiers (HIVEMIND-NODE-1 §3.3).
 - **Upstream / downstream** — directions relative to mesh authority:
   upstream toward the Master Mind, downstream toward Terminals
@@ -61,7 +63,7 @@ the document where the term is defined or principally used.
   versus HiveMind (identity, admission, mesh) (HIVEMIND-BRIDGE-1 §2).
 - **Session fidelity** — preserving the Layer-1 session object intact
   across the bridge (HIVEMIND-BRIDGE-1 §4).
-- **Answering backend (agent)** — the component a hub delegates an
+- **Answering backend (agent)** — the component a server delegates an
   admitted message to so it is acted on or answered (HIVEMIND-AGENT-1 §2).
 - **Bus mode / query mode** — the two ways a backend services a message:
   acting on a `BUS` payload vs. streaming a natural-language answer
@@ -82,4 +84,4 @@ the document where the term is defined or principally used.
 - **STT request modes** — `STT_AUDIO_TRANSCRIBE` (transcript only) vs.
   `STT_AUDIO_HANDLE` (transcribe and act) (HIVEMIND-AUDIO-1 §3).
 - **Processing split** — where audio handling divides between satellite
-  and hub (HIVEMIND-AUDIO-1 §6).
+  and server (HIVEMIND-AUDIO-1 §6).

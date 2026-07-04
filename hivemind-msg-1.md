@@ -85,14 +85,14 @@ listed string and a receiver **MUST** match it exactly.
 | Type | Wire string | Typical direction | Meaning |
 |---|---|---|---|
 | `HANDSHAKE` | `shake` | bidirectional | Negotiate the session cipher and keys on connect. Carries no application payload. |
-| `HELLO` | `hello` | bidirectional | Announce a node's identity: the hub sends it unencrypted immediately on connect; the node sends its own after key establishment (**HIVEMIND-CRYPTO-1 §3.1**). |
+| `HELLO` | `hello` | bidirectional | Announce a node's identity: the server sends it unencrypted immediately on connect; the node sends its own after key establishment (**HIVEMIND-CRYPTO-1 §3.1**). |
 | `BUS` | `bus` | bidirectional | Carry one Layer-1 bus message — the most common type. The payload is the unit a node wants handled. |
-| `SHARED_BUS` | `shared_bus` | hub → node | Passively share a Layer-1 bus event with a node, without expecting it to be handled as a request. |
-| `BROADCAST` | `broadcast` | hub → downstream | Deliver the inner message to every directly connected downstream node. |
+| `SHARED_BUS` | `shared_bus` | server → node | Passively share a Layer-1 bus event with a node, without expecting it to be handled as a request. |
+| `BROADCAST` | `broadcast` | server → downstream | Deliver the inner message to every directly connected downstream node. |
 | `PROPAGATE` | `propagate` | any → neighbours | Forward the inner message to every connected node, both downstream and upstream. |
 | `ESCALATE` | `escalate` | node → upstream | Forward the inner message up the authority chain toward the top of the mesh. |
 | `QUERY` | `query` | node → upstream | Pose a natural-language query; the mesh streams answer chunks back and stops at the first node able to answer. |
-| `CASCADE` | `cascade` | hub → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
+| `CASCADE` | `cascade` | server → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
 | `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
 | `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to relays (**HIVEMIND-CRYPTO-1**). |
 | `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |

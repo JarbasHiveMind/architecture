@@ -4,7 +4,7 @@ One-line summary: the source-of-truth, implementation-agnostic
 specifications for the HiveMind distributed voice-assistant mesh — the
 HiveMessage envelope and message types, wire encoding and binary
 framing, the handshake and session encryption, node roles and mesh
-routing, hub discovery, the policy admission chain, and the voice-OS
+routing, server discovery, the policy admission chain, and the voice-OS
 bridge conformance. This repository contains **prose specifications in
 Markdown only — no code, no package, no build.**
 
@@ -36,7 +36,7 @@ into three stacks:
   encryption) → `hivemind-transport-1.md` (WebSocket/HTTP/MQTT/Usenet
   bindings) → `hivemind-audio-1.md` (audio binary transport).
 - **Mesh stack** — `hivemind-node-1.md` (node roles, relay topology,
-  routing, query streaming) → `hivemind-discovery-1.md` (hub discovery
+  routing, query streaming) → `hivemind-discovery-1.md` (server discovery
   and pairing).
 - **Admission and integration stack** — `hivemind-policy-1.md`
   (admission chain, verdicts, mutations, deny codes) →

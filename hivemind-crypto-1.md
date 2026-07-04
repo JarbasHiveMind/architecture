@@ -53,7 +53,7 @@ Every node has a long-lived **identity** comprising:
 
 A node **MUST** keep its private key secret and **MUST NOT** transmit
 it. Public keys travel **in the clear** before any session key exists —
-`HELLO` and `HANDSHAKE` messages are exempt from encryption: the hub's
+`HELLO` and `HANDSHAKE` messages are exempt from encryption: the server's
 public key is sent in its initial unencrypted `HELLO` (§3.1), and in
 the asymmetric mode (§3.2) the node's public key is sent in the clear
 in its handshake reply. The node also repeats its public key in the
@@ -68,7 +68,7 @@ per-connection session key, which is ephemeral (§4).
 
 ## 3. The handshake
 
-When a node connects to a hub, the two exchange a fixed sequence of
+When a node connects to a server, the two exchange a fixed sequence of
 `HELLO` and `HANDSHAKE` messages that authenticate the peers and
 derive a shared session key. `HELLO` and `HANDSHAKE` are **exempt**
 from encryption — they may be sent before any key exists. After the
@@ -76,11 +76,11 @@ key is established, all further traffic is encrypted (§4).
 
 ### 3.1 Sequence
 
-1. **Hub announces itself** — `HELLO`, unencrypted, sent immediately
-   on connect: the hub sends its public key (`pubkey`), peer
+1. **Server announces itself** — `HELLO`, unencrypted, sent immediately
+   on connect: the server sends its public key (`pubkey`), peer
    identifier (`peer`), and node identifier (`node_id`).
-2. **Hub states connection parameters** — `HANDSHAKE`, unencrypted:
-   the hub advertises whether the handshake is mandatory
+2. **Server states connection parameters** — `HANDSHAKE`, unencrypted:
+   the server advertises whether the handshake is mandatory
    (`handshake`), whether binary framing is supported (`binarize`),
    whether a pre-shared key (`preshared_key`) or a password handshake
    (`password`) is available, whether unencrypted messages will be
@@ -91,9 +91,9 @@ key is established, all further traffic is encrypted (§4).
 3. **Node initiates key exchange** — `HANDSHAKE`, unencrypted: the node
    replies with its binary-framing capability (`binarize`), its
    **preference-ordered** `encodings` and `ciphers`, and either a
-   handshake **envelope** for the hub to validate (password mode) or
+   handshake **envelope** for the server to validate (password mode) or
    its **public key** in the clear (`pubkey`, asymmetric mode).
-4. **Hub completes key exchange** — `HANDSHAKE`, unencrypted: the hub
+4. **Server completes key exchange** — `HANDSHAKE`, unencrypted: the server
    validates the node's envelope (or encrypts the session key to the
    node's public key), derives the session key, and returns its own
    `envelope` together with the selected `encoding` and `cipher` — one
@@ -119,7 +119,7 @@ provisional** — implementations **MAY** support it.
   count). A fresh salt per handshake **MUST** be used so that two
   sessions sharing the same password derive different keys.
 - **Asymmetric (public-key) handshake** (optional, provisional) — the
-  hub presents its public key; the node verifies the hub's authenticity,
+  server presents its public key; the node verifies the server's authenticity,
   and the symmetric session key is transmitted encrypted under the
   public key. First-time connections **MAY** use implicit trust when no
   prior public key is known; an implementation that offers this mode
@@ -134,7 +134,7 @@ handshake terminates and the connection is rejected.
 ### 3.3 Skipping the handshake
 
 If a symmetric key was exchanged out of band beforehand, the peers
-**MAY** skip the handshake and use that pre-shared key directly. A hub
+**MAY** skip the handshake and use that pre-shared key directly. A server
 that advertised `crypto_required` **MUST** still drop any subsequent
 unencrypted message.
 

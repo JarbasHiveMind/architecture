@@ -64,10 +64,10 @@ A node **MUST** present a role consistent with its behaviour: a
 Terminal **MUST NOT** accept downstream connections, and a Master Mind
 **MUST NOT** initiate an upstream connection.
 
-The term **hub** is used throughout the HiveMind specifications for any
+The term **server** is used throughout the HiveMind specifications for any
 node that accepts connections and routes for the nodes below it — that
 is, a node acting in a Mind or Master-Mind role. The term **satellite**
-is used for a leaf node — typically a Terminal — that connects to a hub
+is used for a leaf node — typically a Terminal — that connects to a server
 and does not route for others.
 
 ---
@@ -83,19 +83,19 @@ network layout.
 
 ### 3.2 Direct topology
 
-In the simplest mesh, satellites connect directly to a single hub. The
-hub authenticates each satellite (**HIVEMIND-CRYPTO-1**), admits its
+In the simplest mesh, satellites connect directly to a single server. The
+server authenticates each satellite (**HIVEMIND-CRYPTO-1**), admits its
 messages (**HIVEMIND-POLICY-1**), and routes between the satellite and
 the answering backend.
 
 ### 3.3 Relay and nested topology
 
-A hub **MAY** itself connect upstream to another hub. In that role it
+A server **MAY** itself connect upstream to another server. In that role it
 is a **relay node**: it holds its own credential store for its
 downstream nodes and forwards messages upstream when they are not
 resolved locally. This composes into nested, multi-tier topologies —
-a local hub aggregates nearby satellites and delegates to a central
-hub.
+a local server aggregates nearby satellites and delegates to a central
+server.
 
 A relay node **MUST** apply its own admission control to traffic from
 its downstream nodes before forwarding upstream, and **MUST** preserve
@@ -204,12 +204,12 @@ stopping at the first responder.
 
 - **HIVEMIND-MSG-1** — the message types and the `route` / routing
   metadata used here.
-- **HIVEMIND-DISCOVERY-1** — how a node finds and pairs with a hub
+- **HIVEMIND-DISCOVERY-1** — how a node finds and pairs with a server
   before joining the topology.
-- **HIVEMIND-POLICY-1** — admission control applied at each hub before
+- **HIVEMIND-POLICY-1** — admission control applied at each server before
   routing.
 - **HIVEMIND-AGENT-1** — the answering backend that produces the
   `QUERY`/`CASCADE` chunk stream and the `hive.query.complete`
   terminator this spec's §5 requires.
-- **HIVEMIND-BRIDGE-1** — the FIFO and session guarantees a hub honours
+- **HIVEMIND-BRIDGE-1** — the FIFO and session guarantees a server honours
   when a `BUS`/`QUERY` crosses into a Layer-1 backend.
