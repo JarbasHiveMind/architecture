@@ -1,6 +1,6 @@
 # Voice-OS Bridge Conformance Specification
 
-**Spec ID:** HIVEMIND-BRIDGE-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-BRIDGE-1 · **Version:** 1 · **Status:** Draft
 
 This document defines how a HiveMind server acts as the **Layer-2 bridge**
 in front of a Layer-1 voice operating system: the layering model (§2),

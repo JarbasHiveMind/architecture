@@ -1,6 +1,6 @@
 # Node Roles, Relay Topology and Routing Specification
 
-**Spec ID:** HIVEMIND-NODE-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-NODE-1 · **Version:** 1 · **Status:** Draft
 
 This document defines the **mesh**: the roles a node can play (§2), how
 nodes compose into relay and nested topologies (§3), how each routing

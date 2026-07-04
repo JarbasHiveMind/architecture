@@ -1,6 +1,6 @@
 # Wire Encoding and Binary Framing Specification
 
-**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 4 · **Status:** Draft
+**Spec ID:** HIVEMIND-WIRE-1 · **Version:** 1 · **Status:** Draft
 
 This document defines how a **HiveMessage** (HIVEMIND-MSG-1) is
 serialized for transport: the protocol-version ladder (§2), the

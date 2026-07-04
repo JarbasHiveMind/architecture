@@ -78,26 +78,26 @@ is voluntary; conformance, once adopted, is not.
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 3 | Draft |
-| HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 4 | Draft |
-| HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 4 | Draft · protocol-version-3 Noise handshake provisional |
-| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 4 | Draft · MQTT/Usenet bindings provisional |
-| HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 3 | Draft |
+| HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 1 | Draft |
+| HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 1 | Draft |
+| HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 1 | Draft · protocol-version-3 Noise handshake provisional |
+| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 1 | Draft · MQTT/Usenet bindings provisional |
+| HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 1 | Draft |
 
 ### Mesh stack — how the network behaves
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-NODE-1 | [Node Roles, Relay Topology and Routing](hivemind-node-1.md) | 2 | Draft |
-| HIVEMIND-DISCOVERY-1 | [Server Discovery and Pairing](hivemind-discovery-1.md) | 2 | Draft |
+| HIVEMIND-NODE-1 | [Node Roles, Relay Topology and Routing](hivemind-node-1.md) | 1 | Draft |
+| HIVEMIND-DISCOVERY-1 | [Server Discovery and Pairing](hivemind-discovery-1.md) | 1 | Draft |
 
 ### Admission and integration stack — who is allowed, who handles
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-POLICY-1 | [Policy Admission Chain](hivemind-policy-1.md) | 2 | Draft |
-| HIVEMIND-BRIDGE-1 | [Voice-OS Bridge Conformance](hivemind-bridge-1.md) | 2 | Draft |
-| HIVEMIND-AGENT-1 | [Answering-Backend (Agent) Contract](hivemind-agent-1.md) | 3 | Draft |
+| HIVEMIND-POLICY-1 | [Policy Admission Chain](hivemind-policy-1.md) | 1 | Draft |
+| HIVEMIND-BRIDGE-1 | [Voice-OS Bridge Conformance](hivemind-bridge-1.md) | 1 | Draft |
+| HIVEMIND-AGENT-1 | [Answering-Backend (Agent) Contract](hivemind-agent-1.md) | 1 | Draft |
 
 Each spec carries its own scope statement, normative body, and
 conformance section. Open the document for the full picture — the
@@ -137,20 +137,20 @@ as session mutations when a mesh message crosses into a Layer-1 bus.
 
 ---
 
-## Contributing
+## Versioning and status
 
-Specifications are **versioned documents, not living wikis**. Any change
-to a spec — however small — **MUST** be submitted as a pull request,
-never committed directly.
+This repository is **private and pre-public**. Until it is made public,
+**every specification is Version 1** — the drafts are mutable and evolve
+in place; there are no compatibility classes or version increments yet.
+Version numbers, compatibility classes, and the "citable frozen state"
+discipline begin at public launch. Until then, changes may be committed
+directly. (Spec-document `Version` is distinct from the **HiveMind
+protocol version** negotiated on the wire — the deployed protocol has a
+real v0–v3 ladder that these V1 drafts describe.)
 
-Each PR that alters normative content **MUST**:
-
-- bump the spec's `Version` field in its header;
-- add a corresponding entry to [CHANGELOG.md](CHANGELOG.md).
-
-A version identifies an exact, citable state of a document, so
-implementations and conformance results can name the version they
-target.
+Each change that alters normative content **SHOULD** add a corresponding
+entry to [CHANGELOG.md](CHANGELOG.md) recording the evolution of the
+Version 1 drafts.
 
 PRs that touch only the non-normative material —
 [APPENDIX.md](APPENDIX.md) and [appendix/](appendix/) files,

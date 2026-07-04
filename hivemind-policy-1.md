@@ -1,6 +1,6 @@
 # Policy Admission Chain Specification
 
-**Spec ID:** HIVEMIND-POLICY-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-POLICY-1 · **Version:** 1 · **Status:** Draft
 
 This document defines **admission control** in a HiveMind server: the
 chain of policies every inbound message crosses before reaching the

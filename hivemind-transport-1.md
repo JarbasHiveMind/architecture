@@ -1,6 +1,6 @@
 # Transport Bindings Specification
 
-**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 4 · **Status:** Draft
+**Spec ID:** HIVEMIND-TRANSPORT-1 · **Version:** 1 · **Status:** Draft
 
 This document defines the **transport contract** — the obligations any
 carrier must meet to move HiveMessages between nodes (§2) — and the

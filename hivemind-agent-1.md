@@ -1,6 +1,6 @@
 # Answering-Backend (Agent) Contract Specification
 
-**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 3 · **Status:** Draft
+**Spec ID:** HIVEMIND-AGENT-1 · **Version:** 1 · **Status:** Draft
 
 This document defines the **answering backend** — the component a server
 hands an admitted message to so it can be acted on or answered. It

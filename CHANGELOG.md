@@ -1,9 +1,11 @@
 # Changelog
 
-Each entry records a versioned change to a specification in this
-repository. Each specification is versioned independently, starting at
-version 1. Every pull request that alters normative content bumps the
-affected spec's `Version` field and adds an entry here.
+This repository is **private and pre-public**: every specification is
+**Version 1**, and the entries below record the evolution of those
+Version 1 drafts rather than transitions between frozen versions. The
+per-document `### N` subheadings are historical draft milestones, not
+released versions — independent versioning and compatibility classes
+begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 

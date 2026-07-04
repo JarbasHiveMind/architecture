@@ -1,6 +1,6 @@
 # HiveMessage Envelope and Message Types Specification
 
-**Spec ID:** HIVEMIND-MSG-1 · **Version:** 3 · **Status:** Draft
+**Spec ID:** HIVEMIND-MSG-1 · **Version:** 1 · **Status:** Draft
 
 This document defines the **HiveMessage** — the single unit of
 communication exchanged between nodes of a HiveMind mesh. It covers

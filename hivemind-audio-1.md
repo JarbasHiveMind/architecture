@@ -1,6 +1,6 @@
 # Audio Binary Transport Specification
 
-**Spec ID:** HIVEMIND-AUDIO-1 · **Version:** 3 · **Status:** Draft
+**Spec ID:** HIVEMIND-AUDIO-1 · **Version:** 1 · **Status:** Draft
 
 This document defines how audio and related media travel as `BINARY`
 messages: the default raw-audio format (§2), the two speech-to-text

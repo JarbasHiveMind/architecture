@@ -1,6 +1,6 @@
 # Handshake, Identity and Session Encryption Specification
 
-**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 4 · **Status:** Draft · protocol-version-3 handshake (§3.4) provisional
+**Spec ID:** HIVEMIND-CRYPTO-1 · **Version:** 1 · **Status:** Draft · protocol-version-3 handshake (§3.4) provisional
 
 This document defines how two HiveMind nodes establish a trusted,
 encrypted session: node identity (§2), the connection handshake and

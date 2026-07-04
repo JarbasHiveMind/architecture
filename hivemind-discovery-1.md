@@ -1,6 +1,6 @@
 # Server Discovery and Pairing Specification
 
-**Spec ID:** HIVEMIND-DISCOVERY-1 · **Version:** 2 · **Status:** Draft
+**Spec ID:** HIVEMIND-DISCOVERY-1 · **Version:** 1 · **Status:** Draft
 
 This document defines how a satellite **finds** a server to connect to
 before the handshake begins: the discovery methods (§2), what an
