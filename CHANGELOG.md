@@ -276,6 +276,51 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
 
+### 5
+
+- §2, §3 — the version-3 credential rule is restated as a requirement
+  on implementations instead of as accomplished fact, and carries an
+  implementation-status note: no conformant implementation exists as of
+  2026-08. The reference client always appends the `authorization`
+  query parameter, the reference server demands it before version
+  negotiation, and the encrypted presentation of CRYPTO-1 §3.4.6 is
+  unimplemented.
+- §3 — corrected the TLS mitigation advice. TLS mitigates the
+  URL-credential exposure only when the client verifies the
+  certificate. The reference server self-signs and the reference client
+  defaults to `self_signed=True` (`cert_reqs=CERT_NONE`, no hostname
+  check), so the reference link is encrypted and unauthenticated.
+- §2 — split the single untestable opacity MUST into two: the carrier
+  and any intermediary MUST be able to treat frames as opaque bytes,
+  and binding code MUST NOT alter frames or decide delivery from their
+  contents. Logging and metrics are excepted, so a log line about a
+  decoded frame is no longer a violation.
+- §2.1 (new) — reconnection is specified. A reconnection is a new
+  connection with no surviving session state, session key, or handshake
+  result, and at version 3 it runs a fresh Noise handshake. A
+  reconnecting peer SHOULD use bounded exponential backoff with jitter.
+  Reference values (5 s initial, doubling, 60 s cap, reset on open) are
+  non-normative.
+- §3 — liveness is specified: ping and pong SHOULD detect a dead link,
+  a missed pong within the timeout SHOULD count as a disconnect, and a
+  client's ping interval SHOULD NOT exceed the server's. Reference
+  defaults are a 25 to 30 s interval and a 10 to 20 s timeout.
+- §4, §7 — the HTTP retention MUST is bounded. A node retains outbound
+  frames until polled, until the session closes, or until a documented
+  retention bound elapses. The unbounded form was a storage-exhaustion
+  vector, and the shipped Redis backend already expires the queue after
+  300 s.
+- §5, §7 — the MQTT topic rule is raised from MAY to MUST NOT: a
+  binding MUST NOT put the admission credential in a topic name or any
+  other routing artifact, and SHOULD derive the routing segment from a
+  non-secret identifier. The old MAY contradicted §2. The shipped
+  binding uses the access key as the topic segment and does not
+  conform, which the section now says.
+- §6, §7 — the Usenet encryption MUST is scoped to articles that carry
+  HiveMessage frames. The carrier encrypts every chunk and conforms. A
+  natural-language bridge on the same newsgroup is not a frame carrier
+  and was never in scope.
+
 ### 4
 
 - §2 — the residual-exposure paragraph is scoped to protocol versions
@@ -403,6 +448,36 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-DISCOVERY-1 — Server Discovery and Pairing
+
+### 3
+
+- §2 table, §2.1 — removed the Beacon method. It described a
+  zero-dependency UDP broadcast that no implementation provides:
+  HiveBeacon is archived, and what went into hivemind-presence contains
+  no UDP-broadcast module. One historical line remains so nobody
+  reimplements it from the old text.
+- §2 table, §2.1 — mDNS is the default method, not an optional one. The
+  reference server enables zeroconf and disables UPnP by default.
+- §2.2 (new) — UPnP/SSDP is documented. It ships in hivemind-presence,
+  it needs `upnpclient` and `requests`, and it is off by default. The
+  spec omitted it entirely.
+- §2.3 — GGWave is rewritten as the real three-message enrollment
+  (`HMPSWD:<password>` from the server, `HMKEY:<access_key>` from the
+  satellite, `HMHOST:<ip>` from the server). The old one-way
+  advertisement of connection parameters does not exist.
+- §2.4 — Rendezvous is relabeled as not a discovery method. The shipped
+  relay is store-and-forward for `INTERCOM` messages between nodes that
+  are never online together. The old text had it inverted: the
+  condition is temporal, not NAT, and the relay carries message
+  content, not connection details. `HiveMessageType.RENDEZVOUS` has no
+  handler in the reference server.
+- §3 — carved out GGWave from the no-secrets rule instead of
+  contradicting §2.3. Proximity pairing deliberately sends the site
+  password and the access key over the air. Deployments SHOULD confine
+  pairing to a controlled space and SHOULD rotate the pairing password
+  after enrollment.
+- §4, See also — corrected the references that named beacon or implied
+  a discovery role for rendezvous.
 
 ### 2
 

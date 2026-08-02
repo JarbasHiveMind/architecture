@@ -61,10 +61,14 @@ between two nodes. Any transport, to be conformant, **MUST** provide:
   the order emitted. This is the transport-level guarantee that
   **HIVEMIND-BRIDGE-1 §6** and **HIVEMIND-NODE-1 §5** depend on.
   Ordering across *different* peers is **not** required.
-- **Opacity.** The transport **MUST NOT** depend on, inspect, or
-  rewrite frame contents. Confidentiality and integrity come from
-  **HIVEMIND-CRYPTO-1**; a transport that can read the messages it
-  carries is carrying them wrong.
+- **Opacity.** The carrier, and any intermediary on the path, **MUST**
+  be able to treat a frame as opaque bytes. Delivery **MUST NOT**
+  require any party to read the frame.
+- **Non-interference.** Binding code **MUST NOT** alter a frame, and
+  **MUST NOT** make a delivery decision from its contents. Logging and
+  metrics are an exception: a binding **MAY** decode a frame to record
+  it, but the record **MUST NOT** change what the binding delivers.
+  Confidentiality and integrity come from **HIVEMIND-CRYPTO-1**.
 
 A transport **MAY** add its own transport-level security (e.g. TLS); it
 is complementary to, never a replacement for, the session encryption of
@@ -81,11 +85,35 @@ optional outer wrapper and nothing more.
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
 on success, hands control to the handshake. How the credential is
-carried is binding-specific (§§3–6) **for protocol versions 0–2 only**:
-on a protocol-version-3 connection the credential **MUST NOT** appear
-in any cleartext transport artifact — it is presented inside the Noise
-channel (**HIVEMIND-CRYPTO-1 §3.4.6**), and the transport carries at
-most a non-secret routing identifier.
+carried is binding-specific (§§3–6) **for protocol versions 0–2 only**.
+On a protocol-version-3 connection an implementation **MUST NOT** put
+the credential in any cleartext transport artifact. It **MUST** present
+the credential inside the Noise channel (**HIVEMIND-CRYPTO-1 §3.4.6**),
+and it **MUST** limit the transport to a non-secret routing identifier.
+
+> **Implementation status (2026-08).** No conformant implementation of
+> the version-3 credential rule exists. The reference client and the
+> reference server still put the access key in the WebSocket URL query
+> string on a version-3 connection, and the encrypted-presentation path
+> of **HIVEMIND-CRYPTO-1 §3.4.6** is unimplemented. A version-3
+> connection is therefore not credential-clean today. The requirement
+> above states what an implementation must do, not what one does.
+
+### 2.1 Reconnection
+
+A transport **MUST** treat a reconnection as a new connection. No
+session state, no session key, and no handshake result survives a
+disconnect. At protocol version 3 a reconnect runs a fresh Noise
+handshake (**HIVEMIND-CRYPTO-1 §3.4**).
+
+A reconnecting peer **SHOULD** apply bounded exponential backoff
+between attempts. It **SHOULD** also apply jitter to the delay, because
+many peers that reconnect together after a server restart otherwise
+arrive in step.
+
+As non-normative guidance, the reference client starts at a 5 second
+delay, doubles the delay after each failed attempt, caps it at 60
+seconds, and resets it after a successful open.
 
 ---
 
@@ -105,22 +133,42 @@ general-purpose implementation **SHOULD** support.
   the peer and the handshake begins.
 
   A credential in a URL query string is exposed wherever URLs are
-  recorded — proxy, gateway, and server access logs. Deployments whose
-  links cross networks they do not trust **SHOULD** mitigate (e.g.
-  `wss://`, a trusted overlay network, or per-deployment key rotation);
-  none of these is required for conformance.
+  recorded — proxy, gateway, and server access logs. TLS hides the
+  query string from an observer on the path, but it mitigates the
+  interception risk only when the client verifies the server
+  certificate. The reference server generates a self-signed
+  certificate, and the reference client defaults to `self_signed=True`,
+  which sets `cert_reqs=CERT_NONE` and disables hostname checking. That
+  link is encrypted and unauthenticated, so an active attacker
+  intercepts it and reads the credential. A deployment whose links
+  cross networks it does not trust **SHOULD** use `wss://` with
+  certificate verification, a trusted overlay network, or
+  per-deployment key rotation. None of these is required for
+  conformance.
 - On a protocol-version-3 connection the URL **MUST NOT** carry the
-  access key: it **MAY** carry a non-secret routing identifier (e.g.
-  the `useragent`), and the credential is presented inside the Noise
-  channel after the handshake (**HIVEMIND-CRYPTO-1 §3.4.6**). A peer
-  that intends to negotiate version 3 connects without the
-  `authorization` query parameter; a server that admits such a
-  connection defers admission to the in-channel credential.
+  access key. It **MAY** carry a non-secret routing identifier (for
+  example the `useragent`), and the implementation **MUST** present the
+  credential inside the Noise channel after the handshake
+  (**HIVEMIND-CRYPTO-1 §3.4.6**). A peer that intends to negotiate
+  version 3 connects without the `authorization` query parameter, and a
+  server that admits such a connection defers admission to the
+  in-channel credential.
+
+  > **Implementation status (2026-08).** Neither reference side does
+  > this. The client always appends `?authorization=`, and the server
+  > requires that query parameter before it negotiates a version. See
+  > the note in §2.
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).
 - The **RECOMMENDED** default port is **5678**.
 - Closing the socket is the disconnect signal.
+- An implementation **SHOULD** use WebSocket ping and pong to detect a
+  dead link, and **SHOULD** treat a pong that does not arrive within
+  the timeout as a disconnect. Reference defaults are a 25 to 30 second
+  ping interval and a 10 to 20 second pong timeout. A client's ping
+  interval **SHOULD NOT** exceed the server's, because the server then
+  drops the client first.
 
 Its persistent, low-latency nature makes it the only binding in this
 spec **RECOMMENDED** for real-time audio streaming
@@ -145,8 +193,12 @@ for reach.
   binary frames are retrieved over distinct retrieval paths, binary
   frames reversibly encoded for transit (§2).
 - Because there is no server push, the node **MUST** retain a peer's
-  outbound frames until polled or the session closes; the peer **SHOULD**
-  poll often enough to bound response latency.
+  outbound frames until the peer polls them, until the session closes,
+  or until an implementation-defined retention bound elapses. An
+  unbounded obligation exhausts storage on a public relay. The
+  implementation **MUST** document the bound, and the bound **SHOULD**
+  be at least an order of magnitude above the expected poll interval.
+  The peer **SHOULD** poll often enough to bound response latency.
 - The **RECOMMENDED** default port is **5679**.
 
 Per-peer FIFO is provided by the per-peer queue. The binding is
@@ -179,8 +231,18 @@ that already run one (home automation, IoT deployments).
   a substitute for — the HiveMind handshake (**HIVEMIND-CRYPTO-1**),
   which still runs in-payload. The broker **MUST** only ever see
   ciphertext (§2 opacity).
+- A binding **MUST NOT** put the admission credential in a topic name
+  or in any other routing artifact, because §2 forbids the credential
+  in any cleartext transport artifact on a version-3 connection, and a
+  topic name is visible to the broker, to its access-control
+  configuration, and to every broker log. A binding **SHOULD** derive
+  the routing segment from a non-secret per-client identifier.
 - A binding **MAY** obscure satellite identifiers in topic names where
   the broker is not trusted with metadata.
+
+> **Implementation status (2026-08).** The shipped MQTT binding uses
+> the access key itself as the topic segment, so it does not conform to
+> the rule above.
 
 ---
 
@@ -199,12 +261,15 @@ audio.
 - Peers address each other with a **hashed-subject** (hSub) scheme
   derived from a shared per-peer secret, so an article's intended reader
   is identifiable without naming the peer in the clear.
-- Because the carrier is a public store, each article **MUST** be
-  end-to-end encrypted to the peer independently of the session layer
-  (the transport's opacity in §2 is here a hard requirement, not a
-  courtesy). This binding **MAY** provide that encryption at the
-  carrier — encrypting each chunk to the peer's public key — carrying
-  **HIVEMIND-CRYPTO-1** session frames on top unchanged.
+- Because the carrier is a public store, an article that carries a
+  HiveMessage frame **MUST** be end-to-end encrypted to the peer
+  independently of the session layer. The transport's opacity in §2 is
+  here a hard requirement, not a courtesy. This binding **MAY** provide
+  that encryption at the carrier, encrypting each chunk to the peer's
+  public key, and carrying **HIVEMIND-CRYPTO-1** session frames on top
+  unchanged. The clause binds frame carriage only. Another application
+  that shares the newsgroup and posts no HiveMessage frame is outside
+  this binding.
 - A payload larger than one article **MUST** be chunked and reassembled:
   each chunk carries a logical-message id, a zero-based sequence index,
   and the total chunk count, and a receiver reassembles in sequence
@@ -222,8 +287,12 @@ audio.
 - expose the admit → message-loop → disconnect lifecycle within which
   the handshake and admission run (§2);
 - preserve per-peer FIFO ordering in both directions (§2);
-- treat frame contents as opaque, never depending on or rewriting them
-  (§2).
+- let the carrier and any intermediary treat a frame as opaque bytes
+  (§2);
+- leave frames unaltered and make no delivery decision from their
+  contents, with logging and metrics excepted (§2);
+- treat a reconnection as a new connection, with no session state or
+  session key carried over (§2.1).
 
 ### A transport binding **MUST NOT**:
 
@@ -236,12 +305,15 @@ audio.
 
 - WebSocket **SHOULD** be supported by general-purpose implementations
   and is the only binding here **RECOMMENDED** for real-time audio (§3).
-- HTTP **MUST** retain unpolled outbound frames until retrieved or the
-  session closes (§4).
-- MQTT **MUST** carry control frames at QoS 1 and use a retained
-  last-will for disconnect detection (§5).
-- Usenet **MUST** end-to-end encrypt every article and reassemble
-  chunked logical messages in sequence order (§6).
+- HTTP **MUST** retain unpolled outbound frames until retrieved, until
+  the session closes, or until a documented retention bound elapses
+  (§4).
+- MQTT **MUST** carry control frames at QoS 1, use a retained
+  last-will for disconnect detection, and keep the admission credential
+  out of topic names (§5).
+- Usenet **MUST** end-to-end encrypt every article that carries a
+  HiveMessage frame and reassemble chunked logical messages in sequence
+  order (§6).
 
 ---
 

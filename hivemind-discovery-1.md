@@ -45,41 +45,60 @@ support several. The defined methods are:
 
 | Method | Reach | Summary |
 |---|---|---|
-| **Beacon** | LAN | A zero-dependency UDP broadcast on the local network. The default method. |
-| **mDNS** | LAN | Multicast-DNS service advertisement; optional. |
-| **GGWave** | Proximity | Audio-encoded pairing for devices in physical earshot. |
-| **Rendezvous** | WAN | A dead-drop exchange through a rendezvous node when peers cannot reach each other directly. |
+| **mDNS** | LAN | Multicast-DNS service advertisement. The default method. |
+| **UPnP/SSDP** | LAN | SSDP advertisement of a UPnP device description. Optional, off by default. |
+| **GGWave** | Proximity | Audio enrollment between a server and a satellite in physical earshot. |
 | **Manual** | Any | The server address is configured directly on the satellite. |
 
-### 2.1 Beacon (default)
+### 2.1 mDNS (default)
 
-A server **SHOULD** periodically emit a UDP broadcast on the local network
-announcing its presence; a satellite listens for it. Because it
-requires no extra dependency or infrastructure, beacon is the **default
-discovery method**. It works only within a broadcast domain.
+A server **SHOULD** advertise itself over multicast DNS, and a
+satellite listens for that advertisement. mDNS is the **default
+discovery method**: the reference server enables it out of the box. It
+works only inside one multicast domain.
 
-### 2.2 mDNS
+A separate UDP-broadcast method, HiveBeacon, was specified in earlier
+drafts. That project is archived, its remains went into
+hivemind-presence, and no UDP-broadcast module survives. Do not
+implement it.
 
-A server **MAY** advertise itself over multicast DNS. mDNS is
-**optional** and is appropriate where the network
-already relies on multicast service discovery.
+### 2.2 UPnP/SSDP
+
+A server **MAY** advertise itself over SSDP and serve a UPnP device
+description. The method is **optional** and the reference server keeps
+it off by default. It needs the `upnpclient` and `requests` packages,
+so a deployment that wants it installs them.
 
 ### 2.3 GGWave (proximity pairing)
 
-For devices in physical proximity, a server **MAY** advertise connection
-parameters as an **audio** signal that a nearby satellite decodes
-through its microphone. Proximity pairing binds discovery to physical
-presence, which is itself a weak trust signal but never a substitute
-for the handshake (§4).
+For devices in physical earshot, a server and a satellite **MAY** run
+an audio enrollment over their speakers and microphones. The exchange
+has three messages:
 
-### 2.4 Rendezvous
+1. The server emits `HMPSWD:<password>`, the site password.
+2. The satellite answers `HMKEY:<access_key>`, the access key it wants
+   to use.
+3. The server answers `HMHOST:<ip>`, its address.
 
-When two peers cannot connect directly — for example across NAT — they
-**MAY** exchange connection details through a **rendezvous node** that
-acts as a dead-drop. The rendezvous node relays bootstrap information
-only; it **MUST NOT** be assumed to be trusted with message content,
-which remains protected by **HIVEMIND-CRYPTO-1** end to end where
-`INTERCOM` is used.
+Both the site password and the access key cross the room in the clear.
+Anyone within earshot, or with a microphone in the room, gets both.
+Physical presence is the whole trust boundary here, and it is never a
+substitute for the handshake (§4).
+
+### 2.4 Rendezvous is not a discovery method
+
+Earlier drafts listed a **rendezvous node** as a WAN discovery method
+that exchanges connection details for peers behind NAT. That
+description is wrong and this section keeps it only to correct it.
+
+The rendezvous node is a store-and-forward relay for `INTERCOM`
+application messages between nodes that are never online at the same
+time. The condition it answers is temporal, not topological: the
+sender posts a message, goes offline, and the receiver collects it
+later. The relay holds message content, not connection details, and a
+satellite learns no server address from it. See **HIVEMIND-MSG-1** for
+the `RENDEZVOUS` message type. That type has no handler in the
+reference server today.
 
 ### 2.5 Manual
 
@@ -91,15 +110,21 @@ most explicit method and is **RECOMMENDED** for fixed deployments.
 
 ## 3. Announcement contents
 
-A discovery announcement exists to let a satellite **initiate a
+A discovery announcement exists to let a satellite **start a
 connection**. It **MUST** carry enough to reach the server — at minimum a
 network address — and **MAY** carry a human-meaningful server identifier
 to help a user choose among several.
 
 An announcement **MUST NOT** be relied upon to carry secrets: it is
-typically unauthenticated and, for beacon and mDNS, broadcast in the
-clear. A satellite **MUST NOT** treat any field of an announcement as
-proof of the server's identity.
+usually unauthenticated and, for mDNS and SSDP, broadcast in the clear.
+A satellite **MUST NOT** treat any field of an announcement as proof of
+the server's identity.
+
+GGWave pairing (§2.3) is the deliberate exception. It carries the site
+password and the generated access key over the audio channel, and it
+treats physical earshot as the trust boundary. A deployment **SHOULD**
+confine pairing to a physical space it controls, and **SHOULD** rotate
+the pairing password after enrollment.
 
 ---
 
@@ -107,8 +132,8 @@ proof of the server's identity.
 
 Discovery and trust are **separate concerns**. Finding a server at an
 address says nothing about whether that server is the intended one — an
-attacker on the same network can answer a beacon or advertise over
-mDNS.
+attacker on the same network advertises over mDNS or SSDP as easily as
+the real server does.
 
 Therefore:
 
@@ -149,5 +174,5 @@ Discovery makes connection *possible*; the handshake makes it *safe*.
 - **HIVEMIND-CRYPTO-1** — the handshake that authenticates a discovered
   server.
 - **HIVEMIND-NODE-1** — the topology a satellite joins once connected.
-- **HIVEMIND-MSG-1** — the `RENDEZVOUS` message type reserved for
-  rendezvous exchange.
+- **HIVEMIND-MSG-1** — the `RENDEZVOUS` message type, used by the
+  store-and-forward relay and not by discovery (§2.4).
