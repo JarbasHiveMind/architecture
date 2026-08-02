@@ -207,11 +207,6 @@ The streaming contract is:
    (consistent with **HIVEMIND-BRIDGE-1 §5**). A chunk goes to the
    originator only, never to the other downstream nodes of a relay.
 
-   > **Implementation status (2026-08).** The reference relay does not
-   > do this. It sends each answer chunk of a query to every one of its
-   > downstream nodes, so a peer that asked nothing still receives
-   > another peer's answer. The requirement above states what a node
-   > must do, not what one does.
 3. When the backend has no more chunks, the node **MUST** send a
    **stream-completion control message** to mark the end of the
    answer. A receiver **MUST** treat that control message as the
@@ -228,11 +223,6 @@ The streaming contract is:
    `hive.query.complete`, nor a `hive.query.timeout`** within a
    deployment-configured interval **MUST** treat the query as failed
    and **MAY** re-issue it.
-
-   > **Implementation status (2026-08).** No shipped client has this
-   > watchdog. A reference client that loses an intermediate node waits
-   > for a chunk that never arrives. The requirement above states what
-   > an originator must do, not what one does.
 
 `CASCADE` reuses the same per-node streaming shape but scatters the
 query across the mesh and gathers each node's stream rather than

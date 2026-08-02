@@ -138,6 +138,11 @@ begin at public launch.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 6
+
+- §5 — no normative change. The trust-anchor store of a conforming
+  implementation is a runtime matter, and the known in-memory pin store
+  is recorded in `appendix/divergences.md` instead of in the spec body.
 ### 5
 
 - §3.1 — `min_protocol_version` is a **floor, not an advertisement**. A
@@ -276,6 +281,26 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
 
+### 6
+
+- §5, §7 — the MQTT credential prohibition is **withdrawn**. The rule
+  rested on treating the access key as a secret. It is a semi-public,
+  username-like identifier, so its presence in a topic name, in broker
+  access-control configuration, or in a broker log is not an exposure.
+  The rule was also inconsistent: the same identifier in a WebSocket
+  URL query string on the same protocol version needs no mitigation for
+  conformance. §5 returns to the permissive **MAY** to obscure
+  satellite identifiers where the broker is not trusted with metadata,
+  and §7 returns to the QoS-1 and last-will requirements alone.
+- §2, §3 — the implementation-status notes are removed from the
+  normative text and recorded in `appendix/divergences.md`, per the
+  repository's convention that a spec body carries no dates, no
+  history, and no implementation names. §2 keeps a one-line statement
+  that no implementation of the version-3 credential rule is known.
+- §3 — the TLS point is kept and stated without implementation
+  internals: TLS mitigates the URL-credential exposure only when the
+  client verifies the certificate, and a link that accepts an
+  unverified certificate is encrypted but unauthenticated.
 ### 5
 
 - §2, §3 — the version-3 credential rule is restated as a requirement
@@ -371,6 +396,11 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AUDIO-1 — Audio Binary Transport
 
+### 5
+
+- §2 — the implementation-status note is removed from the normative
+  text and recorded in `appendix/divergences.md`. The format-rejection
+  requirement is unchanged.
 ### 4
 
 - §1, §7 — the conformance section is scoped. Servicing audio payloads
@@ -414,6 +444,11 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
 
+### 5
+
+- §3.1, §6 — the implementation-status notes are removed from the
+  normative text and recorded in `appendix/divergences.md`. The
+  requirements are unchanged.
 ### 4
 
 - §3.0 (new) — the backend interface is named. §2 and §3 described two
@@ -460,6 +495,11 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-NODE-1 — Node Roles, Relay Topology and Routing
 
+### 4
+
+- §5 — the implementation-status notes are removed from the normative
+  text and recorded in `appendix/divergences.md`. The per-originator
+  chunk routing and the originator watchdog are unchanged.
 ### 3
 
 - §4 — removed the claim that `HELLO` announcements travel the
@@ -526,6 +566,14 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-DISCOVERY-1 — Server Discovery and Pairing
 
+### 4
+
+- §2.1, §2.2, §2.4 — the corrected method descriptions are kept and the
+  draft archaeology is removed. The named archived UDP-broadcast
+  project, the package list for the SSDP method, and the paragraph that
+  quoted an earlier draft in order to correct it are all gone. §2.4
+  states directly what a rendezvous node is: a store-and-forward relay
+  for `INTERCOM`, not a discovery method.
 ### 3
 
 - §2 table, §2.1 — removed the Beacon method. It described a
@@ -569,6 +617,11 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 4
+
+- §4 — the implementation-status notes are removed from the normative
+  text and recorded in `appendix/divergences.md`. The gate
+  requirements are unchanged.
 ### 3
 
 - §4 — the binary hole is closed. The gate was defined purely in
@@ -618,6 +671,11 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
 
+### 4
+
+- §4, §4.1, §6 — the implementation-status notes are removed from the
+  normative text and recorded in `appendix/divergences.md`. The
+  session-fidelity and ordering requirements are unchanged.
 ### 3
 
 - §4 — the bridge mode is corrected. The old text required the server

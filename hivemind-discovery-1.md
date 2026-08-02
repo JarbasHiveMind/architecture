@@ -54,20 +54,14 @@ support several. The defined methods are:
 
 A server **SHOULD** advertise itself over multicast DNS, and a
 satellite listens for that advertisement. mDNS is the **default
-discovery method**: the reference server enables it out of the box. It
-works only inside one multicast domain.
-
-A separate UDP-broadcast method, HiveBeacon, was specified in earlier
-drafts. That project is archived, its remains went into
-hivemind-presence, and no UDP-broadcast module survives. Do not
-implement it.
+discovery method**: a server enables it by default. It works only
+inside one multicast domain.
 
 ### 2.2 UPnP/SSDP
 
 A server **MAY** advertise itself over SSDP and serve a UPnP device
-description. The method is **optional** and the reference server keeps
-it off by default. It needs the `upnpclient` and `requests` packages,
-so a deployment that wants it installs them.
+description. The method is **optional** and a server keeps it off by
+default.
 
 ### 2.3 GGWave (proximity pairing)
 
@@ -87,18 +81,13 @@ substitute for the handshake (§4).
 
 ### 2.4 Rendezvous is not a discovery method
 
-Earlier drafts listed a **rendezvous node** as a WAN discovery method
-that exchanges connection details for peers behind NAT. That
-description is wrong and this section keeps it only to correct it.
-
-The rendezvous node is a store-and-forward relay for `INTERCOM`
-application messages between nodes that are never online at the same
-time. The condition it answers is temporal, not topological: the
-sender posts a message, goes offline, and the receiver collects it
-later. The relay holds message content, not connection details, and a
-satellite learns no server address from it. See **HIVEMIND-MSG-1** for
-the `RENDEZVOUS` message type. That type has no handler in the
-reference server today.
+A **rendezvous node** is not a discovery method. It is a
+store-and-forward relay for `INTERCOM` application messages between
+nodes that are never online at the same time. The condition it answers
+is temporal, not topological: the sender posts a message, goes offline,
+and the receiver collects it later. The relay holds message content,
+not connection details, and a satellite learns no server address from
+it. See **HIVEMIND-MSG-1** for the `RENDEZVOUS` message type.
 
 ### 2.5 Manual
 

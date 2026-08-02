@@ -119,3 +119,116 @@ two signals: raising `NotImplementedError` (no NL backend) or yielding
 at the end, so an answered persona query completes; a no-backend agent
 declines. Implementations should keep these two outcomes wire-distinct,
 as the spec requires.
+
+## Version-3 credential still travels in the URL query string (TRANSPORT-1 §2, §3)
+
+TRANSPORT-1 §2 requires that a protocol-version-3 connection keeps the
+admission credential out of every cleartext transport artifact and
+presents it inside the Noise channel (CRYPTO-1 §3.4.6). No
+implementation does this. `hivemind-bus-client` always appends
+`?authorization=` to the WebSocket URL, `hivemind-core` requires that
+query parameter before it negotiates a version, and the
+encrypted-presentation path of CRYPTO-1 §3.4.6 has no code. Protocol
+version 3 itself is unimplemented, so the requirement waits on the
+Noise work.
+
+## WebSocket TLS defaults to an unverified certificate (TRANSPORT-1 §3)
+
+`hivemind-core` generates a self-signed certificate and
+`hivemind-bus-client` defaults to `self_signed=True`, which sets
+`cert_reqs=CERT_NONE` and disables the hostname check. Such a link is
+encrypted but unauthenticated, so it gives no protection against an
+active attacker on the path. TRANSPORT-1 §3 makes certificate
+verification a **SHOULD** for links that cross an untrusted network,
+not a conformance requirement. A deployment that wants the protection
+sets `self_signed=False` and provisions a verifiable certificate.
+
+## MQTT topic segments carry the access key (TRANSPORT-1 §5)
+
+The MQTT binding uses the access key as the per-satellite topic
+segment. This is **not** a divergence. The access key is a semi-public,
+username-like identifier, not a secret, so a broker, its access-control
+configuration, and its logs may hold it. TRANSPORT-1 §5 leaves
+obscuring the satellite identifier a **MAY**, for deployments that do
+not trust the broker with metadata.
+
+## A directly supplied policy chain skips the message-type gate (POLICY-1 §4)
+
+POLICY-1 §4 requires the message-type gate first in every chain.
+`hivemind-core` force-adds the gate to a chain that it builds from
+configuration, but it uses a chain passed at construction as given. A
+caller can therefore run a server with no gate. The force-add belongs
+on the chain, not on one construction path.
+
+## The message-type gate falls back to a stale whitelist (POLICY-1 §4, §5)
+
+The gate reads the whitelist from the credential store for each
+message, and falls back to the copy taken at connect time when that
+read raises. A store that is down therefore restores a revoked grant
+for the life of the connection. POLICY-1 §5 asks for a fail-closed
+fallback here.
+
+## Payload-format checks cover `RAW_AUDIO` only (AUDIO-1 §2)
+
+AUDIO-1 §2 requires a receiver to reject a payload whose stated format
+it cannot process. The shipped audio component applies the check to
+`RAW_AUDIO` only. An `STT_AUDIO_TRANSCRIBE` or `STT_AUDIO_HANDLE`
+payload that states an unsupported format goes to the recognizer
+anyway. The requirement covers the STT tags too.
+
+## A mismatched session id is reshaped, not denied (BRIDGE-1 §4)
+
+BRIDGE-1 §4 forbids a server to reshape session fields silently.
+`hivemind-core` overwrites the payload's `session_id` with the
+connection's and continues, and sends no denial. A peer that names
+another session cannot tell that its request was changed.
+
+## The reserved default session is open to any peer (BRIDGE-1 §4.1)
+
+BRIDGE-1 §4.1 requires a server to deny the OVOS-SESSION-2 reserved
+device-local session id to a peer with no administrative standing.
+`hivemind-core` does not deny it, so any peer reaches the Layer-1 bus
+under that id.
+
+## No per-peer outbound queue (BRIDGE-1 §6)
+
+BRIDGE-1 §6 requires outbound delivery to a peer to pass through one
+ordered queue. `hivemind-core` writes each Layer-1 response to the
+peer's transport from the bus-handler thread that produced it, so two
+responses produced together race and can arrive out of order.
+
+## A backend error reaches the peer as silence (AGENT-1 §3.1)
+
+AGENT-1 §3.1 requires an explicit error response when the backend is
+unreachable. In `hivemind-core` a bus connection error escapes the
+handler after the admission chain has approved the message, so the peer
+receives nothing and cannot tell the failure from a lost connection.
+
+## No originator-side query watchdog (AGENT-1 §6, NODE-1 §5)
+
+NODE-1 §5 and the AGENT-1 conformance list require an originator to
+treat a query as failed when neither a chunk, a completion, nor a
+timeout arrives within a configured interval. No shipped client has
+this watchdog, so a client that loses an intermediate node waits for a
+chunk that never arrives.
+
+## Query answer chunks go to every downstream node (NODE-1 §5)
+
+NODE-1 §5 requires an answer chunk to reach the originator only.
+The `hivemind-core` relay sends each chunk of a query answer to all of
+its downstream nodes, so a peer that asked nothing receives another
+peer's answer.
+
+## The INTERCOM trust-anchor store is in-memory (CRYPTO-1 §5)
+
+CRYPTO-1 §5 requires fail-closed origin verification against a pinned
+public key, established by trust on first use. `hivemind-core`
+implements this: `HiveMindListenerProtocol.trusted_pubkeys` maps an
+access key to the PEM public key from the peer's `HELLO`, a later
+`HELLO` does not move an existing pin, and an INTERCOM with no pinned
+key, no signature, or a signature that fails is dropped rather than
+dispatched. The store is a plain dictionary held in memory, because the
+client database model has no public-key column. A restart therefore
+clears every pin, and the anchor for a peer is set again from the first
+`HELLO` after the restart. The window in which a new key takes a pin
+reopens on each restart. A persistent store closes it.

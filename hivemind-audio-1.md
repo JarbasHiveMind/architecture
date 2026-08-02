@@ -68,12 +68,6 @@ receiver that cannot process the stated format **MUST** reject the
 payload rather than misinterpret the bytes — there is no in-band format
 negotiation in a raw stream.
 
-> **Implementation status (2026-08).** The shipped audio component
-> checks the stated format for `RAW_AUDIO` only. An
-> `STT_AUDIO_TRANSCRIBE` or `STT_AUDIO_HANDLE` payload that states a
-> format the component cannot process is passed to the recognizer
-> anyway. The requirement above covers the STT tags too.
-
 `RAW_AUDIO` is a **continuous stream**: a sender emits successive
 `RAW_AUDIO` payloads as audio is captured. It is the satellite-streams,
 server-processes case (§6). Which transport carries that stream is

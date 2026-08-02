@@ -112,11 +112,6 @@ drop the message silently. The peer has already passed admission and
 is waiting. A silent drop is indistinguishable to it from a lost
 connection.
 
-> **Implementation status (2026-08).** The reference server does not
-> do this. A bus connection error escapes the handler after the
-> admission chain has already approved the message, and the peer
-> receives nothing.
-
 ### 3.2 Bus handling and response isolation
 
 In bus mode, the server places the admitted inner Layer-1 message into the
@@ -255,10 +250,6 @@ vanished intermediate node therefore delays a query, never strands it.
   `hive.query.complete`, nor a `hive.query.timeout` arrives within a
   deployment-configured interval, and **MAY** re-issue it (§5,
   **HIVEMIND-NODE-1 §5**).
-
-> **Implementation status (2026-08).** No shipped client implements
-> this bound. This conformance entry was absent until now, so no
-> implementation ever picked the requirement up.
 
 ### A backend **MUST NOT**:
 

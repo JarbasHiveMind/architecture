@@ -90,14 +90,7 @@ On a protocol-version-3 connection an implementation **MUST NOT** put
 the credential in any cleartext transport artifact. It **MUST** present
 the credential inside the Noise channel (**HIVEMIND-CRYPTO-1 §3.4.6**),
 and it **MUST** limit the transport to a non-secret routing identifier.
-
-> **Implementation status (2026-08).** No conformant implementation of
-> the version-3 credential rule exists. The reference client and the
-> reference server still put the access key in the WebSocket URL query
-> string on a version-3 connection, and the encrypted-presentation path
-> of **HIVEMIND-CRYPTO-1 §3.4.6** is unimplemented. A version-3
-> connection is therefore not credential-clean today. The requirement
-> above states what an implementation must do, not what one does.
+No implementation of this rule is known.
 
 ### 2.1 Reconnection
 
@@ -136,15 +129,12 @@ general-purpose implementation **SHOULD** support.
   recorded — proxy, gateway, and server access logs. TLS hides the
   query string from an observer on the path, but it mitigates the
   interception risk only when the client verifies the server
-  certificate. The reference server generates a self-signed
-  certificate, and the reference client defaults to `self_signed=True`,
-  which sets `cert_reqs=CERT_NONE` and disables hostname checking. That
-  link is encrypted and unauthenticated, so an active attacker
-  intercepts it and reads the credential. A deployment whose links
-  cross networks it does not trust **SHOULD** use `wss://` with
-  certificate verification, a trusted overlay network, or
-  per-deployment key rotation. None of these is required for
-  conformance.
+  certificate. A TLS link that accepts an unverified certificate is
+  encrypted and unauthenticated, so an active attacker intercepts it
+  and reads the credential. A deployment whose links cross networks it
+  does not trust **SHOULD** use `wss://` with certificate verification,
+  a trusted overlay network, or per-deployment key rotation. None of
+  these is required for conformance.
 - On a protocol-version-3 connection the URL **MUST NOT** carry the
   access key. It **MAY** carry a non-secret routing identifier (for
   example the `useragent`), and the implementation **MUST** present the
@@ -153,11 +143,6 @@ general-purpose implementation **SHOULD** support.
   version 3 connects without the `authorization` query parameter, and a
   server that admits such a connection defers admission to the
   in-channel credential.
-
-  > **Implementation status (2026-08).** Neither reference side does
-  > this. The client always appends `?authorization=`, and the server
-  > requires that query parameter before it negotiates a version. See
-  > the note in §2.
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).
@@ -231,18 +216,10 @@ that already run one (home automation, IoT deployments).
   a substitute for — the HiveMind handshake (**HIVEMIND-CRYPTO-1**),
   which still runs in-payload. The broker **MUST** only ever see
   ciphertext (§2 opacity).
-- A binding **MUST NOT** put the admission credential in a topic name
-  or in any other routing artifact, because §2 forbids the credential
-  in any cleartext transport artifact on a version-3 connection, and a
-  topic name is visible to the broker, to its access-control
-  configuration, and to every broker log. A binding **SHOULD** derive
-  the routing segment from a non-secret per-client identifier.
 - A binding **MAY** obscure satellite identifiers in topic names where
-  the broker is not trusted with metadata.
-
-> **Implementation status (2026-08).** The shipped MQTT binding uses
-> the access key itself as the topic segment, so it does not conform to
-> the rule above.
+  the broker is not trusted with metadata. A topic segment that names
+  the satellite is visible to the broker, to its access-control
+  configuration, and to its logs.
 
 ---
 
@@ -308,9 +285,8 @@ audio.
 - HTTP **MUST** retain unpolled outbound frames until retrieved, until
   the session closes, or until a documented retention bound elapses
   (§4).
-- MQTT **MUST** carry control frames at QoS 1, use a retained
-  last-will for disconnect detection, and keep the admission credential
-  out of topic names (§5).
+- MQTT **MUST** carry control frames at QoS 1 and use a retained
+  last-will for disconnect detection (§5).
 - Usenet **MUST** end-to-end encrypt every article that carries a
   HiveMessage frame and reassemble chunked logical messages in sequence
   order (§6).

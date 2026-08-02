@@ -111,13 +111,6 @@ Every chain **MUST** begin with a **message-type gate** that is always
 present, first within the chain, and **cannot be removed or
 reordered**. It enforces a per-client **allowed-types whitelist**:
 
-> **Implementation status (2026-08).** The reference server force-adds
-> the gate to a chain it builds from configuration, but a chain handed
-> to the server directly at construction is used as given. That path
-> bypasses the force-add, so a caller can run a server with no gate.
-> The requirement above states what a server must do, not what one
-> does.
-
 - A message whose `msg_type` is **not** in the client's whitelist
   **MUST** be denied with a stable type-disallowed code.
 - The whitelist is **deny-by-default**: an empty whitelist denies
@@ -125,13 +118,6 @@ reordered**. It enforces a per-client **allowed-types whitelist**:
 - The gate **MUST** resolve the whitelist freshly enough that a grant
   or revocation takes effect without requiring the client to
   reconnect.
-
-> **Implementation status (2026-08).** The reference gate reads the
-> whitelist from the credential store on each message, but when that
-> read raises it falls back to the copy taken when the client
-> connected. A store that is down therefore restores a revoked grant
-> for the life of the connection. A fail-closed fallback is what §5
-> asks for here.
 
 A **`BINARY`** payload carries no `msg_type`, so a gate written only in
 `msg_type` terms never examines one. That is a hole, not an exemption:

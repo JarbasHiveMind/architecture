@@ -152,11 +152,6 @@ A server **MUST NOT** silently drop or reshape session fields it does not
 understand. Fidelity means the contents a client sent are the contents
 the orchestrator sees, except for the authorized mutation of §5.
 
-> **Implementation status (2026-08).** The reference server overwrites
-> the payload's `session_id` with the connection's and continues. It
-> sends no denial, so a peer that names another session cannot tell
-> that its request was reshaped.
-
 ### 4.1 The reserved default session
 
 The session id reserved as **device-local** by **OVOS-SESSION-2** is
@@ -167,11 +162,6 @@ contract. A remote peer **MUST NOT** be
 permitted to use that reserved id unless it has been explicitly granted
 administrative standing; a server **MUST** deny an unauthorized attempt to
 do so (the denial flows through **HIVEMIND-POLICY-1 §6**).
-
-> **Implementation status (2026-08).** The reference server does not
-> deny this. A peer with no administrative standing reaches the
-> Layer-1 bus under the reserved default session id. The requirement
-> above states what a server must do, not what one does.
 
 ---
 
@@ -218,12 +208,6 @@ To make the outbound half observable, the server **MUST** serialize
 outbound delivery per peer through a single ordered queue. A server
 that writes to a peer's transport from more than one thread has no
 ordering guarantee to test.
-
-> **Implementation status (2026-08).** The reference server has no
-> outbound queue. Each Layer-1 response is written to the peer's
-> transport from the bus-handler thread that produced it, so two
-> responses produced together race. The requirement above states what
-> a server must do, not what one does.
 
 This is the same per-originator FIFO guarantee the mesh maintains for
 streamed answers (**HIVEMIND-NODE-1 §5**). Out-of-order delivery — for
