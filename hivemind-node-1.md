@@ -109,6 +109,15 @@ routing message **MUST** record its passage in the message's `route`
 `route` already names it. This bounds every traversal in §4 and
 guarantees termination.
 
+Two properties of that rule decide whether a mesh works at all, and
+both are normative in **HIVEMIND-MSG-1 §5**. The identifier a node
+records **MUST** be unique to it and stable across connections — its
+public key, never a per-connection peer name. And the rule suppresses
+**relaying only**: a node that finds itself already named in a
+message's `route` **MUST** still handle that message locally, and
+withhold only the onward fan-out. A node that instead discards the
+message drops traffic it was the intended recipient of.
+
 ---
 
 ## 4. Routing semantics

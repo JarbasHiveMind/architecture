@@ -114,6 +114,17 @@ and downgrade protection that the legacy handshake lacks.
    versions it supports (`min_protocol_version`,
    `max_protocol_version`; **HIVEMIND-WIRE-1 §2**), and the
    `encodings` and `ciphers` it offers (**HIVEMIND-WIRE-1 §3**, §4).
+
+   `min_protocol_version` is a **floor, not an advertisement**. A
+   server **MUST** reject a handshake that completes below its
+   configured minimum, at the moment the node's handshake reveals the
+   version it is actually performing — not merely refuse nodes whose
+   *declared* capability falls short. These differ for the node that
+   declares support for a version at or above the floor and then
+   performs a lower one anyway: a version-3-capable node completing a
+   version-2 password handshake against a floor of 3 **MUST** be
+   refused. A floor that is only advertised is silently ignored by
+   exactly the peer an operator raised it to exclude.
 3. **Node initiates key exchange** — `HANDSHAKE`, unencrypted: the node
    replies with its binary-framing capability (`binarize`), its
    **preference-ordered** `encodings` and `ciphers`, and either a
@@ -512,20 +523,37 @@ session encryption of §4.
 - An `INTERCOM` payload **MUST** be signed by the originating peer and
   encrypted to the **target peer's public key** (§2), so that only the
   named target can decrypt it.
-- The target peer **MUST** verify the signature when it holds an
-  **established trust anchor** — a pinned public key — for the
-  originator. Absent a trust anchor, the signature proves only that
-  *some* key holder signed the payload: `INTERCOM` then provides
-  confidentiality to the target **without origin authenticity**. How a
-  trust anchor is established (pinning, out-of-band exchange, or
-  otherwise) is not defined here; a revision of this specification will
-  define it.
+- The target peer **MUST** verify the origin signature against a
+  **pinned public key** for the originator, and **MUST** reject a
+  message whose signature does not verify.
+- Verification is **fail-closed**. A target that holds no pinned key
+  for the originator, or receives a message carrying no signature,
+  **cannot** authenticate the origin and **MUST** reject the message —
+  it **MUST NOT** decrypt or dispatch it as unauthenticated traffic.
+  Authenticity is not an optional upgrade on this layer: a target that
+  fell back to processing unverifiable messages would let any sender
+  bypass the requirement above by simply presenting no key.
+- The trust anchor is established by **trust on first use**: a peer's
+  public key, as presented in its `HELLO` (**HIVEMIND-MSG-1 §3**), is
+  pinned the first time it is seen for a given access credential, and a
+  later `HELLO` **MUST NOT** move an existing pin. Implementations
+  **MUST** document that the first presenter of a credential therefore
+  owns its pin — a `HELLO` asserts a key, it does not prove possession
+  of the matching private key — so a leaked credential is a pin-seizure
+  risk until an out-of-band anchor is available.
+- Every form an `INTERCOM` payload may take **MUST** be authenticated
+  the same way. Where an implementation also accepts an `INTERCOM`
+  whose payload is a plaintext or already-decoded envelope rather than
+  a signed ciphertext, those forms carry no origin proof at all and a
+  node that requires encrypted traffic (§4) **MUST** refuse them. A
+  signature check that guards only the encrypted form is trivially
+  evaded by sending the unencrypted one.
 - A relay node forwarding an `INTERCOM` message **MUST** treat the
   payload as opaque: it routes by the envelope metadata
   (**HIVEMIND-MSG-1 §5**) and **MUST NOT** attempt to decrypt or
   rewrite the payload.
-- A target peer that verifies a signature (against a trust anchor as
-  above) **MUST** reject a message whose signature does not verify.
+- A rejected `INTERCOM` **MUST** be dropped, not relayed onward
+  (**HIVEMIND-MSG-1 §5**).
 
 This layer makes peer-to-peer confidentiality independent of the trust
 placed in any relay along the path.
@@ -559,9 +587,15 @@ secrecy for the end-to-end layer.
 - renegotiate a fresh session key on every reconnection (§4, §3.4.5);
 - drop unencrypted post-handshake messages when `crypto_required` was
   advertised (§4) — and always at protocol version 3 (§3.4.5);
-- keep `INTERCOM` payloads opaque when relaying and verify their
-  signature when they are the target and hold a trust anchor for the
-  originator (§5).
+- reject a handshake completing below the configured
+  `min_protocol_version`, judged on the version actually performed
+  (§3.1);
+- keep `INTERCOM` payloads opaque when relaying, and — when they are
+  the target — verify the origin signature against a pinned key,
+  rejecting the message when the signature fails, when no signature is
+  present, or when no pinned key exists for the originator (§5);
+- drop a rejected `INTERCOM` rather than relaying it onward (§5,
+  **HIVEMIND-MSG-1 §5**).
 
 ### A version-3 node additionally **MUST**:
 

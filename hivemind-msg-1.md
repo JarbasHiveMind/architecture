@@ -106,9 +106,9 @@ overloading an existing one.
 
 This registry is the **canonical** set of types. `PONG` is **not** a
 type: keepalive is served by the bidirectional `PING`. Not every type
-has a compact binary encoding — `QUERY`, `CASCADE`, and `RENDEZVOUS`
-are carried only as text-encoded frames; the binary-coverage rules are
-normative in **HIVEMIND-WIRE-1 §4.2–§4.3**.
+has a compact binary encoding — `INTERCOM` is carried only as a
+text-encoded frame; the binary-coverage rules are normative in
+**HIVEMIND-WIRE-1 §4.2–§4.3**.
 
 `THIRDPRTY` is the sanctioned extension point for application-specific
 traffic: a node **MUST** forward or ignore an unrecognized
@@ -164,6 +164,30 @@ where present:
   routing message (`PROPAGATE`, `ESCALATE`, `CASCADE`, `PING`) **MUST**
   append a hop naming itself and **MUST NOT** forward a message whose
   `route` already contains a hop naming it, to prevent loops.
+
+  The identifier a node writes into `source` for loop detection **MUST**
+  be **unique to that node** and **stable across connections**. A node's
+  **public key** (**HIVEMIND-CRYPTO-1 §2**) satisfies both and is the
+  identifier to use. A per-connection peer name **MUST NOT** be used
+  for this purpose: such names are assigned per link and deployments
+  routinely leave every node on the same default, so loop detection
+  keyed on them makes each node read every other node's hop as its own
+  and drop legitimate traffic at the second relay.
+
+  Loop suppression gates **forwarding only**. A node that receives a
+  routing message already naming it in `route` **MUST** still deliver
+  that message locally — inject it on its own bus, answer the cascade,
+  record the ping — and **MUST** suppress only the onward fan-out to
+  peers and the forward upstream. Dropping the message outright would
+  discard traffic the node is the intended recipient of; the loop is
+  broken by refusing to *relay* it again, not by refusing to *see* it.
+
+  A rejected or unauthenticated message **MUST NOT** be relayed as a
+  side effect of being refused. Where an implementation signals "not
+  addressed to me, keep relaying" separately from "handled", a refusal
+  is **handled** — the frame is consumed and dropped. Treating a
+  refusal as "keep relaying" turns a security control into an
+  amplifier.
 - **`destination`** — when present, names the peer a response is bound
   for. A node **MUST** use it to route responses back toward the
   originator.
@@ -185,8 +209,11 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   as unroutable any message whose `msg_type` is unknown;
 - preserve the inner envelope of a wrapped routing message unchanged
   while forwarding (§4);
-- append its identifier to `route` and drop already-seen messages when
-  forwarding a routing type (§5).
+- append a hop naming itself to `route`, keyed on an identifier unique
+  to the node and stable across connections — its public key — when
+  forwarding a routing type (§5);
+- suppress the onward relay of a routing message whose `route` already
+  names it, while still delivering that message locally (§5).
 
 ### A node **MUST NOT**:
 
@@ -194,7 +221,9 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   defined here (§3);
 - reject a connection over an unrecognized `THIRDPRTY` payload (§3);
 - rewrite a wrapped inner payload except where another HiveMind
-  specification permits it (§4).
+  specification permits it (§4);
+- key loop detection on a per-connection peer name (§5);
+- relay a message it has rejected or failed to authenticate (§5).
 
 ---
 

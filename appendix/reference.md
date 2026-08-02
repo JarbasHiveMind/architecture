@@ -9,7 +9,8 @@ Quick lookup tables collected from the normative specs.
 
 Wire strings are **normative** in MSG-1 §3; binary codes per WIRE-1
 §4.2; `text-only` means no binary code — sent as a text-encoded frame
-even on a v2 connection (WIRE-1 §4.3).
+even on a v2 connection (WIRE-1 §4.3). Codes 0–12 are assigned with no
+gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 
 | Type | Wire value (string) | Binary code | Routing intent |
 |---|---|---|---|
@@ -19,16 +20,14 @@ even on a v2 connection (WIRE-1 §4.3).
 | `BROADCAST` | `broadcast` | 3 | Downstream to all children |
 | `PROPAGATE` | `propagate` | 4 | All neighbours, both directions |
 | `ESCALATE` | `escalate` | 5 | Upstream to authority |
-| `INTERCOM` | `intercom` | 6 | Peer-to-peer, end-to-end |
-| `PING` | `ping` | 7 | Map / keepalive |
-| *(reserved)* | — | 8 | reserved (legacy `PONG`, not a type) |
-| `HELLO` | `hello` | 9 | Identity announcement |
-| `THIRDPRTY` | `3rdparty` | 10 | User-land |
-| *(reserved)* | — | 11 | reserved / unassigned |
-| `QUERY` | `query` | text-only | NL query, stop at first answer |
-| `CASCADE` | `cascade` | text-only | Scatter/gather query |
-| `RENDEZVOUS` | `rendezvous` | text-only | Rendezvous exchange |
+| `HELLO` | `hello` | 6 | Identity announcement |
+| `QUERY` | `query` | 7 | NL query, stop at first answer |
+| `CASCADE` | `cascade` | 8 | Scatter/gather query |
+| `PING` | `ping` | 9 | Map / keepalive |
+| `RENDEZVOUS` | `rendezvous` | 10 | Rendezvous exchange |
+| `THIRDPRTY` | `3rdparty` | 11 | User-land |
 | `BINARY` | `bin` | 12 | Raw bytes container |
+| `INTERCOM` | `intercom` | text-only | Peer-to-peer, end-to-end |
 
 ## Binary payload tags (WIRE-1 §5)
 

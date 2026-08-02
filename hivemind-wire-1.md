@@ -153,38 +153,41 @@ integer with the following assignment:
 | 3 | `BROADCAST` |
 | 4 | `PROPAGATE` |
 | 5 | `ESCALATE` |
-| 6 | `INTERCOM` |
-| 7 | `PING` |
-| 8 | *reserved* |
-| 9 | `HELLO` |
-| 10 | `THIRDPRTY` |
-| 11 | *reserved* |
+| 6 | `HELLO` |
+| 7 | `QUERY` |
+| 8 | `CASCADE` |
+| 9 | `PING` |
+| 10 | `RENDEZVOUS` |
+| 11 | `THIRDPRTY` |
 | 12 | `BINARY` |
 
-A receiver **MUST** map the 5-bit value back to its message type and
-**MUST** reject a frame carrying an unassigned or reserved value as
-malformed. The 5-bit width reserves room for future types without
-changing the header layout.
+Codes **0–12** are assigned, with no gaps and no reserved values.
+Codes **13–31** are **unassigned**: a sender **MUST NOT** emit them,
+and a receiver **MUST** reject a frame carrying one as malformed
+rather than mapping it to any type. The 5-bit width reserves room for
+future types without changing the header layout; new codes are
+assigned only by a revision of this specification, continuing from 13.
 
-Code **8** is **reserved** (formerly assigned): implementations **MUST
-NOT** emit it and the registry **MUST NOT** reuse it. Code **11** is
-**reserved** and unassigned; a sender **MUST NOT** emit it either.
+A receiver **MUST** map an assigned 5-bit value back to its message
+type. This assignment is **frozen**: it is the wire contract that
+existing decoders implement, so a revision **MUST NOT** renumber an
+assigned code, even to make the ordering tidier.
 
 ### 4.3 Types with no binary encoding
 
-The table in §4.2 covers the **payload-bearing, per-link** types. The
-**routing and streaming wrapper** types — `QUERY`, `CASCADE`, and
-`RENDEZVOUS` (**HIVEMIND-MSG-1 §3**) — have **no binary code** and
-**MUST** be sent as text-encoded frames (§3), even on a connection
-that uses binary framing for other messages. Such a connection
-therefore mixes binary frames (for `BUS`, `BINARY`, and the
-other coded types) with text frames (for the wrapper types) as needed.
-A receiver **MUST** accept both forms on the same connection.
+The table in §4.2 covers every registry type (**HIVEMIND-MSG-1 §3**)
+except one. `INTERCOM` has **no binary code** and **MUST** be sent as
+a text-encoded frame (§3), even on a connection that uses binary
+framing for other messages. Such a connection therefore mixes binary
+frames (for `BUS`, `BINARY`, and the other coded types) with text
+frames (for `INTERCOM`) as needed, and a receiver **MUST** accept both
+forms on the same connection.
 
-This is a registry-history constraint: the binary codes are retained
-exactly as assigned, for compatibility with existing decoders, and new
-codes are assigned only by a revision of this specification. Until such
-a revision assigns them codes, these types travel as text frames.
+This follows from what `INTERCOM` carries: an end-to-end encrypted
+envelope addressed to a public key (**HIVEMIND-CRYPTO-1 §5**), whose
+ciphertext and origin signature are already base64 text. Binary
+framing would add a second encoding layer over bytes that relaying
+nodes must pass through untouched.
 
 ---
 

@@ -9,6 +9,26 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 4
+
+- §3, §5 — corrected against the deployed wire format and the routing
+  bugs it hid. The binary-coverage note in §3 named the wrong types:
+  `QUERY`, `CASCADE`, and `RENDEZVOUS` do have binary codes;
+  `INTERCOM` is the type that does not (see WIRE-1 §4.2–§4.3 below).
+- §5 — the loop-detection identifier is now specified. A hop's
+  `source` **MUST** be unique to the node and stable across
+  connections — its public key — and **MUST NOT** be a per-connection
+  peer name: implementations leave those on a shared default, so
+  keying loop detection on them makes every node read every other
+  node's hop as its own and drop legitimate traffic at the second
+  relay.
+- §5 — loop suppression gates **forwarding only**. A node named in a
+  message's own `route` **MUST** still deliver it locally and suppress
+  only the onward fan-out and upstream forward.
+- §5 — a rejected or unauthenticated message **MUST NOT** be relayed
+  as a side effect of being refused; a refusal is "handled", not "not
+  addressed to me, keep relaying".
+
 ### 3
 
 - §3 — the canonical JSON wire string for each message type is now
@@ -37,6 +57,24 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
+
+### 5
+
+- §4.2 — the message-type table was wrong from code 6 onward and is
+  replaced by the assignment the wire actually carries: 6 `HELLO`,
+  7 `QUERY`, 8 `CASCADE`, 9 `PING`, 10 `RENDEZVOUS`, 11 `THIRDPRTY`,
+  12 `BINARY`. Codes 0–12 are assigned with no gaps; there are no
+  reserved codes. The previous table's `INTERCOM`/`PING`/`HELLO`
+  placements and its "code 8 and 11 are reserved" rule described a
+  registry that no implementation has ever spoken.
+- §4.2 — codes 13–31 are unassigned: a sender **MUST NOT** emit them
+  and a receiver **MUST** reject them as malformed rather than
+  defaulting them to a type. The assignment is frozen: a revision
+  **MUST NOT** renumber an assigned code.
+- §4.3 — `INTERCOM`, not the wrapper types, is the one registry type
+  with no binary encoding, and the reason is given: its ciphertext and
+  origin signature are already base64 text that relays pass through
+  untouched.
 
 ### 4
 
@@ -99,6 +137,32 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
+
+### 5
+
+- §3.1 — `min_protocol_version` is a **floor, not an advertisement**. A
+  server **MUST** reject a handshake that completes below it, judged on
+  the version actually performed rather than the version declared. A
+  version-3-capable node that completes a version-2 password handshake
+  against a floor of 3 **MUST** be refused; a floor that is only
+  advertised is silently ignored by exactly the peer it was raised to
+  exclude.
+- §5 — `INTERCOM` origin verification is now **fail-closed**. The
+  previous text let a target without a trust anchor process the
+  message for confidentiality "without origin authenticity", which
+  made authenticity opt-out: any sender could bypass verification by
+  presenting no key. A target **MUST** now reject a message with no
+  signature, or with no pinned key for the originator.
+- §5 — the trust anchor is defined rather than deferred: trust on
+  first use, pinned from the peer's `HELLO`, with a later `HELLO`
+  unable to move an existing pin. Implementations **MUST** document
+  that a `HELLO` asserts a key without proving possession, so the
+  first presenter of a credential owns its pin.
+- §5 — every payload form **MUST** be authenticated alike. A signature
+  check guarding only the encrypted form is evaded by sending an
+  unencrypted one, so a node that requires encryption **MUST** refuse
+  plaintext `INTERCOM` payloads.
+- §5 — a rejected `INTERCOM` **MUST** be dropped, not relayed onward.
 
 ### 4
 
