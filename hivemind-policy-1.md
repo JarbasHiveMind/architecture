@@ -26,7 +26,7 @@ This specification defines:
 - the **admission chain** (§2) — an ordered sequence of policies;
 - the **verdict and mutation model** (§3) — allow/deny and the typed
   changes a policy may apply;
-- the **message-type gate** (§4) — the always-first, non-removable
+- the **message-type gate** (§4) — the first-in-chain, non-removable
   per-client whitelist;
 - the **fail-closed rule** (§5);
 - the **denial wire shape** (§6) — what a denied client receives.
@@ -67,6 +67,12 @@ the answering backend.
   notifications **MUST NOT** change the verdict and their failures
   **MUST** be ignored.
 
+The gate is first **within the chain**. A node **MAY** also apply
+connection-level checks before the chain runs at all, such as the
+routing-type origination permissions of **HIVEMIND-NODE-1 §4**. Those
+checks are not chain policies, they return no verdict, and they are
+outside the scope of this specification.
+
 An administrative flag marking a client as privileged is
 **informational only**: the chain grants it no special treatment. A
 policy that wishes to exempt privileged clients **MUST** check that
@@ -102,8 +108,15 @@ registered code only when its meaning matches.
 ## 4. The message-type gate
 
 Every chain **MUST** begin with a **message-type gate** that is always
-present, always first, and **cannot be removed or reordered**. It
-enforces a per-client **allowed-types whitelist**:
+present, first within the chain, and **cannot be removed or
+reordered**. It enforces a per-client **allowed-types whitelist**:
+
+> **Implementation status (2026-08).** The reference server force-adds
+> the gate to a chain it builds from configuration, but a chain handed
+> to the server directly at construction is used as given. That path
+> bypasses the force-add, so a caller can run a server with no gate.
+> The requirement above states what a server must do, not what one
+> does.
 
 - A message whose `msg_type` is **not** in the client's whitelist
   **MUST** be denied with a stable type-disallowed code.
@@ -112,6 +125,23 @@ enforces a per-client **allowed-types whitelist**:
 - The gate **MUST** resolve the whitelist freshly enough that a grant
   or revocation takes effect without requiring the client to
   reconnect.
+
+> **Implementation status (2026-08).** The reference gate reads the
+> whitelist from the credential store on each message, but when that
+> read raises it falls back to the copy taken when the client
+> connected. A store that is down therefore restores a revoked grant
+> for the life of the connection. A fail-closed fallback is what §5
+> asks for here.
+
+A **`BINARY`** payload carries no `msg_type`, so a gate written only in
+`msg_type` terms never examines one. That is a hole, not an exemption:
+
+- The gate **MUST** deny every `BINARY` payload from a client whose
+  whitelist is empty. Deny-by-default applies to binary payloads
+  unchanged.
+- A deployment that wants a client to send binary payloads **MUST**
+  express that as an explicit per-client grant, in the same way it
+  grants a message type.
 
 The allowed-types whitelist is HiveMind's **Layer-2 gate**. It is a
 property of the *client's mesh credentials*, **not** a Layer-1 session
@@ -133,8 +163,14 @@ The chain is **fail-closed by design**:
 
 A chain entry **MAY** be marked **optional**, meaning an exception in
 that one policy is downgraded to an allow-without-mutations and the
-chain continues. The message-type gate (§4) **MUST NOT** be optional.
-There is no operator switch that makes the chain fail open: on an
+chain continues. The mark is **per entry**: it changes how the chain
+treats an exception from that one policy, and it never changes the
+verdict of another. A server **MUST NOT** honour the mark on the
+message-type gate (§4), whether the mark comes from configuration or
+from the caller that built the chain.
+
+There is no operator switch that makes the gate fail open, and none
+that turns fail-closed off for the chain as a whole. On an
 unauthenticated substrate, lenient-on-error admission is a security
 defect, not a feature.
 
@@ -147,7 +183,8 @@ message reporting the denial. Its payload carries:
 
 | Field | Meaning |
 |---|---|
-| `denied_type` | The `msg_type` of the rejected message. |
+| `denied_type` | The `msg_type` of the rejected message, or the literal `binary` for a denied `BINARY` payload. |
+| `bin_type` | Present only on a binary denial: the payload tag (**HIVEMIND-WIRE-1 §5**) of the rejected payload. |
 | `code` | The stable, machine-readable deny code. |
 | `reason` | A human-readable explanation, for logs and UIs only. |
 | `data` | Free-form structured fields set by the denying policy. |
@@ -177,15 +214,20 @@ mandatory components; deployment policies mint their own:
   message-type gate (§4);
 - convert any policy or mutation exception into a deny, and deny all
   traffic if the chain cannot be built (§5);
+- deny a `BINARY` payload from a client whose whitelist is empty (§4);
 - return the denial wire shape (§6) with a stable `code` on every
-  rejection.
+  **chain** denial. Rejections outside the chain, such as a failed
+  authentication, a malformed envelope, or a connection-level
+  origination check (**HIVEMIND-NODE-1 §4**), are not chain denials
+  and this shape does not apply to them.
 
 ### A server **MUST NOT**:
 
 - grant privileged clients special treatment in the chain runner
   itself (§2);
 - make the message-type gate optional or reorder it (§4, §5);
-- expose a switch that makes admission fail open (§5);
+- expose a switch that makes the message-type gate fail open, or that
+  turns fail-closed off for the chain as a whole (§5);
 - treat the allowed-types whitelist as a Layer-1 session field (§4).
 
 ---
@@ -193,6 +235,10 @@ mandatory components; deployment policies mint their own:
 ## See also
 
 - **HIVEMIND-MSG-1** — the message types the gate whitelists.
+- **HIVEMIND-WIRE-1** — the binary payload tags a binary denial names
+  in `bin_type`.
+- **HIVEMIND-NODE-1** — the connection-level origination checks that
+  run before the chain.
 - **HIVEMIND-CRYPTO-1** — authentication, which precedes admission.
 - **HIVEMIND-BRIDGE-1** — the boundary at which a backend-targeted
   mutation is applied, and the distinction between the Layer-2 gate and

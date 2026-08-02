@@ -4,8 +4,8 @@
 
 This document defines the **answering backend** — the component a server
 hands an admitted message to so it can be acted on or answered. It
-covers the backend's two response modes (§2), the bus-handling and
-response-isolation contract (§3), the natural-language streaming
+covers the backend's two response modes (§2), the interface a backend
+implements and the bus-handling and response-isolation contract (§3), the natural-language streaming
 contract for `QUERY` and `CASCADE` (§4), and the decline-and-escalate
 rule (§5).
 
@@ -26,8 +26,10 @@ This specification defines:
 
 - the **backend's place** (§2) — what a server delegates to it and in what
   modes;
-- **bus handling and isolation** (§3) — how a backend acts on a `BUS`
-  payload and how its responses are confined to the originating peer;
+- the **backend interface** (§3) — the calls a backend exposes, what a
+  server does when the backend is unavailable, how a backend acts on a
+  `BUS` payload, and how its responses are confined to the originating
+  peer;
 - **natural-language streaming** (§4) — the chunk-then-terminate
   contract behind `QUERY`/`CASCADE`, including the completion control
   message;
@@ -72,7 +74,50 @@ mode; one that does not **MUST** decline (§5) so the server can escalate.
 
 ---
 
-## 3. Bus handling and response isolation
+## 3. The backend interface
+
+### 3.0 What a backend implements
+
+A backend is a class the server loads and binds. The observable
+contract has two members, one for each mode of §2:
+
+- **Bus mode** is not a method. The backend **MUST** expose a call
+  that returns a **Layer-1 bus connection** for a given peer, of the
+  form `get_bus(client)`. The server places the admitted inner
+  message on the connection this call returns, and it observes that
+  connection for the responses of §3.1. A backend **MAY** return one
+  shared connection for every peer, or one connection per peer.
+- **Query mode** is a call that takes the utterance and returns an
+  **iterator of answer chunks** (§4.1). A backend **MAY** omit query
+  mode.
+
+A backend declines (§5) in one of two ways, and a server **MUST**
+accept both:
+
+- the query call yields `None` as its **first** item, which means "I
+  have no answer for this utterance";
+- the query call raises `NotImplementedError`, which means "I have no
+  natural-language capability at all".
+
+Any further item after a first item that is not `None` is an answer
+chunk. A server **MUST NOT** read a `None` in a later position as a
+decline, because the stream has already begun.
+
+### 3.1 Backend unavailability
+
+The backend can be unreachable when a message arrives, for example
+when the Layer-1 bus is down. In that case the server **MUST** return
+an explicit error response to the originating peer, and **MUST NOT**
+drop the message silently. The peer has already passed admission and
+is waiting. A silent drop is indistinguishable to it from a lost
+connection.
+
+> **Implementation status (2026-08).** The reference server does not
+> do this. A bus connection error escapes the handler after the
+> admission chain has already approved the message, and the peer
+> receives nothing.
+
+### 3.2 Bus handling and response isolation
 
 In bus mode, the server places the admitted inner Layer-1 message into the
 backend, carrying the originating peer's identity in the Layer-1
@@ -182,7 +227,8 @@ vanished intermediate node therefore delays a query, never strands it.
 
 ### A backend **MUST**:
 
-- support bus mode (§2);
+- support bus mode, exposing a `get_bus(client)` call that returns the
+  Layer-1 bus connection for a peer (§2, §3.0);
 - stamp each emitted response's `destination` with the peer it is for,
   so the server can isolate responses per peer (§3);
 - in query mode, produce ordered answer chunks and let the server relay
@@ -197,7 +243,22 @@ vanished intermediate node therefore delays a query, never strands it.
   (§4.1);
 - send `hive.query.complete` after the last chunk of an answered query,
   and **never** for a declined one (§4.2, §5);
-- escalate a declined query rather than returning an empty answer (§5).
+- escalate a declined query rather than returning an empty answer (§5);
+- accept both decline signals: a first yielded item of `None`, and a
+  raised `NotImplementedError` (§3.0);
+- return an explicit error to the originating peer when the backend is
+  unavailable, rather than drop the message (§3.1).
+
+### An originator **MUST**:
+
+- treat a query as failed when neither a further chunk, a
+  `hive.query.complete`, nor a `hive.query.timeout` arrives within a
+  deployment-configured interval, and **MAY** re-issue it (§5,
+  **HIVEMIND-NODE-1 §5**).
+
+> **Implementation status (2026-08).** No shipped client implements
+> this bound. This conformance entry was absent until now, so no
+> implementation ever picked the requirement up.
 
 ### A backend **MUST NOT**:
 

@@ -371,6 +371,25 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AUDIO-1 — Audio Binary Transport
 
+### 4
+
+- §1, §7 — the conformance section is scoped. Servicing audio payloads
+  is optional: audio support is a separate component, core ships a
+  log-and-drop stub, and a default deployment therefore failed all
+  seven MUSTs by construction. The heading now binds only an
+  implementation that services audio `BINARY` payloads, and a server
+  that does not **MUST** ignore or reject them.
+- §2, §6, §7 — the transport MUST NOT is demoted to informative
+  guidance. "Unfit for real-time delivery where a persistent one is
+  available" was unjudgeable, and the receiving component cannot see
+  which transport a payload crossed. §6 now names WebSocket as the
+  RECOMMENDED carrier for a `RAW_AUDIO` stream and says plainly that
+  no conformance rule follows.
+- §2 — the format-rejection MUST is kept and carries an
+  implementation-status note: the shipped component checks the stated
+  format for `RAW_AUDIO` only, and passes an ill-formed STT payload to
+  the recognizer.
+
 ### 3
 
 - §2 — aligned the `RAW_AUDIO` transport requirement with §7's
@@ -394,6 +413,26 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
+
+### 4
+
+- §3.0 (new) — the backend interface is named. §2 and §3 described two
+  "modes" and no callable contract, so a reader implementing AGENT-1
+  from the text alone would write a class no factory can load. Bus mode
+  is not a method: a backend **MUST** expose `get_bus(client)`
+  returning the Layer-1 bus connection. Query mode is an optional
+  chunk iterator. The decline signal is stated exactly: a first
+  yielded item of `None`, or a raised `NotImplementedError`, and a
+  server **MUST** accept both.
+- §3.1 (new) — backend unavailability was unspecified. When the
+  backend is unreachable the server **MUST** return an explicit error
+  to the originating peer and **MUST NOT** drop the message. Carries
+  an implementation-status note: a bus connection error escapes the
+  reference handler after admission has already approved the message.
+- §6 — an "An originator **MUST**" block is added for the §5 liveness
+  bound. The requirement existed in prose but appeared in no
+  conformance list, so no implementation ever picked it up. A note
+  records that no shipped client has the watchdog.
 
 ### 3
 
@@ -420,6 +459,44 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-NODE-1 — Node Roles, Relay Topology and Routing
+
+### 3
+
+- §4 — removed the claim that `HELLO` announcements travel the
+  `ESCALATE` path. No implementation has ever relayed a `HELLO`: it is
+  a single-hop session and identity exchange in both directions. §4
+  now says presence is announced by `PING`, and a node **MUST NOT**
+  relay a `HELLO`.
+- §4 — the `BROADCAST` definition no longer contradicts the relay
+  topology of §3.3. "Not re-broadcast by recipients" made a nested
+  topology impossible. A satellite **MUST NOT** re-broadcast, and a
+  relay node **MUST** fan the message out to its own directly
+  connected downstream nodes exactly once.
+- §3.4, §6 — loop suppression is narrowed from "every node that
+  forwards a routing message" to the flooding types `PROPAGATE`,
+  `ESCALATE`, `CASCADE`, and `PING`. `BROADCAST` is excluded, and §3.4
+  says why: §4 defines it as one-hop and non-recursive, so it cannot
+  loop.
+- §2, §6 — the role table is demoted to descriptive prose. The role
+  enum is assigned once as a default, is never read or branched on,
+  and is carried in no wire field, so "a node **MUST** present a role
+  consistent with its behaviour" is undecidable. The MUST/MUST NOT and
+  the two matching conformance bullets are removed. The table also
+  gains the seventh role the code has and the spec omitted,
+  **Fakecroft**.
+- §4 — the hop-count ceiling SHOULD is restated in terms of `route`
+  length. There is no hop-count field in the envelope, so the old
+  wording was unimplementable by any deployment.
+- §4 — per-client routing permissions are documented for the first
+  time. A node **MAY** restrict which routing types a downstream node
+  originates. These are connection-level checks applied before the
+  POLICY-1 chain, and a violation **MAY** terminate the connection
+  instead of returning a denial. The shipped server already does this
+  and neither spec mentioned it.
+- §5.2, §5.5 — both requirements are kept and carry
+  implementation-status notes. A reference relay fans query answer
+  chunks to every downstream node instead of the originator, and no
+  shipped client has the originator watchdog.
 
 ### 2
 
@@ -492,6 +569,40 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 3
+
+- §4 — the binary hole is closed. The gate was defined purely in
+  `msg_type` terms and a `BINARY` payload has no `msg_type`, so an
+  implementation could be literally conformant while a client with an
+  empty whitelist still sent binary payloads. Verified against the
+  shipped gate. The gate now **MUST** deny every binary payload from a
+  client whose whitelist is empty, and a deployment **MUST** express
+  binary admission as an explicit per-client grant. Deny-by-default is
+  unchanged.
+- §5, §7 — resolved the fail-open self-contradiction. §5 permitted a
+  per-entry `optional` mark while §7 forbade "a switch that makes
+  admission fail open", and `optional` is exactly such a switch. §5
+  now states that the mark is per entry and **MUST NOT** be honoured
+  for the gate, from configuration or from the caller. §7 forbids only
+  a switch that makes the gate fail open or that disables fail-closed
+  chain-wide.
+- §7 — the denial-shape MUST is narrowed from "every rejection" to
+  every **chain** denial. Several rejection paths are silent by
+  design: a failed authentication, a malformed envelope, an unsafe
+  binary filename, and the connection-level origination checks, which
+  disconnect.
+- §6 — the denial table gains the `bin_type` field, which a binary
+  denial emits alongside `denied_type: "binary"` and which was
+  undocumented.
+- §2, §1 — "always first" is corrected to first **within the chain**,
+  with a forward reference to the connection-level checks of NODE-1
+  §4, which run before the chain.
+- §4 — the freshness MUST and the non-removable MUST are both kept and
+  carry implementation-status notes. A credential-store error makes
+  the gate fall back to the connection-time snapshot, so a revocation
+  never lands; and a chain injected at construction bypasses the
+  force-prepend of the gate.
+
 ### 2
 
 - §2 — every inbound message crosses the message-type gate (§4); the
@@ -506,6 +617,30 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 3
+
+- §4 — the bridge mode is corrected. The old text required the server
+  place the peer's session "intact" in the Layer-1 context and forbade
+  reshaping it, which is OVOS-BRIDGE-1 §3.4.1 relaying mode. No
+  implementation has ever done that, and doing it would let a peer
+  session-hop into another peer's state or the orchestrator's. §4 now
+  splits the session: HiveMind is a **managing-mode** bridge for
+  `session_id` (server-owned, assigned at `HELLO`, immutable for the
+  connection) and a **relaying-mode** bridge for the session contents,
+  which **MUST** be preserved when the `session_id` matches.
+- §4 — a mismatched `session_id` **MUST** be denied through
+  POLICY-1 §6 rather than silently rewritten. The silent rewrite is a
+  real gap the old text hid, and it carries an implementation-status
+  note.
+- §6 — the ordering MUST now names its mechanism: the server **MUST**
+  serialize outbound delivery per peer through a single ordered queue.
+  The bare MUST had no mechanism, scope key, or observable test. A
+  note records that the shipped path has no outbound queue and calls
+  the transport write from a foreign thread.
+- §4.1 — the reserved-default-session MUST is kept and carries an
+  implementation-status note: the reserved id reaches the OVOS bus
+  from an unauthenticated peer.
 
 ### 2
 

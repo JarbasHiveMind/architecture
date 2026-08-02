@@ -31,6 +31,13 @@ This specification defines:
 - the **binary metadata** (§5) that parameterizes a payload;
 - the **processing split** (§6) — where audio handling may live.
 
+Servicing audio payloads is **optional**. Audio support is a separate
+component that a deployment installs, and a core server ships without
+it. A server that does not service audio payloads **MUST** ignore or
+reject them, and everything in this specification then applies to it
+vacuously. The conformance section (§7) binds only an implementation
+that does service them.
+
 This specification does **not** define:
 
 - the **binary frame layout or payload-tag values** — those are
@@ -61,11 +68,16 @@ receiver that cannot process the stated format **MUST** reject the
 payload rather than misinterpret the bytes — there is no in-band format
 negotiation in a raw stream.
 
+> **Implementation status (2026-08).** The shipped audio component
+> checks the stated format for `RAW_AUDIO` only. An
+> `STT_AUDIO_TRANSCRIBE` or `STT_AUDIO_HANDLE` payload that states a
+> format the component cannot process is passed to the recognizer
+> anyway. The requirement above covers the STT tags too.
+
 `RAW_AUDIO` is a **continuous stream**: a sender emits successive
 `RAW_AUDIO` payloads as audio is captured. It is the satellite-streams,
-server-processes case (§6) and **MUST NOT** be streamed over a transport
-unfit for real-time delivery where a persistent, low-latency one
-(**HIVEMIND-TRANSPORT-1 §3**) is available.
+server-processes case (§6). Which transport carries that stream is
+deployment guidance, not a conformance rule. See §6.
 
 For a `RAW_AUDIO` stream, **endpointing is the server's responsibility**:
 the server detects utterance boundaries (voice-activity detection) within
@@ -154,6 +166,15 @@ split uses, not a normative requirement.
 | Microphone, VAD, wake word | STT, TTS, backend | `STT_AUDIO_HANDLE` (one utterance after wake) |
 | Microphone, VAD, wake word, STT, TTS | Backend only | `BUS` text utterance (no audio on the wire) |
 
+**Transport choice for a raw stream.** A `RAW_AUDIO` stream needs a
+persistent, low-latency carrier. WebSocket
+(**HIVEMIND-TRANSPORT-1 §3**) is the binding **RECOMMENDED** for it.
+HTTP polling (§4 of that spec) and Usenet (§6 of that spec) trade
+latency for reach and suit command and response, not a live stream. A
+sender chooses its own transport and a receiver cannot see which
+transport a payload crossed, so this is guidance for a deployment and
+this specification states no conformance rule about it.
+
 The lighter the satellite, the earlier in the pipeline it offloads, and
 the more audio it streams. Which split a satellite implements determines
 which tag it sends — a raw stream, a per-utterance STT payload, or
@@ -163,7 +184,7 @@ already-transcribed text on a `BUS` message.
 
 ## 7. Conformance
 
-### An implementation **MUST**:
+### An implementation that services audio `BINARY` payloads **MUST**:
 
 - carry `RAW_AUDIO` and STT audio as PCM, honouring metadata
   `sample_rate`/`sample_width` and falling back to the §2 defaults when
@@ -180,10 +201,8 @@ already-transcribed text on a `BUS` message.
   (§4, §5);
 - include the metadata fields its tag requires (§5).
 
-### An implementation **MUST NOT**:
+### An implementation that services audio `BINARY` payloads **MUST NOT**:
 
-- stream `RAW_AUDIO` over a transport unfit for real-time delivery
-  where a persistent one is available (§2, cf. **HIVEMIND-TRANSPORT-1**);
 - treat the payload bytes as self-describing — the tag and metadata are
   the only description (§5).
 
