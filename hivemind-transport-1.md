@@ -85,12 +85,16 @@ optional outer wrapper and nothing more.
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
 on success, hands control to the handshake. How the credential is
-carried is binding-specific (§§3–6) **for protocol versions 0–2 only**.
-On a protocol-version-3 connection an implementation **MUST NOT** put
-the credential in any cleartext transport artifact. It **MUST** present
-the credential inside the Noise channel (**HIVEMIND-CRYPTO-1 §3.4.6**),
-and it **MUST** limit the transport to a non-secret routing identifier.
-No implementation of this rule is known.
+carried is **binding-specific** (§§3–6), at every protocol version.
+
+The access key is a semi-public identifier rather than a secret
+(**HIVEMIND-CRYPTO-1 §3.4.6**): the secret that authenticates a
+connection is the one mixed into the handshake, and it never crosses
+the wire. A binding that puts the access key in a URL, a topic name,
+or a log therefore exposes **which nodes exist and when they
+connected**, and nothing that lets a reader open a session. A
+deployment that does not want that visible picks a binding that does
+not expose it, or rotates keys.
 
 ### 2.1 Reconnection
 
@@ -118,31 +122,20 @@ general-purpose implementation **SHOULD** support.
 - It is a **persistent, bidirectional** connection: once open, either
   side sends a frame at any time, and ordering is the socket's native
   FIFO.
-- On a connection negotiated at protocol version 0–2, the connecting
-  peer presents its credential at connection open: it connects to
+- The connecting peer presents its credential at connection open, at
+  every protocol version: it connects to
   `ws(s)://host:port` with a URL query parameter **`authorization`**
   whose value is `base64(useragent + ":" + access_key)`. No headers or
   first-message authentication are used. On success the node admits
   the peer and the handshake begins.
 
-  A credential in a URL query string is exposed wherever URLs are
-  recorded — proxy, gateway, and server access logs. TLS hides the
-  query string from an observer on the path, but it mitigates the
-  interception risk only when the client verifies the server
-  certificate. A TLS link that accepts an unverified certificate is
-  encrypted and unauthenticated, so an active attacker intercepts it
-  and reads the credential. A deployment whose links cross networks it
-  does not trust **SHOULD** use `wss://` with certificate verification,
-  a trusted overlay network, or per-deployment key rotation. None of
+  A query string is recorded wherever URLs are recorded — proxy,
+  gateway, and server access logs. The access key in it is an
+  identifier, not a key (§2), so what those records expose is **which
+  node connected and when**, not a way to open a session. A deployment
+  that does not want that record kept uses `wss://`, a trusted overlay
+  network, or a binding that carries the identifier elsewhere. None of
   these is required for conformance.
-- On a protocol-version-3 connection the URL **MUST NOT** carry the
-  access key. It **MAY** carry a non-secret routing identifier (for
-  example the `useragent`), and the implementation **MUST** present the
-  credential inside the Noise channel after the handshake
-  (**HIVEMIND-CRYPTO-1 §3.4.6**). A peer that intends to negotiate
-  version 3 connects without the `authorization` query parameter, and a
-  server that admits such a connection defers admission to the
-  in-channel credential.
 - A HiveMessage frame maps to **one** WebSocket message: a text message
   for a text-encoded frame (**HIVEMIND-WIRE-1 §3**), a binary message
   for a binary frame (**HIVEMIND-WIRE-1 §4**).

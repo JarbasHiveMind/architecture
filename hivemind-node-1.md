@@ -102,9 +102,31 @@ resolved locally. This composes into nested, multi-tier topologies —
 a local server aggregates nearby satellites and delegates to a central
 server.
 
-A relay node **MUST** apply its own admission control to traffic from
-its downstream nodes before forwarding upstream, and **MUST** preserve
-the envelope (**HIVEMIND-MSG-1 §4**) of any message it relays.
+**What a relay gates.** A relay gates the **connection**, not the
+relayed traffic. For each of its downstream nodes it holds the
+credential the node authenticated with and the origination permissions
+that credential carries (§4), and it **MUST** enforce those
+permissions on every message that node originates. A node that
+originates a routing type it holds no permission for is misbehaving,
+and the relay refuses the message.
+
+A relay **MUST NOT** be required to run the admission chain of
+**HIVEMIND-POLICY-1** over traffic it only forwards. That chain gates
+the boundary into an **answering backend**, and a relayed `ESCALATE`,
+`PROPAGATE`, or `CASCADE` reaches no backend at the relay. The chain
+runs where the message is finally injected, on the node that owns that
+backend. A relay that ran the chain anyway would deny mesh traffic
+against a whitelist meant for a bus the message is not entering.
+
+The trust model that follows is explicit: a relay **vouches for its
+own subtree**, and the node above it gates the relay's own connection
+with the relay's own credential. A subtree is therefore only as
+trusted as the relay that fronts it, and an operator who does not
+trust a subtree does not admit its relay.
+
+A relay **MUST** preserve the envelope (**HIVEMIND-MSG-1 §4**) of any
+message it relays, including its routing metadata
+(**HIVEMIND-MSG-1 §5**).
 
 ### 3.4 Loop prevention
 
@@ -171,12 +193,26 @@ exchange between two directly connected nodes
 
 **Origination permissions.** A node **MAY** restrict which routing
 types each directly connected downstream node is allowed to originate.
-One node can be allowed to originate a `BROADCAST`, and another only
-an `ESCALATE`. These are connection-level checks on the
-originator's credentials, and a node applies them **before** the
-admission chain of **HIVEMIND-POLICY-1**. A node **MAY** treat a
-violation as misbehaviour and close the connection instead of
-returning a denial.
+These are connection-level checks on the originator's credentials, and
+a node applies them **before** the admission chain of
+**HIVEMIND-POLICY-1**. A node **MAY** treat a violation as
+misbehaviour and close the connection instead of returning a denial.
+
+Three permissions cover the routing types, and each covers more than
+one type:
+
+| Permission | Types it gates |
+|---|---|
+| Administrative standing (**HIVEMIND-POLICY-1 §2**) | `BROADCAST` |
+| Escalation | `ESCALATE` and `QUERY` |
+| Propagation | `PROPAGATE` and `CASCADE` |
+
+`QUERY` is gated with `ESCALATE`, and `CASCADE` with `PROPAGATE`,
+because each pair shares one traversal: a `QUERY` is an `ESCALATE`
+that expects an answer, and a `CASCADE` is a `PROPAGATE` that expects
+answers. A permission that covered only the answerless half would let
+a node reach the same peers by asking a question instead of sending a
+statement. An implementation **MUST NOT** split a pair.
 
 **Scale boundary.** `BROADCAST`, `PROPAGATE`, `CASCADE`, and `PING`
 are **unbounded floods**: loop prevention (§3.4) bounds each message's
@@ -234,8 +270,8 @@ stopping at the first responder.
 
 ### A node **MUST**:
 
-- apply its own admission control before relaying downstream traffic
-  upstream (§3.3);
+- enforce the origination permissions of each directly connected
+  downstream node before it acts on that node's message (§3.3, §4);
 - preserve the relayed envelope (§3.3) and, for a `PROPAGATE`,
   `ESCALATE`, `CASCADE`, or `PING`, append itself to `route` and
   withhold the onward fan-out of an already-seen message (§3.4);
@@ -255,6 +291,10 @@ stopping at the first responder.
 
 - forward a `PROPAGATE`, `ESCALATE`, `CASCADE`, or `PING` whose
   `route` already names it (§3.4);
+- require the admission chain of **HIVEMIND-POLICY-1** to run on
+  traffic it only relays (§3.3);
+- gate `QUERY` apart from `ESCALATE`, or `CASCADE` apart from
+  `PROPAGATE` (§4);
 - relay a `HELLO`, which is a single-hop exchange (§4);
 - broaden a routing type's traversal direction (§4).
 

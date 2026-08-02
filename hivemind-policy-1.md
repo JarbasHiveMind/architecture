@@ -5,8 +5,8 @@
 This document defines **admission control** in a HiveMind server: the
 chain of policies every inbound message crosses before reaching the
 answering backend (§2), the verdict and mutation model (§3), the
-mandatory message-type gate (§4), the fail-closed rule (§5), and the
-wire shape of a denial (§6).
+mandatory message-type and reserved-session gates (§4), the
+fail-closed rule (§5), and the wire shape of a denial (§6).
 
 It builds on **HIVEMIND-MSG-1** (the messages being admitted) and
 **HIVEMIND-CRYPTO-1** (which authenticates the sender — admission then
@@ -27,7 +27,7 @@ This specification defines:
 - the **verdict and mutation model** (§3) — allow/deny and the typed
   changes a policy may apply;
 - the **message-type gate** (§4) — the first-in-chain, non-removable
-  per-client whitelist;
+  per-client whitelist — and the **reserved-session gate** (§4.1);
 - the **fail-closed rule** (§5);
 - the **denial wire shape** (§6) — what a denied client receives.
 
@@ -37,7 +37,7 @@ This specification does **not** define:
   **HIVEMIND-CRYPTO-1**; admission decides *what* an authenticated
   client may do;
 - the **specific policies** a deployment installs — beyond the
-  mandatory gate (§4), the chain is configurable, and individual
+  mandatory gates (§4), the chain is configurable, and individual
   policies (quota, rate-limit, backend-specific blacklists) define their
   own codes and mutations;
 - the **Layer-1 session fields** a backend-specific mutation may set —
@@ -74,9 +74,29 @@ checks are not chain policies, they return no verdict, and they are
 outside the scope of this specification.
 
 An administrative flag marking a client as privileged is
-**informational only**: the chain grants it no special treatment. A
-policy that wishes to exempt privileged clients **MUST** check that
-flag itself.
+**informational to the chain runner**: the runner reads it for no
+decision of its own, skips no policy because of it, and short-circuits
+nothing. A policy that wishes to exempt privileged clients **MUST**
+check the flag itself.
+
+The flag is **not** inert in the system around the chain. It carries
+three concrete privileges, each enforced by the component that owns
+it:
+
+- Only a privileged client **MAY** originate a `BROADCAST`. That is a
+  connection-level origination check (**HIVEMIND-NODE-1 §4**), applied
+  before the chain runs.
+- Only a privileged client **MAY** claim the reserved default session
+  id (**HIVEMIND-BRIDGE-1 §4.1**), both at connection time and on each
+  admitted message.
+- The mandatory reserved-session gate (§4.1) allows a privileged
+  client and denies every other client that names the reserved id.
+  That policy branches on the flag, as this section requires of any
+  policy that wants an exemption.
+
+Privilege is therefore a property of the **client**, not a bypass of
+the chain: a privileged client still crosses every policy, the
+message-type gate included.
 
 ---
 
@@ -105,7 +125,11 @@ registered code only when its meaning matches.
 
 ---
 
-## 4. The message-type gate
+## 4. The mandatory gates
+
+Two gates are always present in a chain and cannot be removed by
+configuration: the **message-type gate** below, and the
+**reserved-session gate** of §4.1.
 
 Every chain **MUST** begin with a **message-type gate** that is always
 present, first within the chain, and **cannot be removed or
@@ -125,14 +149,34 @@ A **`BINARY`** payload carries no `msg_type`, so a gate written only in
 - The gate **MUST** deny every `BINARY` payload from a client whose
   whitelist is empty. Deny-by-default applies to binary payloads
   unchanged.
-- A deployment that wants a client to send binary payloads **MUST**
-  express that as an explicit per-client grant, in the same way it
-  grants a message type.
+- The whitelist grants **message types**. It has no per-payload-tag
+  entry, so a non-empty whitelist is the whole of the gate's binary
+  decision: a client that may send at least one message type may send
+  every payload tag. A deployment that needs a finer split **MUST**
+  add a policy that examines the tag. The gate does not provide one.
+  Until it does, the exposure is that one binary grant is all binary
+  grants.
 
 The allowed-types whitelist is HiveMind's **Layer-2 gate**. It is a
 property of the *client's mesh credentials*, **not** a Layer-1 session
 field, and **MUST NOT** be confused with the session restrictions a
 backend-specific mutation may inject (**HIVEMIND-BRIDGE-1 §5**).
+
+### 4.1 The reserved-session gate
+
+A second component is likewise always present and cannot be removed: a
+gate over the **reserved default session id** of
+**HIVEMIND-BRIDGE-1 §4.1**.
+
+- A message whose session names the reserved id **MUST** be denied
+  when the client holds no administrative standing, with a stable
+  reserved-session code (§6).
+- A privileged client (§2) **MUST** be allowed through it.
+
+The gate belongs in the chain, and not in a backend-specific policy,
+because the reserved id is a property of the bridge. An operator who
+runs a non-Layer-1 backend removes the backend's policies and would
+otherwise lose the restriction with them.
 
 ---
 
@@ -165,7 +209,10 @@ defect, not a feature.
 ## 6. Denial wire shape
 
 When the chain denies a message, the client **MUST** receive a `BUS`
-message reporting the denial. Its payload carries:
+message reporting the denial. The Layer-1 message type of that payload
+is **`hive.policy.denied`**. The string is normative: it is the type a
+client listens for, and a server **MUST** emit exactly it. Its payload
+carries:
 
 | Field | Meaning |
 |---|---|
@@ -184,8 +231,14 @@ mandatory components; deployment policies mint their own:
 | Code | Source | Meaning |
 |---|---|---|
 | `acl_disallowed_type` | message-type gate | `msg_type` not in the client's allowed-types whitelist. |
+| `session_id_default_forbidden` | reserved-session gate | A client with no administrative standing named the reserved default session id (§4.1). |
 | `policy_error` | chain runner | A policy or mutation raised; `data` names the offender. |
 | `policy_chain_unavailable` | fallback | The chain could not be constructed at startup. |
+| `backend_unavailable` | delivery | The message was admitted, and the backend behind this node could not be reached (**HIVEMIND-AGENT-1 §3.1**). |
+
+`backend_unavailable` is the one code in the table that reports a
+**delivery** failure rather than a chain verdict. It reuses this
+message and this shape so a client needs one listener, not two.
 
 ---
 
@@ -197,15 +250,18 @@ mandatory components; deployment policies mint their own:
   before the backend (§2);
 - apply earlier-policy mutations before later policies run (§2);
 - begin every chain with the non-removable, deny-by-default
-  message-type gate (§4);
+  message-type gate (§4), and include the non-removable
+  reserved-session gate (§4.1);
 - convert any policy or mutation exception into a deny, and deny all
   traffic if the chain cannot be built (§5);
 - deny a `BINARY` payload from a client whose whitelist is empty (§4);
-- return the denial wire shape (§6) with a stable `code` on every
-  **chain** denial. Rejections outside the chain, such as a failed
-  authentication, a malformed envelope, or a connection-level
-  origination check (**HIVEMIND-NODE-1 §4**), are not chain denials
-  and this shape does not apply to them.
+- return the denial wire shape (§6) as a `hive.policy.denied` payload,
+  with a stable `code`, on every **chain** denial, and on an admitted
+  message the backend could not receive (`backend_unavailable`).
+  Rejections earlier than the chain, such as a failed authentication,
+  a malformed envelope, or a connection-level origination check
+  (**HIVEMIND-NODE-1 §4**), are not chain denials and this shape does
+  not apply to them.
 
 ### A server **MUST NOT**:
 

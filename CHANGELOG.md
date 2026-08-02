@@ -9,6 +9,28 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 5
+
+- §5 — the `destination` key is **deleted**. It was fiction: no such
+  field exists on the envelope, and responses are routed by the
+  correlation metadata of §5.2 plus a walk back over `route`.
+- §5 — `target_site_id` is documented: site-targeted delivery for
+  `BROADCAST`, `PROPAGATE`, and `ESCALATE`. It restricts delivery, not
+  travel, is read off the outer envelope, and **MUST** be copied onto
+  any new envelope built while relaying.
+- §5.1 (new) — the wire carries **two kinds of route hop**, not one:
+  a return-path hop keyed on the per-connection peer, and a
+  node-identity hop keyed on the node public key. Loop suppression
+  reads only the second. The response walk-back resolves only the
+  first. The identifier spaces **MUST NOT** overlap. An implementation
+  following the previous single-hop description emitted routes the
+  mesh could not walk back. `hop.targets` is documented, as
+  provenance a receiver **MUST NOT** route on.
+- §5.2 (new) — the `QUERY`/`CASCADE` correlation metadata is specified:
+  `query_id`, `originator_peer`, `responder_peer`, and `is_response`,
+  with the answer-routing order (direct originator, then the most
+  recent resolvable return-path hop).
+
 ### 4
 
 - §3, §5 — corrected against the deployed wire format and the routing
@@ -57,6 +79,12 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
+
+### 6
+
+- §4.1 — the metadata block is capped at **255 bytes** by the 8-bit
+  metadata-length field. A hard limit of the frame layout, previously
+  undocumented.
 
 ### 5
 
@@ -137,6 +165,30 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
+
+### 7
+
+- §3.4 — status corrected from **Provisional** to **Draft**: the
+  protocol-version-3 Noise handshake is implemented on both sides and
+  tested. The claim that it was specified ahead of an implementation
+  was false.
+- §3.4.6 — the HMAC challenge-response admission mode is **deleted**.
+  Nothing emits, reads, or computes it, and as a **MAY** it was
+  optional fiction that a second implementer could have built against.
+- §3.4.6 — the "credential **MUST NOT** appear in a cleartext
+  transport artifact" rule is withdrawn, with the matching v3
+  conformance bullet and **MUST NOT** bullet. It was mandated by no
+  implementation while every shipped node speaks version 3, so no node
+  was conformant. The access key is a semi-public identifier, not a
+  secret. The exposure (linkability) is named instead, and in-channel
+  presentation is left as a non-normative direction for a later
+  version.
+- §3.1 step 5, §3.4.3 step 7 — the encrypted `HELLO` carries the
+  session identifier **the peer chose**, consistent with
+  BRIDGE-1 §4.
+- §5 — the "a future revision **MAY** move `INTERCOM` key agreement
+  onto Noise" sentence is demoted to plain prose. An RFC-2119 keyword
+  cannot bind a hypothetical document.
 
 ### 6
 
@@ -281,6 +333,14 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
 
+### 7
+
+- §2, §3 — the version-3 in-channel credential rule is removed, so
+  TRANSPORT-1 and CRYPTO-1 §6 agree. Credential carriage is
+  binding-specific at every version. The exposure a URL or topic
+  record leaves is named — which nodes exist and when they connected —
+  and nothing about it is mandated.
+
 ### 6
 
 - §5, §7 — the MQTT credential prohibition is **withdrawn**. The rule
@@ -396,6 +456,18 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AUDIO-1 — Audio Binary Transport
 
+### 6
+
+- §4 — the "a server **SHOULD NOT** send `TTS_AUDIO` to a peer it
+  knows has no audio output" rule is **deleted**. Nothing on the wire
+  conveys audio capability and capability advertisement was withdrawn,
+  so the rule rested on knowledge no server has.
+- §2, §6 — one word per job, used in both places: **silence gating**
+  for dropping non-speech audio, **utterance endpointing** for cutting
+  the stream into utterances. §6's table previously assigned "VAD" to
+  the satellite while §2 gave endpointing to the server, which read as
+  a contradiction.
+
 ### 5
 
 - §2 — the implementation-status note is removed from the normative
@@ -495,6 +567,21 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-NODE-1 — Node Roles, Relay Topology and Routing
 
+### 5
+
+- §3.3 — resolved in favour of the implementation: a relay is **no
+  longer** required to run the POLICY-1 admission chain over traffic it
+  forwards. That chain gates the boundary into an answering backend,
+  and a relayed `ESCALATE` reaches no backend at the relay. What a
+  relay does gate is stated plainly: the connection-level origination
+  permissions of §4. The trust model is named — a relay vouches for
+  its subtree, and the node above gates the relay's own connection.
+- §4 — the origination permissions are enumerated: administrative
+  standing gates `BROADCAST`, escalation gates `ESCALATE` **and**
+  `QUERY`, propagation gates `PROPAGATE` **and** `CASCADE`. A pair
+  **MUST NOT** be split, or a node reaches the same peers by asking a
+  question instead of sending a statement.
+
 ### 4
 
 - §5 — the implementation-status notes are removed from the normative
@@ -566,6 +653,14 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-DISCOVERY-1 — Server Discovery and Pairing
 
+### 5
+
+- §4 — resolved against CRYPTO-1 §3.3, in favour of the
+  implementation: the "authenticate every discovered server through the
+  handshake" rule now carries the pre-shared-key carve-out for
+  version-0 to -2 links. Discovery never supplies such a key, so the
+  exemption gives an attacker on the local network nothing.
+
 ### 4
 
 - §2.1, §2.2, §2.4 — the corrected method descriptions are kept and the
@@ -616,6 +711,26 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
+
+### 5
+
+- §4 — the "a deployment **MUST** express binary permission as an
+  explicit per-client grant" rule is **deleted**. No such grant exists:
+  the whitelist holds message types, has no per-payload-tag entry, and
+  the only binary decision the gate makes is deny-when-empty. The real
+  rule and its exposure — one binary grant is all binary grants — are
+  stated instead.
+- §2 — the "the admin flag is informational only" sentence is scoped to
+  the chain **runner**, which is the only place it was true. The three
+  privileges the flag really carries are described: originating a
+  `BROADCAST`, claiming the reserved session id, and the allow branch
+  in the reserved-session gate.
+- §4.1 (new) — the non-removable **reserved-session gate** is
+  specified, with its `session_id_default_forbidden` code.
+- §6 — the denial message type is named: **`hive.policy.denied`**. The
+  section specified the fields but never the type a client listens for.
+  `backend_unavailable` is registered as the delivery-failure code that
+  reuses the same shape.
 
 ### 4
 
@@ -670,6 +785,21 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 5
+
+- §4 — resolved in favour of the implementation: the peer **chooses**
+  its `session_id` and names it in `HELLO`. The server pins it for the
+  life of the connection and stamps it on every inbound payload. The
+  previous "the server assigns it and **MUST NOT** adopt a peer-chosen
+  id" text described no implementation and contradicted CRYPTO-1 §3.1
+  step 5.
+- §4 — isolation is stated as the server's obligation rather than a
+  consequence of server-side naming: no two live connections may
+  resolve to one Layer-1 identity, and a colliding newcomer is
+  distinguished (§3.1) rather than allowed to evict the incumbent.
+- §4 — the "deny a mismatched `session_id`" rule is withdrawn with the
+  ownership change. §4.1's reserved-id restriction is unchanged.
 
 ### 4
 

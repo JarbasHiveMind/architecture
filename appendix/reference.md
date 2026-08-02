@@ -61,7 +61,7 @@ message; PBKDF2-SHA-256 key derivation for the password handshake.
 | PSK | 32 bytes: provisioned key, or argon2id/PBKDF2-SHA256(password, SHA-256(server node_id)) |
 | Prologue | exact bytes of the server's cleartext `HELLO` + parameter `HANDSHAKE` |
 | Session | Noise transport `CipherState`s, implicit counter nonces (replay/order enforced) |
-| Admission | access key in first encrypted `HELLO`, or HMAC-SHA256(key, challenge ‖ h) |
+| Admission | access key presented to the transport binding, as at every other version |
 
 ## Registered deny codes (POLICY-1 §6)
 

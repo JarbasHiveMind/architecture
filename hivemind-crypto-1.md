@@ -136,9 +136,12 @@ and downgrade protection that the legacy handshake lacks.
    `envelope` together with the selected `encoding` and `cipher` — one
    of each, chosen from the node's lists.
 5. **Node sends session data** — `HELLO`, **encrypted**: once the key
-   is established, the node sends its session data (`session`), site
-   identifier (`site_id`), and repeats its public key (`pubkey`) for
-   the end-to-end layer (§5).
+   is established, the node sends its session data (`session`),
+   including the **session identifier it has chosen for itself**, its
+   site identifier (`site_id`), and its public key (`pubkey`) for the
+   end-to-end layer (§5). The peer names its own session. The server
+   accepts that name, subject to the restrictions of
+   **HIVEMIND-BRIDGE-1 §4**.
 
 A node **MUST** complete this sequence before exchanging any
 application message, unless a key was exchanged out of band (§3.3).
@@ -204,10 +207,10 @@ keys select the `KK` pattern (§3.4.2), they do not skip the handshake.
 
 ### 3.4 The Noise handshake (protocol version 3)
 
-> **Status: Provisional.** This handshake generation is specified ahead
-> of a reference implementation. Its normative text is complete;
-> conformance against it is provisional until a reference
-> implementation exists.
+> **Status: Draft.** This handshake generation is implemented on both
+> sides of the reference link and exercised by its test suite. One
+> requirement in this section has no implementation and is marked
+> where it appears (§3.4.6).
 
 At protocol version 3 the key exchange is an authenticated key
 agreement built on the **Noise Protocol Framework** (revision 34). It
@@ -299,8 +302,7 @@ initiator**; the server is the responder.
 1. **Server announces itself** — `HELLO`, cleartext, as §3.1 step 1.
 2. **Server states connection parameters** — `HANDSHAKE`, cleartext,
    as §3.1 step 2, additionally advertising its supported Noise
-   **patterns** and **suites** (preference-ordered) and, when using
-   challenge-response admission (§3.4.6), a fresh random `challenge`.
+   **patterns** and **suites** (preference-ordered).
 3. **Node sends Noise message 1** — `HANDSHAKE`: the envelope names,
    in the clear, the node's **selected** pattern and suite (one of
    each, from the server's advertised lists — the Noise protocol name
@@ -327,7 +329,8 @@ initiator**; the server is the responder.
 7. **Node sends session data** — `HELLO`, as the **first Noise
    transport message**: session data (`session`), site identifier
    (`site_id`), its public key (`pubkey`) for the end-to-end layer
-   (§5), and its admission credential or challenge response (§3.4.6).
+   (§5). The session identifier inside `session` is the one the peer
+   chose for itself (**HIVEMIND-BRIDGE-1 §4**).
 
 **Prologue (downgrade protection).** Both peers **MUST** initialize the
 Noise handshake with a **prologue** consisting of, in order: the exact
@@ -442,29 +445,34 @@ duration of the connection, and a reconnection runs a fresh handshake.
 
 #### 3.4.6 Admission credential
 
-At protocol version 3 the access key — the admission credential the
-transport looks up (**HIVEMIND-TRANSPORT-1 §2**) — **MUST NOT** be
-carried in a URL, query string, or any other cleartext transport
-artifact. The connection URL **MAY** carry a non-secret routing
-identifier only. The credential is presented in one of two ways, both
-inside or under the protection of the Noise handshake:
+The access key is the admission credential the transport looks up
+before the handshake begins (**HIVEMIND-TRANSPORT-1 §2**). Protocol
+version 3 does not change how it is presented: the credential is
+carried by the transport binding, as it is at every other version, and
+the Noise handshake protects the session that follows it, not the
+lookup that precedes it.
 
-- **Encrypted presentation** (baseline, **MUST** support): the node
-  places the access key in its encrypted `HELLO` (§3.4.3 step 7) —
-  the first Noise transport message. The server verifies it there and
-  drops the connection on mismatch.
-- **Challenge–response** (**MAY** support): the server includes a
-  fresh random `challenge` (at least 16 bytes) in its step-2
-  parameters (prologue-bound); the node returns
-  `HMAC-SHA256(access_key, challenge || h)` — where `h` is the final
-  handshake hash — in its encrypted `HELLO`, instead of the key
-  itself. The server recomputes and compares. Binding `h` makes the
-  response single-use and specific to this handshake; it cannot be
-  replayed even if the session were somehow observed.
+The access key is a **semi-public identifier**, closer to a username
+than to a password. The secret that authenticates the connection is
+the shared secret mixed into the handshake as the PSK (§3.4.4), and no
+verifier of it crosses the wire (§3.4). A binding that records the
+access key in a URL, a topic name, or a log therefore discloses an
+identifier, not a key, and a node that presents an access key without
+the matching secret does not get a session.
 
-In both forms the access key never crosses the wire in the clear and
-never appears in transport logs. Admission (what the credential
-permits) remains **HIVEMIND-POLICY-1**'s concern.
+The named exposure is **linkability**: whoever reads those artifacts
+learns which nodes exist and which one connected when. A deployment
+that does not want that visible chooses a binding that does not expose
+it, or rotates keys.
+
+> A later protocol version **MAY** move credential presentation inside
+> the encrypted channel — the node would place the access key in its
+> encrypted `HELLO` (§3.4.3 step 7) and the transport would carry a
+> non-secret routing identifier only. Nothing implements this, and it
+> is stated here as a direction, not a requirement.
+
+Admission — what the credential permits — remains
+**HIVEMIND-POLICY-1**'s concern.
 
 ---
 
@@ -559,11 +567,12 @@ This layer makes peer-to-peer confidentiality independent of the trust
 placed in any relay along the path.
 
 This layer's key agreement is independent of the connection handshake
-generation (§3): it applies unchanged at every protocol version. A
-future revision of this specification **MAY** move `INTERCOM` key
-agreement onto the Noise framework (§3.4) — e.g. a peer-to-peer `KK`
-exchange over the pinned static keys — gaining the same forward
-secrecy for the end-to-end layer.
+generation (§3): it applies unchanged at every protocol version. It
+does not have the forward secrecy the connection layer gained at
+version 3, because it derives no ephemeral keys. Moving it onto the
+Noise framework (§3.4), for example a peer-to-peer `KK` exchange over
+the pinned static keys, would close that difference. No revision
+specifies it and nothing implements it.
 
 ---
 
@@ -614,16 +623,11 @@ secrecy for the end-to-end layer.
   (§3.4.5);
 - enforce a pinned static key on every handshake with a pinned peer
   identity (§3.4.5);
-- present the access key only inside the Noise-protected channel —
-  encrypted presentation or HMAC challenge–response — never in a URL
-  or other cleartext transport artifact (§3.4.6).
 
 ### A node **MUST NOT**:
 
 - transmit its private key (§2);
 - reuse an IV under the same session key (§4);
-- carry the access key in a URL or query string on a version-3
-  connection (§3.4.6);
 - decrypt or rewrite an `INTERCOM` payload it is merely relaying (§5).
 
 ---

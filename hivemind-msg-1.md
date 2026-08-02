@@ -151,46 +151,117 @@ permits it (for example, the policy mutations of
 ## 5. Routing metadata
 
 As a message crosses the mesh, a node attaches provenance and routing
-metadata to the envelope's `context`. The following keys are normative
-where present:
+metadata to the envelope. The following keys are normative where
+present:
 
 - **`source_peer`** — an identifier for the immediate peer that handed
   this message to the current node. A node **MUST** set this when it
   cannot otherwise be derived from the connection.
-- **`route`** — the ordered list of **hops** the message has traversed.
-  Each hop is a structured entry, not a bare string: it records at
-  least the forwarding node in a `source` field, so that a response can
-  be walked back along the recorded path. A node that forwards a
-  routing message (`PROPAGATE`, `ESCALATE`, `CASCADE`, `PING`) **MUST**
-  append a hop naming itself and **MUST NOT** forward a message whose
-  `route` already contains a hop naming it, to prevent loops.
+- **`target_peers`** — the peers the sender addresses the message to.
+  An empty list means the message is not restricted to named peers.
+- **`target_site_id`** — a **site** identifier. When it is set, only a
+  node whose own site identifier is equal **MUST** deliver the inner
+  message to its Layer-1 bus. A node with a different site identifier
+  **MUST NOT** deliver it. Site targeting restricts *delivery*, not
+  *travel*: a `BROADCAST`, a `PROPAGATE`, or an `ESCALATE` carrying a
+  `target_site_id` still traverses the mesh under the rules of its
+  outer type, so the message reaches the named site over any number of
+  hops. The key is read from the **outer** envelope, so a node that
+  builds a new envelope for the next hop **MUST** copy
+  `target_site_id` onto it. A node that drops the key while relaying
+  makes the message undeliverable one hop later.
+- **`route`** — the ordered list of **hops** the message has traversed
+  (§5.1).
+- **`query_id`**, **`originator_peer`**, **`responder_peer`**, and
+  **`is_response`** — the correlation keys that tie an answer to the
+  question that drew it (§5.2).
 
-  The identifier a node writes into `source` for loop detection **MUST**
-  be **unique to that node** and **stable across connections**. A node's
-  **public key** (**HIVEMIND-CRYPTO-1 §2**) satisfies both and is the
-  identifier to use. A per-connection peer name **MUST NOT** be used
-  for this purpose: such names are assigned per link and deployments
-  routinely leave every node on the same default, so loop detection
-  keyed on them makes each node read every other node's hop as its own
-  and drop legitimate traffic at the second relay.
+### 5.1 Route hops
 
-  Loop suppression gates **forwarding only**. A node that receives a
-  routing message already naming it in `route` **MUST** still deliver
-  that message locally — inject it on its own bus, answer the cascade,
-  record the ping — and **MUST** suppress only the onward fan-out to
-  peers and the forward upstream. Dropping the message outright would
-  discard traffic the node is the intended recipient of; the loop is
-  broken by refusing to *relay* it again, not by refusing to *see* it.
+A hop is a **structured entry**, not a bare string. It carries a
+`source` field naming the writer of the hop, and a `targets` list
+recording the peers the message was addressed to when the hop was
+written. `targets` is provenance: a receiver **MUST NOT** make a
+delivery decision from it.
 
-  A rejected or unauthenticated message **MUST NOT** be relayed as a
-  side effect of being refused. Where an implementation signals "not
-  addressed to me, keep relaying" separately from "handled", a refusal
-  is **handled** — the frame is consumed and dropped. Treating a
-  refusal as "keep relaying" turns a security control into an
-  amplifier.
-- **`destination`** — when present, names the peer a response is bound
-  for. A node **MUST** use it to route responses back toward the
-  originator.
+The mesh writes **two kinds of hop** into the one `route` list, for
+two disjoint purposes. A node **MUST** write both, and **MUST NOT**
+collapse them into one:
+
+- A **return-path hop**, written when a message arrives, whose
+  `source` is the **per-connection peer identifier** of the link the
+  message came in on. The chain of these hops is the path an answer
+  walks backwards to reach the peer that asked (§5.2).
+- A **node-identity hop**, written immediately before a routing
+  message (`PROPAGATE`, `ESCALATE`, `CASCADE`, `PING`) is forwarded,
+  whose `source` is the forwarding node's **public key**
+  (**HIVEMIND-CRYPTO-1 §2**). This is the hop that loop suppression
+  reads, and the only one it reads.
+
+The two identifier spaces **MUST NOT** overlap: a public key is never
+also a per-connection peer identifier, and a per-connection peer
+identifier is never also a public key. That separation is what lets
+one list serve both roles. A loop check therefore never matches a
+return-path hop, and a return walk never resolves a node-identity hop.
+A node that writes only one kind of hop emits a `route` that another
+node can not walk back, or can not read for loops.
+
+The loop-detection identifier **MUST** be **unique to the node** and
+**stable across connections**. A node's public key satisfies both. A
+per-connection peer name **MUST NOT** be used for it: such names are
+assigned per link and deployments routinely leave every node on the
+same default, so loop detection keyed on them makes each node read
+every other node's hop as its own and drop legitimate traffic at the
+second relay.
+
+A node **MUST NOT** forward a routing message whose `route` already
+contains a node-identity hop naming it.
+
+Loop suppression gates **forwarding only**. A node that receives a
+routing message already naming it in `route` **MUST** still deliver
+that message locally — inject it on its own bus, answer the cascade,
+record the ping — and **MUST** suppress only the onward fan-out to
+peers and the forward upstream. Dropping the message outright would
+discard traffic the node is the intended recipient of; the loop is
+broken by refusing to *relay* it again, not by refusing to *see* it.
+
+A rejected or unauthenticated message **MUST NOT** be relayed as a
+side effect of being refused. Where an implementation signals "not
+addressed to me, keep relaying" separately from "handled", a refusal
+is **handled** — the frame is consumed and dropped. Treating a
+refusal as "keep relaying" turns a security control into an
+amplifier.
+
+### 5.2 Query and cascade correlation
+
+A `QUERY` or a `CASCADE`, and every answer it draws, are correlated by
+metadata on the **outer** envelope:
+
+| Key | Written by | Meaning |
+|---|---|---|
+| `query_id` | the node that first admits the request | Identifies one question and every answer to it. A node that receives a request carrying none **MUST** mint one before it forwards or answers. |
+| `originator_peer` | the node that first admits the request | Names the peer that asked. A node that receives a request carrying none **MUST** set it to the peer the request arrived from. |
+| `responder_peer` | the answering node | Names the node that produced this answer. |
+| `is_response` | the answering node | True on an answer. Absent or false on a request. |
+
+`is_response` is the key a node reads **first**. An envelope carrying
+it is an answer: the node **MUST** route it back toward the asker and
+**MUST NOT** treat it as a fresh request to admit, answer, or fan out.
+
+An answer is routed by this order:
+
+1. If `originator_peer` names a directly connected peer, deliver it to
+   that peer.
+2. Otherwise walk `route` from the most recent hop backwards and
+   deliver the answer to the first return-path hop (§5.1) that names a
+   directly connected peer other than the one the answer arrived from.
+
+A node **MUST** carry `query_id`, `originator_peer`, and `is_response`
+unchanged on every answer it emits or relays, and **MUST** set
+`responder_peer` to itself on an answer it produces. Without them an
+answer has no return path and the asker can not match it to its
+question. Answering the same question twice is prevented by loop
+suppression (§5.1), not by these keys.
 
 These keys are about **mesh delivery**. They are distinct from any
 routing keys carried inside a wrapped Layer-1 payload; a node **MUST
@@ -209,11 +280,18 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   as unroutable any message whose `msg_type` is unknown;
 - preserve the inner envelope of a wrapped routing message unchanged
   while forwarding (§4);
-- append a hop naming itself to `route`, keyed on an identifier unique
-  to the node and stable across connections — its public key — when
-  forwarding a routing type (§5);
+- record a return-path hop naming the link a message arrived on, and a
+  node-identity hop keyed on its own public key before it forwards a
+  routing type, keeping the two identifier spaces disjoint (§5.1);
 - suppress the onward relay of a routing message whose `route` already
-  names it, while still delivering that message locally (§5).
+  carries a node-identity hop naming it, while still delivering that
+  message locally (§5.1);
+- copy `target_site_id` onto any new envelope it builds while relaying,
+  and deliver a site-targeted inner message to its own bus only when
+  the site identifier matches (§5);
+- route an envelope marked `is_response` back toward its
+  `originator_peer`, and carry `query_id`, `originator_peer`, and
+  `is_response` unchanged (§5.2).
 
 ### A node **MUST NOT**:
 
@@ -222,8 +300,10 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - reject a connection over an unrecognized `THIRDPRTY` payload (§3);
 - rewrite a wrapped inner payload except where another HiveMind
   specification permits it (§4);
-- key loop detection on a per-connection peer name (§5);
-- relay a message it has rejected or failed to authenticate (§5).
+- key loop detection on a per-connection peer name (§5.1);
+- make a delivery decision from a hop's `targets` list (§5.1);
+- relay a message it has rejected or failed to authenticate (§5.1);
+- treat an envelope marked `is_response` as a fresh request (§5.2).
 
 ---
 

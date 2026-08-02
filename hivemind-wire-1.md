@@ -130,6 +130,16 @@ the value a sender emits when it sets the versioned flag. A receiver
 **MUST** reject a frame whose frame-format version it does not
 implement.
 
+The metadata-length field is **8 bits**, so a binary frame carries at
+most **255 bytes** of metadata. This is a hard limit of the frame
+layout, not a deployment setting. A sender **MUST NOT** build a frame
+whose metadata block exceeds it, and **MUST** either shorten the
+metadata, rely on compression (§6) to bring the encoded block under
+the limit, or send the message as a text frame (§3) instead. A
+receiver reads exactly the stated number of bytes, so an over-long
+block does not truncate cleanly: it makes every field after the
+metadata unreadable.
+
 After the header come the **metadata bytes**. When — and only when —
 the message type is `BINARY`, a bit-packed 4-bit **binary payload tag**
 (§5) immediately follows the metadata block. The **payload** then
@@ -260,7 +270,8 @@ ciphertext lengths can recover the secret. An implementation
 ### An implementation **MUST NOT**:
 
 - treat the text-encoding choice as a security property (§3);
-- send a binary frame whose 5-bit type code is unassigned (§4.2).
+- send a binary frame whose 5-bit type code is unassigned (§4.2);
+- send a binary frame whose metadata block exceeds 255 bytes (§4.1).
 
 ---
 

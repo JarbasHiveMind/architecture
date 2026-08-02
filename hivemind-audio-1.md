@@ -42,8 +42,8 @@ This specification does **not** define:
 
 - the **binary frame layout or payload-tag values** — those are
   **HIVEMIND-WIRE-1 §4–§5**;
-- **wake-word, VAD, STT, or TTS algorithms** — only the wire contract
-  around them;
+- **wake-word, silence-gating, endpointing, STT, or TTS algorithms**
+  — only the wire contract around them;
 - the **non-audio binary tags** beyond their metadata: `FILE` and
   `NUMPY_IMAGE` are covered only by §5.
 
@@ -73,12 +73,22 @@ negotiation in a raw stream.
 server-processes case (§6). Which transport carries that stream is
 deployment guidance, not a conformance rule. See §6.
 
-For a `RAW_AUDIO` stream, **endpointing is the server's responsibility**:
-the server detects utterance boundaries (voice-activity detection) within
-the stream it receives. This is the opposite of the STT tags (§3),
-where the satellite has **already** endpointed and submits one complete
-utterance per payload. A sender **MAY** gate silence locally to save
-bandwidth, but doing so does not transfer endpointing authority — on a
+Two distinct jobs are done on a raw stream, and this specification
+keeps them apart by name:
+
+- **Silence gating** — dropping the parts of the capture that carry no
+  speech, so they never reach the wire. It saves bandwidth. It decides
+  nothing about meaning.
+- **Utterance endpointing** — deciding where one utterance begins and
+  ends in the audio that did reach the wire. It is what an STT request
+  is cut on.
+
+For a `RAW_AUDIO` stream, **utterance endpointing is the server's
+responsibility**: the server finds the boundaries inside the stream it
+receives. This is the opposite of the STT tags (§3), where the
+satellite has **already** endpointed and submits one complete utterance
+per payload. A sender **MAY** apply silence gating locally, and it
+usually does. Silence gating transfers no endpointing authority. On a
 `RAW_AUDIO` stream the server still decides where an utterance ends.
 
 ---
@@ -118,9 +128,6 @@ giving at least the spoken text and its language, so the receiver can
 log, caption, or de-duplicate playback. The audio is a self-contained
 clip (a complete encoded audio file), not a stream.
 
-A server **SHOULD NOT** send `TTS_AUDIO` to a peer it knows has no audio
-output, and **MAY** suppress synthesis for such peers.
-
 ---
 
 ## 5. Binary metadata
@@ -156,9 +163,14 @@ split uses, not a normative requirement.
 
 | Satellite does locally | Server does | Wire tag the satellite sends |
 |---|---|---|
-| Microphone, VAD | Wake word, STT, TTS, backend | `RAW_AUDIO` (continuous, VAD-gated stream) |
-| Microphone, VAD, wake word | STT, TTS, backend | `STT_AUDIO_HANDLE` (one utterance after wake) |
-| Microphone, VAD, wake word, STT, TTS | Backend only | `BUS` text utterance (no audio on the wire) |
+| Microphone, silence gating | Utterance endpointing, wake word, STT, TTS, backend | `RAW_AUDIO` (continuous, silence-gated stream) |
+| Microphone, silence gating, wake word, utterance endpointing | STT, TTS, backend | `STT_AUDIO_HANDLE` (one utterance after wake) |
+| Microphone, silence gating, wake word, utterance endpointing, STT, TTS | Backend only | `BUS` text utterance (no audio on the wire) |
+
+The terms are the ones fixed in §2: silence gating drops non-speech
+audio, utterance endpointing cuts the stream into utterances. Only the
+second moves between the satellite and the server as the split
+changes.
 
 **Transport choice for a raw stream.** A `RAW_AUDIO` stream needs a
 persistent, low-latency carrier. WebSocket
@@ -186,6 +198,8 @@ already-transcribed text on a `BUS` message.
 - reject a payload whose stated format it cannot process rather than
   misinterpret it (§2);
 - treat an STT payload as exactly one complete utterance (§3);
+- endpoint a `RAW_AUDIO` stream at the server, whether or not the
+  sender applied silence gating (§2);
 - for `STT_AUDIO_TRANSCRIBE`, return the transcript and take no further
   action; for `STT_AUDIO_HANDLE`, inject the utterance into the backend
   (§3);

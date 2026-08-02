@@ -33,8 +33,8 @@ This specification defines:
   Layer-1;
 - **identity mapping** (§3) — turning a mesh peer into an addressable
   Layer-1 `source`;
-- **session fidelity** (§4) — who owns the `session_id` and how the
-  session contents cross the bridge;
+- **session fidelity** (§4) — who names the `session_id`, how peers
+  are kept apart, and how the session contents cross the bridge;
 - **mutation injection** (§5) — applying admission decisions as session
   changes at the boundary;
 - **ordering** (§6).
@@ -113,22 +113,24 @@ structure from peers, as permitted by **OVOS-BRIDGE-1 §3.2**.
 Per **OVOS-SESSION-2**, the remote peer (the client) is the **authority
 for its own session state**, and the Layer-1 orchestrator holds no
 cross-utterance state for a named session. The bridge **MUST** respect
-that authority over the session's **contents**, but not over the
-session's **name**.
+that authority over the session's **contents**, and it lets the peer
+name its own session, under the isolation rules below.
 
-HiveMind splits the session in two, and it bridges each half in a
-different mode of **OVOS-BRIDGE-1 §3.4**:
+HiveMind splits the session in two:
 
-- The **`session_id`** is bridged in **managing mode**
-  (**OVOS-BRIDGE-1 §3.4.2**). The server owns it. The server assigns
-  the `session_id` when the peer connects, at `HELLO`, and that id is
-  immutable for the life of the connection. The server **MUST** stamp
-  its own `session_id` on every inbound payload before injection, and
-  **MUST NOT** adopt a `session_id` the peer chose.
+- The **`session_id`** is **chosen by the peer** and **pinned by the
+  server**. The peer names its session in the `HELLO` that opens the
+  connection (**HIVEMIND-CRYPTO-1 §3.1**, §3.4.3). The server records
+  that name as the connection's session id, holds it immutable for the
+  life of the connection, and **MUST** stamp it on every inbound
+  payload before injection. A payload that names a different session
+  is injected under the connection's id regardless: the peer names its
+  session once, at connect, and not per message.
 - The **session contents**, meaning every other field the peer sends,
   are bridged in **relaying mode** (**OVOS-BRIDGE-1 §3.4.1**). When the
   payload's `session_id` matches the connection's, the server **MUST**
-  preserve those fields intact, in the **OVOS-SESSION-1** wire shape
+  adopt them as the connection's current session and **MUST**
+  preserve them intact, in the **OVOS-SESSION-1** wire shape
   (§4.1 of that spec), including the rule that a field may be
   **omitted but is never `null`**, where omission means "use the
   deployment default".
@@ -136,17 +138,20 @@ different mode of **OVOS-BRIDGE-1 §3.4**:
   message and return it to the peer, so the client remains the
   authority on the next turn.
 
-The server owns the `session_id` because that ownership is what stops
-a peer from stepping into another peer's session, or into the
-orchestrator's own. A peer that could name any session could read and
-write state that belongs to another participant.
+**Isolation is the server's job, not the naming.** A peer choosing its
+own session id would let two peers pick the same one, and the second
+would then read and write the first's state. The server therefore
+**MUST** guarantee that no two live connections resolve to the same
+Layer-1 identity, whatever ids their peers chose. When a peer's chosen
+id would collide with one already in use, the server **MUST**
+distinguish the newcomer rather than let it take over the existing
+entry. Extending the newcomer's peer identifier with a
+server-generated suffix, as **§3.1** allows, is one way to do it. A server that
+allowed the collision would deliver the first peer's answers to the
+second (**HIVEMIND-AGENT-1 §3**).
 
-When an inbound payload carries a `session_id` that does not match the
-connection's, the server **MUST** deny the message and report the
-denial through **HIVEMIND-POLICY-1 §6**. It **MUST NOT** rewrite the
-id and carry on: a silent rewrite hides a peer's attempt to reach
-another session and gives the peer's own state back to it under a
-different name.
+Two names are outside the peer's choice: the reserved id of §4.1, and
+any id the server has already bound to another live connection.
 
 A server **MUST NOT** silently drop or reshape session fields it does not
 understand. Fidelity means the contents a client sent are the contents
@@ -224,12 +229,12 @@ is a conformance failure.
   (§2);
 - stamp a unique Layer-1 `source` per peer (§3.1) and route outbound
   Layer-1 messages by `destination` (§3.2);
-- own the `session_id`, assigning it at `HELLO` and holding it
-  immutable for the life of the connection (§4);
+- pin the `session_id` the peer named at `HELLO` for the life of the
+  connection, and stamp it on every inbound payload (§4);
+- keep two live connections from resolving to one Layer-1 identity
+  when their peers chose the same session id (§4);
 - preserve the **OVOS-SESSION-1** session contents intact across the
   boundary, inbound and outbound, when the `session_id` matches (§4);
-- deny a payload whose `session_id` does not match the connection's,
-  rather than rewrite it (§4);
 - deny an unauthorized peer's use of the reserved default session id
   (§4.1);
 - apply admission session-mutations at the bridge boundary before bus
@@ -244,8 +249,9 @@ is a conformance failure.
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
 - reshape or drop session fields it does not understand (§4);
-- adopt a `session_id` the peer chose, or silently rewrite a
-  mismatched one (§4).
+- let a peer change its session id after `HELLO` (§4);
+- let a peer with no administrative standing hold the reserved default
+  session id (§4.1).
 
 ### A server **MAY**:
 
