@@ -9,6 +9,17 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 7
+
+- §3 — the `THIRDPRTY` type is **removed** from the registry. No node,
+  bridge or plugin produced it. The paragraph that made it the
+  extension point now states the general rule instead: a node forwards
+  or ignores a payload it does not understand, and does not reject the
+  connection or stop its handler over it. An application extension goes
+  in the payload of an existing type.
+- §6 — the **MUST NOT** bullet about an unrecognized `THIRDPRTY`
+  payload now covers any payload a node does not understand.
+
 ### 6
 
 - §3, §5.1 — "relays" as a name for a kind of node is **removed** in
@@ -84,6 +95,14 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
+
+### 7
+
+- §4.2 — code **11** (`THIRDPRTY`) leaves the table with the type. The
+  code stays **reserved**: a revision **MUST NOT** give it to another
+  type, and a new type takes the next free code from **13**.
+- §4.2 — a receiver rejects a frame carrying code 11 as malformed, the
+  same as any other unassigned code.
 
 ### 6
 

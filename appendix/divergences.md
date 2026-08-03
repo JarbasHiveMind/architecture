@@ -10,16 +10,16 @@ writing:
 ## Message-type enum vs. binary encoding table (resolved in v2)
 
 The `HiveMessageType` enum in `hivemind_bus_client/message.py` lists
-`RENDEZVOUS` and `THIRDPRTY` and has no `PONG`, while the binary
-message-type table in the community-docs protocol page assigned
-`PONG = 8`, omitted `RENDEZVOUS`/`QUERY`/`CASCADE`, and left value `11`
-unassigned. The specs **reconcile** this rather than reproduce it:
-MSG-1 v2 §3 declares the enum the canonical registry (no `PONG`); WIRE-1
-v2 §4.2 marks codes `8` and `11` **reserved**, and §4.3 states that
-`QUERY`/`CASCADE`/`RENDEZVOUS` have **no** binary code and travel as
-text frames even on a v2 connection. The on-the-wire community-docs
-table predates this and should be updated to match (drop `PONG`, mark
-`8`/`11` reserved, note the text-only types).
+`RENDEZVOUS` and has no `PONG`, while the binary message-type table in
+the community-docs protocol page assigned `PONG = 8`, omitted
+`RENDEZVOUS`/`QUERY`/`CASCADE`, and left value `11` unassigned. The
+specs **reconcile** this rather than reproduce it: MSG-1 v2 §3 declares
+the enum the canonical registry (no `PONG`); WIRE-1 v2 §4.2 marks code
+`11` **reserved**, and §4.3 states that `QUERY`/`CASCADE`/`RENDEZVOUS`
+have **no** binary code and travel as text frames even on a v2
+connection. The on-the-wire community-docs table predates this and
+should be updated to match (drop `PONG`, mark `11` reserved, note the
+text-only types).
 
 ## Mycroft-era node roles
 

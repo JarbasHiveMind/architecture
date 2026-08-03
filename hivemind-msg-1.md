@@ -96,7 +96,6 @@ listed string and a receiver **MUST** match it exactly.
 | `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
 | `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to the nodes that forward it (**HIVEMIND-CRYPTO-1**). |
 | `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |
-| `THIRDPRTY` | `3rdparty` | any | User-land message with no mesh-defined semantics; nodes that do not understand it **MUST** ignore it rather than error. |
 | `BINARY` | `bin` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
 
 A node **MUST NOT** silently re-purpose a registry type for a
@@ -110,9 +109,11 @@ has a compact binary encoding — `INTERCOM` is carried only as a
 text-encoded frame; the binary-coverage rules are normative in
 **HIVEMIND-WIRE-1 §4.2–§4.3**.
 
-`THIRDPRTY` is the sanctioned extension point for application-specific
-traffic: a node **MUST** forward or ignore an unrecognized
-`THIRDPRTY` payload but **MUST NOT** reject the connection over it.
+A node **MUST** forward or ignore a payload it does not understand.
+It **MUST NOT** reject the connection over it, and it **MUST NOT** stop
+its own handler over it. The registry is closed, so an application
+extension goes in the payload of an existing type, never in a new
+outer type.
 
 ---
 
@@ -297,7 +298,7 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 
 - re-purpose a registry type for a routing intent other than the one
   defined here (§3);
-- reject a connection over an unrecognized `THIRDPRTY` payload (§3);
+- reject a connection over a payload it does not understand (§3);
 - rewrite a wrapped inner payload except where another HiveMind
   specification permits it (§4);
 - key loop detection on a per-connection peer name (§5.1);
