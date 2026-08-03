@@ -7,7 +7,7 @@
 
 The routing intent of a message is carried by its outer `msg_type`, and
 the registry is closed, because routing must be decidable without
-inspecting the payload. A relay node that would have to parse and
+inspecting the payload. A node that would have to parse and
 understand application content to know whether to forward upstream or
 downstream could neither stay fast nor stay opaque. `THIRDPRTY` exists
 precisely so that *application* extension never requires touching the
@@ -31,7 +31,7 @@ network. Per-connection ephemeral session keys mean a captured key
 expires when the connection does, and a fresh PBKDF2 salt per handshake
 means two devices sharing a password still don't share a key. The
 `INTERCOM` second layer exists because per-hop encryption protects a
-message *from the network* but not *from the relays*; control traffic
+message *from the network* but not *from the nodes in between*; control traffic
 between two specific peers sometimes needs to be opaque to the servers in
 between, and only end-to-end encryption gives that.
 

@@ -1,9 +1,9 @@
-# Node Roles, Relay Topology and Routing Specification
+# Node Roles, Topology and Routing Specification
 
 **Spec ID:** HIVEMIND-NODE-1 · **Version:** 1 · **Status:** Draft
 
 This document defines the **mesh**: the roles a node can play (§2), how
-nodes compose into relay and nested topologies (§3), how each routing
+nodes compose into nested topologies (§3), how each routing
 message type traverses that topology (§4), and the streaming contract
 for natural-language queries (§5).
 
@@ -21,7 +21,7 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 This specification defines:
 
 - **node roles** (§2) — the positions a node can occupy in a mesh;
-- **topology** (§3) — direct, relay, and nested arrangements and the
+- **topology** (§3) — direct and nested arrangements and the
   authority direction;
 - **routing semantics** (§4) — how `BROADCAST`, `PROPAGATE`,
   `ESCALATE`, `CASCADE`, and `PING` traverse the mesh;
@@ -93,39 +93,39 @@ server authenticates each satellite (**HIVEMIND-CRYPTO-1**), admits its
 messages (**HIVEMIND-POLICY-1**), and routes between the satellite and
 the answering backend.
 
-### 3.3 Relay and nested topology
+### 3.3 Nested topology
 
-A server **MAY** itself connect upstream to another server. In that role it
-is a **relay node**: it holds its own credential store for its
-downstream nodes and forwards messages upstream when they are not
-resolved locally. This composes into nested, multi-tier topologies —
-a local server aggregates nearby satellites and delegates to a central
-server.
+A server **MAY** itself connect upstream to another server. A server
+with an upstream holds its own credential store for its downstream
+nodes and forwards messages upstream when they are not resolved
+locally. This composes into nested, multi-tier topologies — a local
+server aggregates nearby satellites and delegates to a central server.
 
-**What a relay gates.** A relay gates the **connection**, not the
-relayed traffic. For each of its downstream nodes it holds the
+**What a node gates.** A node gates the **connection**, not the
+traffic it forwards. For each of its downstream nodes it holds the
 credential the node authenticated with and the origination permissions
 that credential carries (§4), and it **MUST** enforce those
 permissions on every message that node originates. A node that
 originates a routing type it holds no permission for is misbehaving,
-and the relay refuses the message.
+and the node above it refuses the message.
 
-A relay **MUST NOT** be required to run the admission chain of
+A node **MUST NOT** be required to run the admission chain of
 **HIVEMIND-POLICY-1** over traffic it only forwards. That chain gates
-the boundary into an **answering backend**, and a relayed `ESCALATE`,
-`PROPAGATE`, or `CASCADE` reaches no backend at the relay. The chain
-runs where the message is finally injected, on the node that owns that
-backend. A relay that ran the chain anyway would deny mesh traffic
-against a whitelist meant for a bus the message is not entering.
+the boundary into an **answering backend**, and an `ESCALATE`,
+`PROPAGATE`, or `CASCADE` that a node only forwards reaches no backend
+on that node. The chain runs where the message is finally injected, on
+the node that owns that backend. A node that ran the chain over
+forwarded traffic would deny mesh traffic against a whitelist meant
+for a bus the message is not entering.
 
-The trust model that follows is explicit: a relay **vouches for its
-own subtree**, and the node above it gates the relay's own connection
-with the relay's own credential. A subtree is therefore only as
-trusted as the relay that fronts it, and an operator who does not
-trust a subtree does not admit its relay.
+The trust model that follows is explicit: a node **vouches for its own
+subtree**, and the node above it gates that node's own connection with
+that node's own credential. A subtree is therefore only as trusted as
+the node that fronts it, and an operator who does not trust a subtree
+does not admit the node that fronts it.
 
-A relay **MUST** preserve the envelope (**HIVEMIND-MSG-1 §4**) of any
-message it relays, including its routing metadata
+A node **MUST** preserve the envelope (**HIVEMIND-MSG-1 §4**) of any
+message it forwards, including its routing metadata
 (**HIVEMIND-MSG-1 §5**).
 
 ### 3.4 Loop prevention
@@ -160,10 +160,10 @@ governs *how the message travels*; the inner wrapped message
 
 - **`BROADCAST`** — the node delivers the inner message to **every
   directly connected downstream node**. It does not travel upstream. A
-  satellite that receives it **MUST NOT** re-broadcast it. A relay
-  node that receives it **MUST** fan it out to its own directly
-  connected downstream nodes exactly once, which is how a broadcast
-  reaches the lower tiers of a nested topology (§3.3).
+  satellite that receives it **MUST NOT** re-broadcast it. A node
+  that has downstream nodes of its own **MUST** fan it out to those
+  nodes exactly once, which is how a broadcast reaches the lower tiers
+  of a nested topology (§3.3).
 - **`PROPAGATE`** — the node forwards the inner message to **every
   connected node, both downstream and upstream**, subject to loop
   prevention (§3.4). Propagation fans out across the whole reachable
@@ -241,7 +241,8 @@ The streaming contract is:
 2. Each chunk is relayed back toward the originator **as it is
    produced**, in order, preserving the per-originator FIFO guarantee
    (consistent with **HIVEMIND-BRIDGE-1 §5**). A chunk goes to the
-   originator only, never to the other downstream nodes of a relay.
+   originator only, never to the other downstream nodes of the
+   forwarding node.
 
 3. When the backend has no more chunks, the node **MUST** send a
    **stream-completion control message** to mark the end of the
@@ -272,12 +273,12 @@ stopping at the first responder.
 
 - enforce the origination permissions of each directly connected
   downstream node before it acts on that node's message (§3.3, §4);
-- preserve the relayed envelope (§3.3) and, for a `PROPAGATE`,
+- preserve the forwarded envelope (§3.3) and, for a `PROPAGATE`,
   `ESCALATE`, `CASCADE`, or `PING`, append itself to `route` and
   withhold the onward fan-out of an already-seen message (§3.4);
 - fan a `BROADCAST` out to its own directly connected downstream nodes
-  exactly once when it is a relay node, and not re-broadcast it when
-  it is a satellite (§4);
+  exactly once when it has downstream nodes, and not re-broadcast it
+  when it is a satellite (§4);
 - honour the exact traversal direction of each routing type and not
   widen it (§4);
 - stream `QUERY` answer chunks in order and emit a stream-completion
@@ -292,7 +293,7 @@ stopping at the first responder.
 - forward a `PROPAGATE`, `ESCALATE`, `CASCADE`, or `PING` whose
   `route` already names it (§3.4);
 - require the admission chain of **HIVEMIND-POLICY-1** to run on
-  traffic it only relays (§3.3);
+  traffic it only forwards (§3.3);
 - gate `QUERY` apart from `ESCALATE`, or `CASCADE` apart from
   `PROPAGATE` (§4);
 - relay a `HELLO`, which is a single-hop exchange (§4);

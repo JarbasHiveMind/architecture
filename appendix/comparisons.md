@@ -39,7 +39,7 @@ Federated chat federates *rooms and identities* across homeservers.
 HiveMind federates *capability and control*: the unit is not a chat
 room but an admitted message bound for a backend that may act on a
 device. The `INTERCOM` end-to-end layer resembles federated chat's
-end-to-end encryption — opaque to relays — but is used for control
+end-to-end encryption — opaque to the nodes in between — but is used for control
 traffic between specific peers, not human conversation. The HiveMind
 bridges to Matrix, Mattermost, DeltaChat, and others are exactly that:
 **bridge nodes** (NODE-1 §2) that translate an external chat system

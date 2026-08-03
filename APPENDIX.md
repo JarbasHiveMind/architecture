@@ -28,7 +28,7 @@ The appendix content is split into topic-specific files:
 |------|---------|-------|
 | [appendix/overview.md](appendix/overview.md) | §1 | About the HiveMind specs — the mesh, the two-layer model, the stack taxonomy |
 | [appendix/comparisons.md](appendix/comparisons.md) | §2 | Comparison with other systems — message buses, brokers, federated chat |
-| [appendix/patterns.md](appendix/patterns.md) | §3 | Architectural patterns — plugin model, policy chain, relay topology |
+| [appendix/patterns.md](appendix/patterns.md) | §3 | Architectural patterns — plugin model, policy chain, nested topology |
 | [appendix/rationale.md](appendix/rationale.md) | §4 | Design rationale, per specification |
 | [appendix/divergences.md](appendix/divergences.md) | §5 | Where the specs differ from current HiveMind code |
 | [appendix/reference.md](appendix/reference.md) | §6 | Implementer reference — message-type, encoding, and deny-code tables |

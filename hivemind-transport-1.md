@@ -173,7 +173,7 @@ for reach.
 - Because there is no server push, the node **MUST** retain a peer's
   outbound frames until the peer polls them, until the session closes,
   or until an implementation-defined retention bound elapses. An
-  unbounded obligation exhausts storage on a public relay. The
+  unbounded obligation exhausts storage on a publicly reachable node. The
   implementation **MUST** document the bound, and the bound **SHOULD**
   be at least an order of magnitude above the expected poll interval.
   The peer **SHOULD** poll often enough to bound response latency.

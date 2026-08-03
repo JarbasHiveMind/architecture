@@ -41,18 +41,18 @@ session field (BRIDGE-1 §5) and lets the orchestrator's own pipeline do
 the enforcing. Layer 2 decides; Layer 1 acts; neither duplicates the
 other.
 
-## Relay topology
+## Nested topology
 
-The relay pattern (NODE-1 §3.3) — a server that is also a satellite — is
-the single idea that turns a star into a tree. Each relay re-admits the
-traffic it forwards, so authority is checked at every tier, not just at
-the edge. `route`-based loop prevention (MSG-1 §5) is what keeps a
+A server that also connects upstream (NODE-1 §3.3) is the single idea
+that turns a star into a tree. Each tier re-admits the traffic it
+forwards, so authority is checked at every tier, not just at the
+edge. `route`-based loop prevention (MSG-1 §5) is what keeps a
 multi-path tree from becoming a packet storm.
 
 ## Opaque payloads
 
 Across the specs, the inner payload is opaque to everything that merely
-carries it: relays don't read `INTERCOM` (CRYPTO-1 §5), routers don't
+carries it: a node in between does not read `INTERCOM` (CRYPTO-1 §5), routers don't
 rewrite wrapped envelopes (MSG-1 §4), and the bridge touches the
 Layer-1 payload only to inject the one authorized session mutation
 (BRIDGE-1 §5). Opacity is what makes the layers and the tiers

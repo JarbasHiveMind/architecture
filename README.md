@@ -87,7 +87,7 @@ Adoption is voluntary. Conformance, once adopted, is not.
 
 | ID | Document | Version | Status |
 |----|----------|---------|--------|
-| HIVEMIND-NODE-1 | [Node Roles, Relay Topology and Routing](hivemind-node-1.md) | 1 | Draft |
+| HIVEMIND-NODE-1 | [Node Roles, Topology and Routing](hivemind-node-1.md) | 1 | Draft |
 | HIVEMIND-DISCOVERY-1 | [Server Discovery and Pairing](hivemind-discovery-1.md) | 1 | Draft |
 
 ### Admission and integration stack: who is allowed, who handles

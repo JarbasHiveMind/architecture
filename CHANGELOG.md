@@ -9,6 +9,11 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 6
+
+- §3, §5.1 — "relays" as a name for a kind of node is **removed** in
+  favour of the nodes that forward a message. Wording only.
+
 ### 5
 
 - §5 — the `destination` key is **deleted**. It was fiction: no such
@@ -165,6 +170,12 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
+
+### 8
+
+- §1, §5 — "relay node" is **removed**. An `INTERCOM` payload is
+  opaque to any node that forwards it, whether or not that node has an
+  upstream. Wording only.
 
 ### 7
 
@@ -332,6 +343,11 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
+
+### 8
+
+- §4 — "a public relay" is restated as a publicly reachable node.
+  Wording only.
 
 ### 7
 
@@ -565,7 +581,15 @@ defense-in-depth, never a dependency).**
 
 - Initial draft.
 
-## HIVEMIND-NODE-1 — Node Roles, Relay Topology and Routing
+## HIVEMIND-NODE-1 — Node Roles, Topology and Routing
+
+### 6
+
+- Title, §1, §3.3, §4, §5 and §6 — the "relay node" framing is
+  **removed**. There is no separate kind of node: a node either has an
+  upstream or it does not, and everything else follows from that. The
+  clauses that read "a relay node **MUST** …" now read as rules on any
+  node, and §3.3 is retitled "Nested topology". No requirement changes.
 
 ### 5
 
@@ -652,6 +676,11 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-DISCOVERY-1 — Server Discovery and Pairing
+
+### 6
+
+- §2.4 — "the relay" is named as what it is, a rendezvous node.
+  Wording only.
 
 ### 5
 

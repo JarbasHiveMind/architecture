@@ -85,7 +85,7 @@ A **rendezvous node** is not a discovery method. It is a
 store-and-forward relay for `INTERCOM` application messages between
 nodes that are never online at the same time. The condition it answers
 is temporal, not topological: the sender posts a message, goes offline,
-and the receiver collects it later. The relay holds message content,
+and the receiver collects it later. A rendezvous node holds message content,
 not connection details, and a satellite learns no server address from
 it. See **HIVEMIND-MSG-1** for the `RENDEZVOUS` message type.
 

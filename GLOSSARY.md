@@ -18,8 +18,6 @@ the document where the term is defined or principally used.
 - **Bridge (node role)** — a node that connects an external service
   into the mesh (HIVEMIND-NODE-1 §2). Distinct from the **Layer-2
   bridge** role of a server in HIVEMIND-BRIDGE-1.
-- **Relay node** — a server that also connects upstream to another server,
-  forwarding between tiers (HIVEMIND-NODE-1 §3.3).
 - **Upstream / downstream** — directions relative to mesh authority:
   upstream toward the Master Mind, downstream toward Terminals
   (HIVEMIND-NODE-1 §3.1).
@@ -30,7 +28,8 @@ the document where the term is defined or principally used.
 - **Route** — the ordered list of nodes a message has traversed, used
   for loop prevention (HIVEMIND-MSG-1 §5, HIVEMIND-NODE-1 §3.4).
 - **INTERCOM** — a peer-addressed message, end-to-end encrypted and
-  opaque to relays (HIVEMIND-MSG-1 §3, HIVEMIND-CRYPTO-1 §5).
+  opaque to the nodes that forward it (HIVEMIND-MSG-1 §3,
+  HIVEMIND-CRYPTO-1 §5).
 - **Binary payload tag** — the 4-bit handling instruction attached to a
   `BINARY` message (HIVEMIND-WIRE-1 §5).
 - **Protocol version** — the negotiated capability level (0–3) of a

@@ -94,7 +94,7 @@ listed string and a receiver **MUST** match it exactly.
 | `QUERY` | `query` | node → upstream | Pose a natural-language query; the mesh streams answer chunks back and stops at the first node able to answer. |
 | `CASCADE` | `cascade` | server → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
 | `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
-| `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to relays (**HIVEMIND-CRYPTO-1**). |
+| `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to the nodes that forward it (**HIVEMIND-CRYPTO-1**). |
 | `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |
 | `THIRDPRTY` | `3rdparty` | any | User-land message with no mesh-defined semantics; nodes that do not understand it **MUST** ignore it rather than error. |
 | `BINARY` | `bin` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
@@ -212,7 +212,7 @@ per-connection peer name **MUST NOT** be used for it: such names are
 assigned per link and deployments routinely leave every node on the
 same default, so loop detection keyed on them makes each node read
 every other node's hop as its own and drop legitimate traffic at the
-second relay.
+second hop.
 
 A node **MUST NOT** forward a routing message whose `route` already
 contains a node-identity hop naming it.

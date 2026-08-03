@@ -30,7 +30,7 @@ This specification defines:
 - **session encryption** (§4) — the symmetric cipher and the
   per-message guarantees;
 - the **`INTERCOM` end-to-end layer** (§5) — peer-to-peer encryption
-  that relays cannot read.
+  that the nodes in between cannot read.
 
 This specification does **not** define:
 
@@ -524,7 +524,7 @@ TLS, **HIVEMIND-TRANSPORT-1 §2**) as defense in depth.
 ## 5. The `INTERCOM` end-to-end layer
 
 `INTERCOM` messages (**HIVEMIND-MSG-1 §3**) carry traffic addressed to
-a specific peer that **intermediate relay nodes must not be able to
+a specific peer that **intermediate nodes must not be able to
 read**. They add a second encryption layer on top of the per-hop
 session encryption of §4.
 
@@ -556,7 +556,7 @@ session encryption of §4.
   node that requires encrypted traffic (§4) **MUST** refuse them. A
   signature check that guards only the encrypted form is trivially
   evaded by sending the unencrypted one.
-- A relay node forwarding an `INTERCOM` message **MUST** treat the
+- A node forwarding an `INTERCOM` message **MUST** treat the
   payload as opaque: it routes by the envelope metadata
   (**HIVEMIND-MSG-1 §5**) and **MUST NOT** attempt to decrypt or
   rewrite the payload.
@@ -564,7 +564,7 @@ session encryption of §4.
   (**HIVEMIND-MSG-1 §5**).
 
 This layer makes peer-to-peer confidentiality independent of the trust
-placed in any relay along the path.
+placed in any node along the path.
 
 This layer's key agreement is independent of the connection handshake
 generation (§3): it applies unchanged at every protocol version. It

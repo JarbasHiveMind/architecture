@@ -35,7 +35,7 @@ into three stacks:
   framing) → `hivemind-crypto-1.md` (handshake, identity, session
   encryption) → `hivemind-transport-1.md` (WebSocket/HTTP/MQTT/Usenet
   bindings) → `hivemind-audio-1.md` (audio binary transport).
-- **Mesh stack** — `hivemind-node-1.md` (node roles, relay topology,
+- **Mesh stack** — `hivemind-node-1.md` (node roles, topology,
   routing, query streaming) → `hivemind-discovery-1.md` (server discovery
   and pairing).
 - **Admission and integration stack** — `hivemind-policy-1.md`
