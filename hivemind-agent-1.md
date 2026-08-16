@@ -138,6 +138,11 @@ that handles concurrent peers **MUST** stamp each response's
 `destination` with the peer it is for; a backend that fails to do so
 breaks isolation and is non-conformant.
 
+The same isolation holds one layer out, on the mesh: an answer to a
+`QUERY` or `CASCADE` reaches only the peer that asked, and only a node
+that saw the request routes the answer. **HIVEMIND-MSG-1 §5.2** states
+that requirement in terms of the correlation keys.
+
 ---
 
 ## 4. Natural-language streaming
