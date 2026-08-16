@@ -257,6 +257,22 @@ An answer is routed by this order:
    deliver the answer to the first return-path hop (§5.1) that names a
    directly connected peer other than the one the answer arrived from.
 
+An answer's `originator_peer` and `query_id` are claims written by the
+answering node, not proof: any peer can write them. A node **MUST**
+route an answer only when it holds outstanding correlation state for
+that answer's `query_id` and `originator_peer` — that is, only when
+this node admitted or forwarded the matching request and recorded its
+return path (§5.1). An answer the node holds no such state for **MUST**
+be dropped, not routed: honoring an unbacked `originator_peer` would
+let any peer deliver an answer — and the Layer-1 payload it carries —
+to any other peer it names. This is the
+mesh-level form of the response isolation **HIVEMIND-AGENT-1 §3.2**
+requires within a single node. Only a node on a request's path holds
+this state, so only such a node routes that request's answers; a node
+that has released the state before the answer arrives treats the
+answer as unbacked and drops it. How long a node retains outstanding
+state, and how it is stored, are implementation choices.
+
 A node **MUST** carry `query_id`, `originator_peer`, and `is_response`
 unchanged on every answer it emits or relays, and **MUST** set
 `responder_peer` to itself on an answer it produces. Without them an
