@@ -270,8 +270,15 @@ mesh-level form of the response isolation **HIVEMIND-AGENT-1 §3.2**
 requires within a single node. Only a node on a request's path holds
 this state, so only such a node routes that request's answers; a node
 that has released the state before the answer arrives treats the
-answer as unbacked and drops it. How long a node retains outstanding
-state, and how it is stored, are implementation choices.
+answer as unbacked and drops it. A node delivers the answer to the
+return path it recorded, not to a peer named by the answer's own
+`originator_peer` or `route`: those fields are provenance a node
+**MAY** use to select a candidate hop, but the recorded return path is
+what authorizes the send. A node that treats the answer's own
+addressing as the authorization — rather than as a candidate to check
+against what it recorded — reopens the forgery this binding closes.
+How long a node retains outstanding state, and how it is stored, are
+implementation choices.
 
 A node **MUST** carry `query_id`, `originator_peer`, and `is_response`
 unchanged on every answer it emits or relays, and **MUST** set
