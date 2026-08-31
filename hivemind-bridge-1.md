@@ -116,57 +116,78 @@ cross-utterance state for a named session. The bridge **MUST** respect
 that authority over the session's **contents**, and it lets the peer
 name its own session, under the isolation rules below.
 
-HiveMind splits the session in two:
+HiveMind splits the session in two: the **`session_id`**, which names the
+session, and the **session contents**, which are every other field.
 
-- The **`session_id`** is **chosen by the peer** and **pinned by the
-  server**. The peer names its session in the `HELLO` that opens the
-  connection (**HIVEMIND-CRYPTO-1 §3.1**, §3.4.3). The server records
-  that name as the connection's session id, holds it immutable for the
-  life of the connection, and **MUST** stamp it on every inbound
-  payload before injection. A payload that names a different session
-  is injected under the connection's id regardless: the peer names its
-  session once, at connect, and not per message.
-- The **session contents**, meaning every other field the peer sends,
-  are bridged in **relaying mode** (**OVOS-BRIDGE-1 §3.4.1**). When the
-  payload's `session_id` matches the connection's, the server **MUST**
-  adopt them as the connection's current session and **MUST**
-  preserve them intact, in the **OVOS-SESSION-1** wire shape
-  (§4.1 of that spec), including the rule that a field may be
-  **omitted but is never `null`**, where omission means "use the
-  deployment default".
-- **Outbound:** the server **MUST** extract the session from the Layer-1
-  message and return it to the peer, so the client remains the
-  authority on the next turn.
+**The `session_id` is a Layer-1 (orchestrator) identity, not a Layer-2
+one.** It is an OVOS-side concept — the orchestrator keys its
+per-conversation state on it (**OVOS-SESSION-1**) — and HiveMind never
+routes on it: a peer is addressed by its `source`/`destination` identity
+(§3), never by the session it happens to carry. The two identifiers are
+independent, and conflating them is the isolation bug this section
+exists to prevent: two peers are free to choose the same `session_id`,
+and if that name reached Layer-1 unchanged the orchestrator would merge
+their conversations — the second peer reading and writing the first's
+state, and answers crossing between them (**HIVEMIND-AGENT-1 §3**).
 
-**Isolation is the server's job, not the naming.** A peer choosing its
-own session id would let two peers pick the same one, and the second
-would then read and write the first's state. The server therefore
-**MUST** guarantee that no two live connections resolve to the same
-Layer-1 identity, whatever ids their peers chose. When a peer's chosen
-id would collide with one already in use, the server **MUST**
-distinguish the newcomer rather than let it take over the existing
-entry. Extending the newcomer's peer identifier with a
-server-generated suffix, as **§3.1** allows, is one way to do it. A server that
-allowed the collision would deliver the first peer's answers to the
-second (**HIVEMIND-AGENT-1 §3**).
+**The server therefore translates the session at the boundary.** Each
+live connection is assigned one Layer-1 session, private to that
+connection and unique across all live connections, keyed on the
+connection's own identity (§3) — which the server already guarantees to
+be distinct. The client's chosen `session_id` is a *name the client
+uses*, not the Layer-1 identity:
 
-Two names are outside the peer's choice: the reserved id of §4.1, and
-any id the server has already bound to another live connection.
+- **Inbound**, before a payload is placed on the Layer-1 bus, the server
+  **MUST** stamp the connection's Layer-1 session id, whatever the
+  payload named. Two connections that named the same session thus never
+  resolve to the same Layer-1 identity — isolation holds by construction,
+  not by hoping peers pick distinct names.
+- **Outbound**, the server **MUST** translate the Layer-1 session id back
+  to the name the client used before returning the message, so the client
+  remains the authority on its own session and sees a stable, consistent
+  id across turns. The translation is a per-connection concern and does
+  not leak one connection's Layer-1 id to another.
+- The **session contents** — every other field the peer sends — are
+  bridged in **relaying mode** (**OVOS-BRIDGE-1 §3.4.1**): the server
+  **MUST** adopt them as the connection's current session and **MUST**
+  preserve them intact, in the **OVOS-SESSION-1** wire shape (§4.1 of
+  that spec), including the rule that a field may be **omitted but is
+  never `null`**, where omission means "use the deployment default".
+
+**Isolation is the server's job, not the naming.** The server **MUST**
+guarantee that no two live connections resolve to the same Layer-1
+identity, whatever ids their peers chose. Boundary translation as above
+satisfies this directly; keeping distinct Layer-1 sessions is what the
+rule requires, and the translation table is the mechanism. (Disambiguating
+the peer `source` under §3.1 protects Layer-1 *routing*; it does not by
+itself keep the Layer-1 *session* distinct, so it is not sufficient for
+this rule on its own.)
 
 A server **MUST NOT** silently drop or reshape session fields it does not
 understand. Fidelity means the contents a client sent are the contents
-the orchestrator sees, except for the authorized mutation of §5.
+the orchestrator sees, except for the authorized mutation of §5, and the
+Layer-1↔client `session_id` translation this section requires.
 
 ### 4.1 The reserved default session
 
 The session id reserved as **device-local** by **OVOS-SESSION-2** is
-orchestrator-owned, not client-owned. **OVOS-BRIDGE-1** itself permits
-a remote participant to use that id; the restriction below is a
-**Layer-2 policy this specification adds** on top of the Layer-1
-contract. A remote peer **MUST NOT** be
-permitted to use that reserved id unless it has been explicitly granted
-administrative standing; a server **MUST** deny an unauthorized attempt to
-do so (the denial flows through **HIVEMIND-POLICY-1 §6**).
+orchestrator-owned. Because the server translates every connection's
+session at the boundary (§4), a remote peer's chosen name — including
+that reserved id — is mapped to the connection's own private Layer-1
+session and never reaches Layer-1 as the orchestrator's device-local
+session. A remote peer **MAY** therefore use its own local default name
+for its session; a satellite that treats its single conversation as
+"default" on its own device needs no coordinated per-connection id, and
+the boundary translation keeps it isolated from the orchestrator's
+device-local session and from every other peer.
+
+A server that does **not** translate — one that stamps the peer's chosen
+name onto Layer-1 unchanged — **MUST** instead deny an unauthorized
+remote peer the reserved id, since without translation that name would
+collide with the orchestrator's own device-local session (the denial
+flows through **HIVEMIND-POLICY-1 §6**). Translation is the preferred
+mechanism; the denial is the fallback for a bridge that does not
+translate.
 
 ---
 
@@ -229,14 +250,16 @@ is a conformance failure.
   (§2);
 - stamp a unique Layer-1 `source` per peer (§3.1) and route outbound
   Layer-1 messages by `destination` (§3.2);
-- pin the `session_id` the peer named at `HELLO` for the life of the
-  connection, and stamp it on every inbound payload (§4);
+- assign each connection one Layer-1 session, unique across all live
+  connections, and translate at the boundary: stamp that Layer-1 session
+  id on every inbound payload, and map it back to the name the client
+  used on every outbound message (§4);
 - keep two live connections from resolving to one Layer-1 identity
-  when their peers chose the same session id (§4);
+  even when their peers chose the same session id (§4);
 - preserve the **OVOS-SESSION-1** session contents intact across the
-  boundary, inbound and outbound, when the `session_id` matches (§4);
+  boundary, inbound and outbound (§4);
 - deny an unauthorized peer's use of the reserved default session id
-  (§4.1);
+  **if it does not translate the session at the boundary** (§4.1);
 - apply admission session-mutations at the bridge boundary before bus
   injection (§5);
 - maintain per-peer / per-session FIFO ordering through a single
@@ -249,9 +272,10 @@ is a conformance failure.
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
 - reshape or drop session fields it does not understand (§4);
-- let a peer change its session id after `HELLO` (§4);
-- let a peer with no administrative standing hold the reserved default
-  session id (§4.1).
+- let a peer change the name of its session after `HELLO` (§4);
+- let a peer's chosen session id reach Layer-1 as the orchestrator's
+  device-local default: translate it (§4), or, if not translating, deny
+  an unauthorized peer that id (§4.1).
 
 ### A server **MAY**:
 
