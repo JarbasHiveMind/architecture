@@ -130,18 +130,25 @@ and if that name reached Layer-1 unchanged the orchestrator would merge
 their conversations — the second peer reading and writing the first's
 state, and answers crossing between them (**HIVEMIND-AGENT-1 §3**).
 
-**The server therefore translates the session at the boundary.** Each
-live connection is assigned one Layer-1 session, private to that
-connection and unique across all live connections, keyed on the
-connection's own identity (§3) — which the server already guarantees to
-be distinct. The client's chosen `session_id` is a *name the client
+**The server therefore translates the session at the boundary.** The
+server derives the Layer-1 session id from two parts: the connection's
+own identity (§3), which the server already guarantees distinct, and the
+`session_id` the client declared. Namespacing the client's name by the
+connection makes the result unique across all live connections — two
+connections that chose the same name still get different Layer-1
+sessions — while preserving the client's own distinctions: a client that
+varies its declared session (a bridge multiplexing several end-user
+conversations over one connection, or a peer re-declaring its session)
+maps each declared name to its own Layer-1 session, never collapsing
+them into one. The client's chosen `session_id` is a *name the client
 uses*, not the Layer-1 identity:
 
 - **Inbound**, before a payload is placed on the Layer-1 bus, the server
-  **MUST** stamp the connection's Layer-1 session id, whatever the
-  payload named. Two connections that named the same session thus never
+  **MUST** stamp the Layer-1 session id for the name the payload declared,
+  derived as above. Two connections that named the same session thus never
   resolve to the same Layer-1 identity — isolation holds by construction,
-  not by hoping peers pick distinct names.
+  not by hoping peers pick distinct names — and one connection's distinct
+  declared names stay distinct.
 - **Outbound**, the server **MUST** translate the Layer-1 session id back
   to the name the client used before returning the message, so the client
   remains the authority on its own session and sees a stable, consistent
