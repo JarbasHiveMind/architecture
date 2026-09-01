@@ -158,10 +158,16 @@ uses*, not the Layer-1 identity:
   not leak one connection's Layer-1 id to another.
 - The **session contents** — every other field the peer sends — are
   bridged in **relaying mode** (**OVOS-BRIDGE-1 §3.4.1**): the server
-  **MUST** adopt them as the connection's current session and **MUST**
-  preserve them intact, in the **OVOS-SESSION-1** wire shape (§4.1 of
-  that spec), including the rule that a field may be **omitted but is
-  never `null`**, where omission means "use the deployment default".
+  **MUST** overlay the fields a message declares onto the session the peer
+  established at `HELLO` (the connection's baseline) and **MUST** preserve
+  them intact, in the **OVOS-SESSION-1** wire shape (§4.1 of that spec),
+  where a field may be **omitted but is never `null`**. When a message
+  omits a field, the server **MUST** keep the baseline value and **MUST
+  NOT** substitute an orchestrator-side default in its place. A remote
+  peer's location, language and units are the peer's to declare; a message
+  that is silent on them is not consent to the orchestrator's own. The
+  "deployment default" for a bridged peer is therefore the peer's, never
+  the orchestrator's.
 
 **Isolation is the server's job, not the naming.** The server **MUST**
 guarantee that no two live connections resolve to the same Layer-1
