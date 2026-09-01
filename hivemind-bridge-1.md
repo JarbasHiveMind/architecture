@@ -148,7 +148,9 @@ uses*, not the Layer-1 identity:
   derived as above. Two connections that named the same session thus never
   resolve to the same Layer-1 identity — isolation holds by construction,
   not by hoping peers pick distinct names — and one connection's distinct
-  declared names stay distinct.
+  declared names stay distinct. A connection with administrative standing
+  is **exempt** (§4.1): its declared name is stamped unchanged, so an admin
+  addresses orchestrator sessions directly.
 - **Outbound**, the server **MUST** translate the Layer-1 session id back
   to the name the client used before returning the message, so the client
   remains the authority on its own session and sees a stable, consistent
@@ -175,26 +177,40 @@ understand. Fidelity means the contents a client sent are the contents
 the orchestrator sees, except for the authorized mutation of §5, and the
 Layer-1↔client `session_id` translation this section requires.
 
-### 4.1 The reserved default session
+### 4.1 The reserved default session and the translation exemption
 
 The session id reserved as **device-local** by **OVOS-SESSION-2** is
-orchestrator-owned. Because the server translates every connection's
-session at the boundary (§4), a remote peer's chosen name — including
-that reserved id — is mapped to the connection's own private Layer-1
-session and never reaches Layer-1 as the orchestrator's device-local
-session. A remote peer **MAY** therefore use its own local default name
-for its session; a satellite that treats its single conversation as
-"default" on its own device needs no coordinated per-connection id, and
-the boundary translation keeps it isolated from the orchestrator's
-device-local session and from every other peer.
+orchestrator-owned. Because the server translates a peer's session at
+the boundary (§4), a peer's chosen name — including that reserved id — is
+mapped to the connection's own private Layer-1 session and never reaches
+Layer-1 as the orchestrator's device-local session. A remote peer
+**MAY** therefore use its own local default name for its session; a
+satellite that treats its single conversation as "default" on its own
+device needs no coordinated per-connection id, and the boundary
+translation keeps it isolated from the orchestrator's device-local
+session and from every other peer.
 
-A server that does **not** translate — one that stamps the peer's chosen
-name onto Layer-1 unchanged — **MUST** instead deny an unauthorized
-remote peer the reserved id, since without translation that name would
-collide with the orchestrator's own device-local session (the denial
-flows through **HIVEMIND-POLICY-1 §6**). Translation is the preferred
-mechanism; the denial is the fallback for a bridge that does not
-translate.
+Reaching the orchestrator's own sessions — the reserved device-local
+session, or any session by the exact name the orchestrator keys it under
+— means being **exempt from translation**. That exemption is the
+privilege the **administrative** standing grants (**HIVEMIND-POLICY-1**):
+an admin connection's declared session id is stamped onto Layer-1
+**unchanged**, so an admin may address the reserved default and speak
+into an orchestrator session directly, while every non-admin connection
+is translated and so is structurally confined to its own private
+sessions. Administrative standing is therefore defined here as *may skip
+session translation*, of which addressing the reserved default is one
+consequence; a non-admin is never translation-exempt and never reaches
+an orchestrator session by naming it.
+
+A server that does **not** translate at all — one that stamps every
+peer's chosen name onto Layer-1 unchanged — has no such exemption to
+grant selectively, and **MUST** instead deny an unauthorized remote peer
+the reserved id, since without translation that name would collide with
+the orchestrator's own device-local session (the denial flows through
+**HIVEMIND-POLICY-1 §6**). Translation with an admin exemption is the
+preferred mechanism; the blanket denial is the fallback for a bridge
+that does not translate.
 
 ---
 
@@ -257,12 +273,15 @@ is a conformance failure.
   (§2);
 - stamp a unique Layer-1 `source` per peer (§3.1) and route outbound
   Layer-1 messages by `destination` (§3.2);
-- assign each connection one Layer-1 session, unique across all live
-  connections, and translate at the boundary: stamp that Layer-1 session
-  id on every inbound payload, and map it back to the name the client
-  used on every outbound message (§4);
-- keep two live connections from resolving to one Layer-1 identity
-  even when their peers chose the same session id (§4);
+- translate a **non-admin** connection's session at the boundary: derive a
+  Layer-1 session id unique across live connections, stamp it on every
+  inbound payload, and map it back to the name the client used on every
+  outbound message (§4);
+- keep two live non-admin connections from resolving to one Layer-1
+  identity even when their peers chose the same session id (§4);
+- exempt an **admin** connection from translation — stamp its declared
+  session id unchanged, so it may address the reserved default and other
+  orchestrator sessions directly (§4.1);
 - preserve the **OVOS-SESSION-1** session contents intact across the
   boundary, inbound and outbound (§4);
 - deny an unauthorized peer's use of the reserved default session id
@@ -280,9 +299,10 @@ is a conformance failure.
   object (§5);
 - reshape or drop session fields it does not understand (§4);
 - let a peer change the name of its session after `HELLO` (§4);
-- let a peer's chosen session id reach Layer-1 as the orchestrator's
-  device-local default: translate it (§4), or, if not translating, deny
-  an unauthorized peer that id (§4.1).
+- let a **non-admin** peer's chosen session id reach Layer-1 as the
+  orchestrator's device-local default: translate it (§4), or, if not
+  translating, deny an unauthorized peer that id (§4.1). An admin
+  connection is exempt by design (§4.1).
 
 ### A server **MAY**:
 
