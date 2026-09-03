@@ -190,6 +190,32 @@ begin at public launch.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 9
+
+- §3 — the Noise handshake is the **sole** key exchange. The legacy
+  cleartext handshake of the former §3.1–§3.3 is removed: both its
+  authentication modes (the salted-hash password verifier with
+  PBKDF2-derived session key, and the provisional asymmetric
+  public-key mode) and the "skip the handshake with an out-of-band
+  pre-shared key" shortcut are gone. Every node holds a static X25519
+  key and completes the Noise exchange; there is no fallback and no
+  alternative key derivation.
+- §3 — the two-generation model and the version-1/2 negotiation and
+  fallback language are removed. The handshake requires the protocol
+  version that carries it; the `min_protocol_version` floor rule is
+  retained, phrased without the version-2 example.
+- §2, §3 — the former §3.4 Noise subsections are promoted to §3.1–§3.6
+  and the Noise content is stated directly as the mechanism rather than
+  as a replacement for a legacy one.
+- §3.5 — the former standalone session-encryption section (§4, the
+  fresh-random-IV AEAD construction) and its replay subsection (§4.1)
+  are removed. The Noise transport `CipherState`s are the session
+  layer, carrying the AEAD-tag and always-encrypted requirements the
+  old §4 held.
+- §4 — the `INTERCOM` end-to-end layer (former §5) and §5 conformance
+  (former §6) are renumbered; conformance folds the former
+  version-3-additional list into the single `MUST` list.
+
 ### 8
 
 - §1, §5 — "relay node" is **removed**. An `INTERCOM` payload is
