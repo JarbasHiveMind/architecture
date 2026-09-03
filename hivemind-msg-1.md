@@ -85,7 +85,7 @@ listed string and a receiver **MUST** match it exactly.
 | Type | Wire string | Typical direction | Meaning |
 |---|---|---|---|
 | `HANDSHAKE` | `shake` | bidirectional | Negotiate the session cipher and keys on connect. Carries no application payload. |
-| `HELLO` | `hello` | bidirectional | Announce a node's identity: the server sends it unencrypted immediately on connect; the node sends its own after key establishment (**HIVEMIND-CRYPTO-1 §3.1**). |
+| `HELLO` | `hello` | bidirectional | Announce a node's identity: the server sends it unencrypted immediately on connect; the node sends its own after key establishment (**HIVEMIND-CRYPTO-1 §3.3**). |
 | `BUS` | `bus` | bidirectional | Carry one Layer-1 bus message — the most common type. The payload is the unit a node wants handled. |
 | `SHARED_BUS` | `shared_bus` | server → node | Passively share a Layer-1 bus event with a node, without expecting it to be handled as a request. |
 | `BROADCAST` | `broadcast` | server → downstream | Deliver the inner message to every directly connected downstream node. |

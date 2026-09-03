@@ -73,14 +73,14 @@ between two nodes. Any transport, to be conformant, **MUST** provide:
 A transport **MAY** add its own transport-level security (e.g. TLS); it
 is complementary to, never a replacement for, the session encryption of
 **HIVEMIND-CRYPTO-1**, and no binding requires it — a HiveMind mesh
-operates fully without TLS. Deployments running protocol versions 0–2
-weigh the residual exposures that session layer leaves on an
-unprotected link — the credential presented at admission, the
-password-handshake verifier (**HIVEMIND-CRYPTO-1 §3.2**), and replay by
-an active attacker (**HIVEMIND-CRYPTO-1 §4.1**) — against their threat
-model. Protocol version 3 removes those exposures inside the HiveMind
-layer (**HIVEMIND-CRYPTO-1 §3.4**); TLS remains, at every version, an
-optional outer wrapper and nothing more.
+operates fully without TLS. The Noise handshake carries no
+offline-attackable verifier on the wire and its transport ciphers
+resist replay by an active attacker (**HIVEMIND-CRYPTO-1 §3**), so the
+residual exposure an unprotected link leaves is the linkability of the
+admission credential (**HIVEMIND-CRYPTO-1 §3.6**): a reader learns
+which nodes exist and when they connected, not anything that opens a
+session. A deployment weighs that against its threat model; TLS remains
+an optional outer wrapper and nothing more.
 
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
@@ -88,7 +88,7 @@ on success, hands control to the handshake. How the credential is
 carried is **binding-specific** (§§3–6), at every protocol version.
 
 The access key is a semi-public identifier rather than a secret
-(**HIVEMIND-CRYPTO-1 §3.4.6**): the secret that authenticates a
+(**HIVEMIND-CRYPTO-1 §3.6**): the secret that authenticates a
 connection is the one mixed into the handshake, and it never crosses
 the wire. A binding that puts the access key in a URL, a topic name,
 or a log therefore exposes **which nodes exist and when they
@@ -100,8 +100,8 @@ not expose it, or rotates keys.
 
 A transport **MUST** treat a reconnection as a new connection. No
 session state, no session key, and no handshake result survives a
-disconnect. At protocol version 3 a reconnect runs a fresh Noise
-handshake (**HIVEMIND-CRYPTO-1 §3.4**).
+disconnect. A reconnect runs a fresh Noise handshake
+(**HIVEMIND-CRYPTO-1 §3**).
 
 A reconnecting peer **SHOULD** apply bounded exponential backoff
 between attempts. It **SHOULD** also apply jitter to the delay, because

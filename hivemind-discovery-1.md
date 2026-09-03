@@ -128,13 +128,12 @@ Therefore:
 
 - A satellite **MUST** authenticate every discovered server before it
   exchanges any application message with it. It does so through the
-  handshake (**HIVEMIND-CRYPTO-1 §3**), except on a protocol-version-0
-  to -2 link whose symmetric key was pre-shared out of band: there,
-  possession of that key is itself the proof and the handshake is
-  skipped (**HIVEMIND-CRYPTO-1 §3.3**). Discovery never supplies the
-  key. A pre-shared key reaches the satellite over an out-of-band
-  channel the operator controls, so an attacker advertising over mDNS
-  or SSDP gains nothing from the exemption.
+  Noise handshake (**HIVEMIND-CRYPTO-1 §3**), which is the sole key
+  exchange: there is no shortcut that skips it. Discovery never supplies
+  the credential or the shared secret the handshake needs; those reach
+  the satellite over an out-of-band channel the operator controls, so an
+  attacker advertising over mDNS or SSDP gains nothing from discovery
+  alone.
 - A satellite **SHOULD** verify the server's public key out of band when
   the deployment's threat model warrants it, regardless of how the server
   was discovered.

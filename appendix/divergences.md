@@ -147,9 +147,9 @@ timeout arrives within a configured interval. No shipped client has
 this watchdog, so a client that loses an intermediate node waits for a
 chunk that never arrives.
 
-## The INTERCOM trust-anchor store is in-memory (CRYPTO-1 §5)
+## The INTERCOM trust-anchor store is in-memory (CRYPTO-1 §4)
 
-CRYPTO-1 §5 requires fail-closed origin verification against a pinned
+CRYPTO-1 §4 requires fail-closed origin verification against a pinned
 public key, established by trust on first use. `hivemind-core`
 implements this: `HiveMindListenerProtocol.trusted_pubkeys` maps an
 access key to the PEM public key from the peer's `HELLO`, a later
@@ -176,10 +176,10 @@ remaining divergence.
 Entries below were divergences and are not any more. They are kept so
 a reader who remembers them does not go looking for the bug again.
 
-- **Protocol version 3 (Noise).** CRYPTO-1 §3.4 is implemented on both
+- **The Noise handshake.** CRYPTO-1 §3 is implemented on both
   sides — server-side handshake state machine, client-side initiator,
   X25519 static keys, TOFU pinning, and the transport `CipherState`
-  session — and is exercised by the test suite. §3.4 is no longer
+  session — and is exercised by the test suite. §3 is no longer
   marked provisional.
 - **A directly supplied policy chain skipped the message-type gate**
   (POLICY-1 §4). The mandatory policies are now prepended to whatever
@@ -198,11 +198,11 @@ a reader who remembers them does not go looking for the bug again.
   unreachable agent bus now produces a `hive.policy.denied` payload
   carrying the `backend_unavailable` code, on the `BUS`, `QUERY`, and
   `CASCADE` paths.
-- **The version-3 admission credential in the URL query string**
+- **The admission credential in the URL query string**
   (TRANSPORT-1 §2, §3). This is no longer a divergence because the
   requirement was withdrawn: the access key is a semi-public
   identifier and the specs no longer demand in-channel presentation
-  (CRYPTO-1 §3.4.6).
+  (CRYPTO-1 §3.6).
 - **A mismatched session id was reshaped, not denied** (BRIDGE-1 §4).
   Withdrawn with the requirement: BRIDGE-1 §4 now specifies
   peer-chosen session ids pinned at `HELLO`, with server-side

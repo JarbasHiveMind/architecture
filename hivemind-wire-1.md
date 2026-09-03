@@ -77,7 +77,7 @@ send binary frames (§4) on a connection negotiated below version 2.
 When a message is framed as text, its JSON serialization is wrapped in
 a negotiated **encoding** so that the encrypted bytes survive any
 transport. A node **MUST** announce the encodings it accepts during
-the handshake (**HIVEMIND-CRYPTO-1 §3.1** preference lists) and
+the handshake (**HIVEMIND-CRYPTO-1 §3.3** preference lists) and
 **MUST NOT** offer an encoding it does not implement. The registered
 encodings are:
 
@@ -197,7 +197,7 @@ frames (for `INTERCOM`) as needed, and a receiver **MUST** accept both
 forms on the same connection.
 
 This follows from what `INTERCOM` carries: an end-to-end encrypted
-envelope addressed to a public key (**HIVEMIND-CRYPTO-1 §5**), whose
+envelope addressed to a public key (**HIVEMIND-CRYPTO-1 §4**), whose
 ciphertext and origin signature are already base64 text. Binary
 framing would add a second encoding layer over bytes that relaying
 nodes must pass through untouched.

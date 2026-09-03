@@ -45,12 +45,7 @@ gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 `JSON-B64`, `JSON-URLSAFE-B64`, `JSON-B91`, `JSON-Z85B`, `JSON-Z85P`,
 `JSON-B32`, `JSON-HEX`.
 
-## Session ciphers (CRYPTO-1 §4, versions 0–2)
-
-`CHACHA20-POLY1305`, `AES-GCM` (AES-256-GCM). 12-byte unique IV per
-message; PBKDF2-SHA-256 key derivation for the password handshake.
-
-## Noise handshake, version 3 (CRYPTO-1 §3.4)
+## Noise handshake (CRYPTO-1 §3)
 
 | Item | Value |
 |---|---|
