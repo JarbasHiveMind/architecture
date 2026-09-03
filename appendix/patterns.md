@@ -52,7 +52,7 @@ multi-path tree from becoming a packet storm.
 ## Opaque payloads
 
 Across the specs, the inner payload is opaque to everything that merely
-carries it: a node in between does not read `INTERCOM` (CRYPTO-1 §5), routers don't
+carries it: a node in between does not read `INTERCOM` (CRYPTO-1 §4), routers don't
 rewrite wrapped envelopes (MSG-1 §4), and the bridge touches the
 Layer-1 payload only to inject the one authorized session mutation
 (BRIDGE-1 §5). Opacity is what makes the layers and the tiers

@@ -45,12 +45,7 @@ gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 `JSON-B64`, `JSON-URLSAFE-B64`, `JSON-B91`, `JSON-Z85B`, `JSON-Z85P`,
 `JSON-B32`, `JSON-HEX`.
 
-## Session ciphers (CRYPTO-1 §4, versions 0–2)
-
-`CHACHA20-POLY1305`, `AES-GCM` (AES-256-GCM). 12-byte unique IV per
-message; PBKDF2-SHA-256 key derivation for the password handshake.
-
-## Noise handshake, version 3 (CRYPTO-1 §3.4)
+## Noise handshake (CRYPTO-1 §3)
 
 | Item | Value |
 |---|---|
@@ -86,14 +81,13 @@ registered in POLICY-1 §6):
 | `source` / `destination` routing keys | Layer 1 | Message context, stamped by the bridge |
 | Mesh `route` / `source_peer` | Layer 2 | HiveMessage context |
 
-## Protocol versions (WIRE-1 §2)
+## Connection negotiation (WIRE-1 §2)
 
-| Version | Framing | Key exchange | Compression | Encryption |
-|---|---|---|---|---|
-| 0 | JSON | Pre-shared key | None | optional |
-| 1 | JSON | Password handshake | None | optional |
-| 2 | JSON or binary | Password handshake | Optional | optional |
-| 3 | JSON or binary | Noise handshake (CRYPTO-1 §3.4) | Optional | always |
+Every connection runs the mandatory Noise handshake (CRYPTO-1 §3);
+there is no protocol-version ladder and no version floor. Framing is
+settled by capability negotiation in the handshake — the text encoding
+(§3) and whether binary framing (§4) is available — and every
+post-handshake message is encrypted.
 
 ## Transport bindings (TRANSPORT-1)
 
