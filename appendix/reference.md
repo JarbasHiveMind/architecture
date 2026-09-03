@@ -81,14 +81,13 @@ registered in POLICY-1 §6):
 | `source` / `destination` routing keys | Layer 1 | Message context, stamped by the bridge |
 | Mesh `route` / `source_peer` | Layer 2 | HiveMessage context |
 
-## Protocol versions (WIRE-1 §2)
+## Connection negotiation (WIRE-1 §2)
 
-| Version | Framing | Key exchange | Compression | Encryption |
-|---|---|---|---|---|
-| 0 | JSON | Pre-shared key | None | optional |
-| 1 | JSON | Password handshake | None | optional |
-| 2 | JSON or binary | Password handshake | Optional | optional |
-| 3 | JSON or binary | Noise handshake (CRYPTO-1 §3.4) | Optional | always |
+Every connection runs the mandatory Noise handshake (CRYPTO-1 §3);
+there is no protocol-version ladder and no version floor. Framing is
+settled by capability negotiation in the handshake — the text encoding
+(§3) and whether binary framing (§4) is available — and every
+post-handshake message is encrypted.
 
 ## Transport bindings (TRANSPORT-1)
 

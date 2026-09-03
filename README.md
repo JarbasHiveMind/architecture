@@ -144,9 +144,8 @@ public, **every specification is Version 1**. The drafts are mutable
 and evolve in place. There are no compatibility classes or version
 increments yet. Version numbers, compatibility classes, and the
 "citable frozen state" discipline begin at public launch. Until then,
-changes may be committed directly. (The spec-document `Version` is
-distinct from the **HiveMind protocol version** negotiated on the
-wire: the deployed protocol has a real v0-v3 ladder that these V1
+changes may be committed directly. (The spec-document `Version` is a
+documentation-maturity marker, distinct from any wire mechanism the
 drafts describe.)
 
 Each change that alters normative content **SHOULD** add a

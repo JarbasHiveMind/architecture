@@ -10,9 +10,9 @@ on the Noise Protocol Framework — the session cipher and its use
 `INTERCOM` messages (§4).
 
 It builds on **HIVEMIND-MSG-1** (the `HANDSHAKE`, `HELLO`, and
-`INTERCOM` message types) and **HIVEMIND-WIRE-1** (the protocol version
-negotiated here). Encryption defined here is applied to the encoded
-bytes that **HIVEMIND-WIRE-1** produces.
+`INTERCOM` message types) and **HIVEMIND-WIRE-1** (the framing and
+encodings negotiated here). Encryption defined here is applied to the
+encoded bytes that **HIVEMIND-WIRE-1** produces.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 **MAY**, and **RECOMMENDED** are used as in RFC 2119.
@@ -107,13 +107,13 @@ The Noise handshake provides, in one exchange:
   Noise handshake hash `h`; any tampering with any handshake byte
   changes `h` on one side and aborts the handshake.
 
-The handshake requires the protocol version that carries it
-(**HIVEMIND-WIRE-1 §2**). `min_protocol_version` is a **floor, not an
-advertisement**: a server **MUST** reject a handshake that completes
-below its configured minimum, judged on the version the handshake
-actually performs — not merely refuse a node whose *declared*
-capability falls short. A floor that is only advertised is silently
-ignored by exactly the peer an operator raised it to exclude.
+The handshake is **mandatory on every connection**: there is no
+cleartext, pre-shared-key, or password alternative and no
+protocol-version ladder to negotiate down (**HIVEMIND-WIRE-1 §2**). A
+server **MUST** reject a peer that cannot complete the Noise
+handshake — for example one that offers no password, from which the PSK
+is derived (§3.4) — rather than fall back to any unencrypted or legacy
+exchange.
 
 Everything in this section is a property of the HiveMind layer.
 Transport-level security (e.g. TLS) remains an optional, complementary
@@ -185,12 +185,10 @@ encrypted `HELLO` becomes the first Noise **transport** message.
    immediately on connect: the server sends its public key (`pubkey`),
    peer identifier (`peer`), and node identifier (`node_id`).
 2. **Server states connection parameters** — `HANDSHAKE`, unencrypted:
-   the server advertises whether the handshake is mandatory, the
-   minimum and maximum protocol versions it supports
-   (`min_protocol_version`, `max_protocol_version`;
-   **HIVEMIND-WIRE-1 §2**), its supported Noise **patterns** and
-   **suites** (preference-ordered, §3.1), and the `encodings` it offers
-   (**HIVEMIND-WIRE-1 §3**).
+   the server advertises its supported Noise **patterns** and
+   **suites** (preference-ordered, §3.1), the `encodings` it offers and
+   whether it supports binary framing (`binarize`;
+   **HIVEMIND-WIRE-1 §2–§3**).
 3. **Node sends Noise message 1** — `HANDSHAKE`: the envelope names,
    in the clear, the node's **selected** pattern and suite (one of
    each, from the server's advertised lists — the Noise protocol name
@@ -225,8 +223,7 @@ Noise handshake with a **prologue** consisting of, in order: the exact
 envelope payload bytes of the server's cleartext `HELLO` (step 1), the
 exact envelope payload bytes of its cleartext parameter `HANDSHAKE`
 (step 2), and the node's selected Noise protocol name (step 3) as a
-UTF-8 string — thereby binding the advertised
-`min_protocol_version`/`max_protocol_version`, the offered
+UTF-8 string — thereby binding the offered
 pattern/suite/`encodings` lists, every other advertised parameter, and
 the node's cleartext selection into the handshake. The node's
 `encodings` list and the server's selection travel in Noise payloads
@@ -349,7 +346,7 @@ learns which nodes exist and which one connected when. A deployment
 that does not want that visible chooses a binding that does not expose
 it, or rotates keys.
 
-> A later protocol version **MAY** move credential presentation inside
+> A later revision **MAY** move credential presentation inside
 > the encrypted channel — the node would place the access key in its
 > encrypted `HELLO` (§3.3 step 7) and the transport would carry a
 > non-secret routing identifier only. Nothing implements this, and it
@@ -429,8 +426,8 @@ specifies it and nothing implements it.
   (§3.4);
 - treat authentication failure as a fatal, connection-rejecting error
   (§3.3);
-- reject a handshake completing below the configured
-  `min_protocol_version`, judged on the version actually performed
+- run the mandatory Noise handshake on every connection and reject any
+  peer that cannot complete it, with no cleartext or legacy fallback
   (§3);
 - encrypt all post-handshake traffic with the Noise transport
   `CipherState`s (§3.5);
@@ -460,7 +457,7 @@ specifies it and nothing implements it.
 
 - **HIVEMIND-MSG-1** — the `HANDSHAKE`, `HELLO`, and `INTERCOM` message
   types.
-- **HIVEMIND-WIRE-1** — the protocol version and encodings negotiated
+- **HIVEMIND-WIRE-1** — the framing and encodings negotiated
   in the handshake.
 - **HIVEMIND-NODE-1** — how `INTERCOM` and other types are routed
   across the mesh.

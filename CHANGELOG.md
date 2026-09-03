@@ -96,6 +96,26 @@ begin at public launch.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
 
+### 8
+
+- §2 — the connection protocol-version ladder (versions 0–3) is
+  **collapsed**. The lower versions carried the cleartext, pre-shared-key,
+  and password crypto modes that CRYPTO-1 removed, so there is no longer a
+  numeric connection or crypto version and no version floor to negotiate.
+  The section is retitled *Connection and capability negotiation*: every
+  connection runs the mandatory Noise handshake (CRYPTO-1 §3), and what a
+  connection may carry — the text encoding (§3) and whether binary framing
+  (§4) is available — is settled by **capability negotiation** in that
+  handshake, not by a version. A node sends only the encodings and frame
+  kinds the peer advertised.
+- §2, §4.1 — the per-frame **frame-format version** byte is kept and
+  restated as a **separate axis** from the connection: it versions the
+  binary frame layout, not the handshake. The frame bit-layout,
+  message-type table, payload tags, and compression are unchanged.
+- §1, §4, §7 — scope, the binary-frame preamble, and the conformance
+  lists are rephrased from "version 2 or higher" / "sub-version-2" to the
+  capability-negotiation and mandatory-handshake terms.
+
 ### 7
 
 - §4.2 — code **11** (`THIRDPRTY`) leaves the table with the type. The
@@ -189,6 +209,23 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
+
+### 10
+
+- §3 — the `min_protocol_version`/`max_protocol_version` floor and
+  advertisement, retained in draft 9 pending the WIRE-1 §2 decision, are
+  **removed**. With the version ladder collapsed (WIRE-1 §2) there is no
+  version to floor: the Noise handshake is mandatory on every connection,
+  and a server rejects any peer that cannot complete it, with no cleartext
+  or legacy fallback.
+- §3.3 — the parameter `HANDSHAKE` (step 2) no longer advertises
+  `min_protocol_version`/`max_protocol_version`; it advertises the Noise
+  patterns and suites, the offered `encodings`, and the `binarize`
+  capability. The prologue binding drops the version bounds and keeps the
+  offered pattern/suite/`encodings` lists.
+- §5 — the conformance floor bullet is replaced by the requirement to run
+  the mandatory handshake on every connection and reject any peer that
+  cannot complete it.
 
 ### 9
 

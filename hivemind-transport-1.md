@@ -85,7 +85,7 @@ an optional outer wrapper and nothing more.
 A node identifies itself to a transport at admission by presenting a
 credential (an access key). The transport looks the credential up and,
 on success, hands control to the handshake. How the credential is
-carried is **binding-specific** (§§3–6), at every protocol version.
+carried is **binding-specific** (§§3–6).
 
 The access key is a semi-public identifier rather than a secret
 (**HIVEMIND-CRYPTO-1 §3.6**): the secret that authenticates a
@@ -122,8 +122,8 @@ general-purpose implementation **SHOULD** support.
 - It is a **persistent, bidirectional** connection: once open, either
   side sends a frame at any time, and ordering is the socket's native
   FIFO.
-- The connecting peer presents its credential at connection open, at
-  every protocol version: it connects to
+- The connecting peer presents its credential at connection open: it
+  connects to
   `ws(s)://host:port` with a URL query parameter **`authorization`**
   whose value is `base64(useragent + ":" + access_key)`. No headers or
   first-message authentication are used. On success the node admits

@@ -30,14 +30,17 @@ rather than "mycroft-core") and omits `FAKECROFT` from the normative
 table as an implementation detail rather than an architectural role.
 Code comments should be de-Mycrofted to match.
 
-## Protocol-version naming
+## Protocol-version enum retained in code
 
-`ProtocolVersion` in `hivemind-core` enumerates `ZERO`/`ONE`/`TWO`.
-WIRE-1 §2 refers to these as versions 0/1/2 and frames version 2 as the
-one that *adds binary*, version 1 as the one that *adds the password
-handshake*, and version 0 as JSON-with-preshared-key. The code's inline
-comments map ONE → handshake and TWO → binary, consistent with the
-spec; no behavioural divergence, only naming style.
+`ProtocolVersion` in `hivemind-core` still enumerates
+`ZERO`/`ONE`/`TWO`/`THREE`. The spec no longer describes a
+protocol-version ladder: WIRE-1 §2 collapses it, because the Noise
+handshake (CRYPTO-1 §3) is the sole, mandatory key exchange and the
+former lower versions carried the removed cleartext and password
+mechanisms. The code enforces the collapse by rejecting any connection
+that cannot complete the Noise handshake; the remaining enum values are
+labels for that history, not a negotiated ladder. Not a behavioural
+divergence.
 
 ## `crypto_required` and unencrypted control
 
