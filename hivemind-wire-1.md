@@ -69,6 +69,14 @@ peer did not offer. A capability the peer did not advertise is
 unavailable on that connection; a node falls back to a mutually
 supported text encoding.
 
+The server also advertises `max_protocol_version` alongside these
+capabilities (**HIVEMIND-CRYPTO-1 §3.3** step 2). This is a one-way
+capability signal a version-aware node uses to decide whether the peer
+speaks the Noise handshake this spec requires — it is not the version
+ladder or version floor disclaimed above: the field is never negotiated
+down, and a peer that cannot complete the handshake is rejected no
+matter what value it advertised.
+
 Independently of this negotiation, a binary frame **MAY** carry its own
 optional per-frame **frame-format version** byte (§4.1). That byte
 versions the binary frame layout — a framing detail carried in the
