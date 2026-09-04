@@ -264,7 +264,55 @@ ciphertext lengths can recover the secret. An implementation
 
 ---
 
-## 7. Conformance
+## 7. Message segmentation over the Noise transport
+
+The Noise session (**HIVEMIND-CRYPTO-1 §3.5**) carries each encrypted
+message as one Noise transport message, and a single transport message
+holds at most **65535 bytes**, of which the AEAD tag consumes 16. A
+serialized message — a text encoding (§3) or a binary frame (§4) — that
+does not fit in one transport message is split into ordered **segments**
+and reassembled by the receiver. Segmentation is below the encoding
+layer: it applies to both text and binary framings, and a message that
+fits in one transport message is sent unsegmented.
+
+Each transport message begins with a one-byte **segment marker** that
+precedes the serialized bytes it carries:
+
+| Marker | Meaning |
+|--------|---------|
+| single-text | the whole message, a text encoding (§3) |
+| single-binary | the whole message, a binary frame (§4) |
+| first-text | the first segment of a segmented text message |
+| first-binary | the first segment of a segmented binary message |
+| more | a middle segment |
+| last | the final segment |
+
+A message that fits in one transport message is sent with a **single**
+marker and is byte-for-byte what an unsegmented implementation sends. A
+larger message is sent as a **first** segment (whose marker records
+whether the reassembled bytes are text or binary), zero or more **more**
+segments, and a **last** segment. A sender **MUST** keep each segment's
+payload within the transport-message limit, and — because the Noise
+nonce is strictly sequential (**HIVEMIND-CRYPTO-1 §3.5**) — **MUST**
+place all segments of one message on the wire contiguously and in order,
+never interleaving the segments of two messages on the same connection
+direction.
+
+A receiver reassembles in arrival (nonce) order: a **single** segment is
+the complete message; a **first** segment opens a reassembly buffer and
+records the text/binary kind; **more** and **last** segments append to
+it; the **last** segment completes the message, which is then decoded
+per its recorded kind. A receiver **MUST** reject, as a fatal transport
+error, a **more** or **last** segment that arrives with no open buffer,
+a **first** or **single** segment that arrives while a buffer is already
+open (the previous message never completed), and a reassembly that
+exceeds a bounded byte cap. The **cap** bounds the memory one message
+may force a receiver to allocate; its value is an implementation setting
+and is not negotiated.
+
+---
+
+## 8. Conformance
 
 ### An implementation **MUST**:
 
@@ -284,13 +332,19 @@ ciphertext lengths can recover the secret. An implementation
 - honour the binary payload tag (§5), treating unknown tags as
   `UNDEFINED`;
 - compress and decompress metadata and payload independently when the
-  compression flag is set (§6).
+  compression flag is set (§6);
+- segment a message that exceeds the Noise transport-message limit and
+  reassemble it in order, keeping each segment within the limit and the
+  segments of one message contiguous, and reject a malformed segment
+  sequence or an over-cap reassembly as a fatal transport error (§7).
 
 ### An implementation **MUST NOT**:
 
 - treat the text-encoding choice as a security property (§3);
 - send a binary frame whose 5-bit type code is unassigned (§4.2);
-- send a binary frame whose metadata block exceeds 255 bytes (§4.1).
+- send a binary frame whose metadata block exceeds 255 bytes (§4.1);
+- interleave the segments of two messages on one connection direction
+  (§7).
 
 ---
 

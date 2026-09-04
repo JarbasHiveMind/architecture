@@ -312,6 +312,16 @@ direction — encrypt **all** subsequent traffic:
   reserved maximum (2⁶⁴ − 1); before exhaustion it **MUST** either
   invoke the Noise `Rekey()` function (both peers rekeying the
   direction in lockstep) or close and re-establish the connection.
+- A single Noise transport message carries at most **65535 bytes**
+  (the Noise message-length limit), of which the AEAD tag consumes 16.
+  A serialized message larger than what one transport message can hold
+  is **segmented** across several consecutive transport messages and
+  reassembled by the receiver; the segment framing and reassembly rules
+  are defined in **HIVEMIND-WIRE-1 §7**. Because nonces are strictly
+  sequential, a sender **MUST** place all segments of one message on
+  the wire contiguously and in order for that direction — it **MUST
+  NOT** interleave the segments of two messages — and a receiver
+  reassembles in nonce order.
 - The session is **always encrypted**: `crypto_required` is implicitly
   true. Before `Split()`, a peer **MUST** accept only `HELLO` and
   `HANDSHAKE` messages; after `Split()`, a peer **MUST** reject any
