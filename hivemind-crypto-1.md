@@ -188,7 +188,12 @@ encrypted `HELLO` becomes the first Noise **transport** message.
    the server advertises its supported Noise **patterns** and
    **suites** (preference-ordered, §3.1), the `encodings` it offers and
    whether it supports binary framing (`binarize`;
-   **HIVEMIND-WIRE-1 §2–§3**).
+   **HIVEMIND-WIRE-1 §2–§3**). This step also carries
+   `max_protocol_version`, a capability hint a version-aware node reads
+   to decide whether the peer supports the Noise handshake at all; it
+   is not a version to negotiate down to, and a node that cannot
+   complete the handshake described in this section is rejected
+   regardless of that value (**HIVEMIND-WIRE-1 §2**).
 3. **Node sends Noise message 1** — `HANDSHAKE`: the envelope names,
    in the clear, the node's **selected** pattern and suite (one of
    each, from the server's advertised lists — the Noise protocol name
