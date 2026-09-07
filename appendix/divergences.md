@@ -107,16 +107,22 @@ at the end, so an answered persona query completes; a no-backend agent
 declines. Implementations should keep these two outcomes wire-distinct,
 as the spec requires.
 
-## WebSocket TLS defaults to an unverified certificate (TRANSPORT-1 §3)
+## WebSocket TLS defaults to a self-signed certificate (TRANSPORT-1 §2, §3)
 
-`hivemind-core` generates a self-signed certificate and
-`hivemind-bus-client` defaults to `self_signed=True`, which sets
-`cert_reqs=CERT_NONE` and disables the hostname check. Such a link is
-encrypted but unauthenticated, so it gives no protection against an
-active attacker on the path. TRANSPORT-1 §3 makes certificate
-verification a **SHOULD** for links that cross an untrusted network,
-not a conformance requirement. A deployment that wants the protection
-sets `self_signed=False` and provisions a verifiable certificate.
+Not a divergence. `hivemind-core` generates a self-signed certificate
+and `hivemind-bus-client` defaults to `self_signed=True`
+(`cert_reqs=CERT_NONE`, hostname check off). This is correct by design.
+HiveMind does not rely on TLS for its security. The Noise handshake
+mutually authenticates the peers against the site password and binds the
+cleartext HELLO and HANDSHAKE bytes into its transcript, so on-path
+tampering aborts the connection; its transport ciphers then resist replay
+by an active attacker (**HIVEMIND-CRYPTO-1 §3**, **TRANSPORT-1 §2**). A
+mesh therefore runs fully over plaintext `ws://` or over TLS with any
+certificate. TLS is complementary transport hardening a deployment MAY
+add — for example a reverse proxy that terminates a verifiable
+certificate — never a HiveMind conformance requirement. A deployment
+that also wants TLS-level peer authentication sets `self_signed=False`
+and provisions a verifiable certificate.
 
 ## MQTT topic segments carry the access key (TRANSPORT-1 §5)
 
@@ -164,16 +170,6 @@ clears every pin, and the anchor for a peer is set again from the first
 `HELLO` after the restart. The window in which a new key takes a pin
 reopens on each restart. A persistent store closes it.
 
-## A query answer can still fan out when the return path is unknown (NODE-1 §5)
-
-NODE-1 §5 requires an answer chunk to reach the originator only.
-`hivemind-core` now resolves the originator directly when it is a
-connected peer, and otherwise walks the recorded return-path hops
-(MSG-1 §5.1). When neither resolves it falls back to sending the chunk
-to every downstream node except the sender, so a peer that asked
-nothing can still receive another peer's answer. The fallback is the
-remaining divergence.
-
 ## Resolved
 
 Entries below were divergences and are not any more. They are kept so
@@ -210,3 +206,10 @@ a reader who remembers them does not go looking for the bug again.
   Withdrawn with the requirement: BRIDGE-1 §4 now specifies
   peer-chosen session ids pinned at `HELLO`, with server-side
   isolation of colliding peers, which is what the code does.
+- **A query answer fanned out when the return path was unknown**
+  (NODE-1 §5). `hivemind-core` binds every response to a server-recorded
+  return path: it resolves the originator directly when it is a
+  connected peer, else walks the recorded return-path hops (MSG-1 §5.1),
+  and drops a response it cannot authorize to that peer rather than
+  fanning it out. A peer that asked nothing no longer receives another
+  peer's answer. See `_route_query_response` in `hivemind_core/protocol.py`.
