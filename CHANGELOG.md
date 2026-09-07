@@ -96,6 +96,19 @@ begin at public launch.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
 
+### 9
+
+- §4.1 — the **metadata-block encoding** is now specified. The block was
+  defined only as a length-prefixed byte sequence, leaving its internal
+  encoding unstated; two conformant implementations could produce
+  incompatible bytes for the same message. It is now a UTF-8 JSON object
+  (`metadata_len` counts the on-wire, post-compression bytes). The
+  canonical empty form is `{}`, which a sender SHOULD emit and MAY replace
+  with a zero-length block; a receiver MUST accept both, and a block that
+  is not valid UTF-8 JSON is a malformed frame. Unknown members are
+  ignored, never rejected. Surfaced by the HIVEMIND-WIRE-1 conformance
+  runner (hivemind-spec-tools).
+
 ### 8
 
 - §2 — the connection protocol-version ladder (versions 0–3) is

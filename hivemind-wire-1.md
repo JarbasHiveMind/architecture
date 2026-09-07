@@ -158,6 +158,23 @@ the message type is `BINARY`, a bit-packed 4-bit **binary payload tag**
 (§5) immediately follows the metadata block. The **payload** then
 occupies **all remaining bits** of the frame.
 
+**Metadata-block encoding.** The metadata block is the UTF-8 encoding of
+a JSON object whose members are the key/value fields defined for the
+frame — for a `BINARY` frame, the fields its payload tag requires
+(**HIVEMIND-AUDIO-1 §5**). `metadata_len` counts the on-wire bytes of the
+block; when the compression flag is set those are the compressed bytes
+(§6), and the JSON encoding described here is of the block before that
+compression. A frame with no metadata fields carries the empty object
+`{}`, whose uncompressed length is two bytes: a sender **SHOULD** emit
+this canonical form, and **MAY** instead emit a zero-length block
+(`metadata_len` = 0) as a space optimization. A receiver **MUST** decode
+the block as a UTF-8 JSON object, and **MUST** treat a zero-length block
+as an equivalent empty field set without attempting to parse it; a block
+that (after decompression) is not a valid UTF-8 JSON object makes the
+frame malformed (§4.2). A receiver **MUST NOT** reject a frame for
+carrying metadata members it does not recognize; unknown members are
+ignored.
+
 The frame is byte-aligned at the **front**: a sender **MUST** prepend
 zero bits until the total frame length is a multiple of 8, and a
 receiver **MUST** skip leading zero bits until the first `1` bit, which
