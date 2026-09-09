@@ -225,6 +225,12 @@ begin at public launch.
 
 ### 10
 
+- §2 — a node is one application acting as a peer. Each application
+  **MUST** hold its own identity; two applications on one host under
+  one user **MUST NOT** present the same identifier or static key
+  pair; an identity store **MUST** default to a per-application
+  location keyed on a name the application supplies. Sharing is an
+  explicit provisioning choice.
 - §3 — the `min_protocol_version`/`max_protocol_version` floor and
   advertisement, retained in draft 9 pending the WIRE-1 §2 decision, are
   **removed**. With the version ladder collapsed (WIRE-1 §2) there is no
