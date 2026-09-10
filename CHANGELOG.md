@@ -441,6 +441,9 @@ defense-in-depth, never a dependency).**
 
 ### 8
 
+- §4 — the HTTP polling binding carries the access key on every
+  request as the `authorization` query parameter, the §3 value, with
+  the same recording caution. No header or body field carries it.
 - §4 — "a public relay" is restated as a publicly reachable node.
   Wording only.
 

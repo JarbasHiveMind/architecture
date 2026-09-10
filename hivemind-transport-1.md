@@ -166,6 +166,16 @@ for reach.
 - The peer **MUST** open a session before sending or polling, and close
   it when done; these correspond to the admit and disconnect points of
   §2.
+- The peer presents its credential on **every request**, session open
+  included, as a URL query parameter **`authorization`** whose value is
+  `base64(useragent + ":" + access_key)`, the same value the WebSocket
+  binding carries (§3). No header or body field carries it.
+
+  As in §3, a query string is recorded wherever URLs are recorded. The
+  access key in it is an identifier, not a key (§2), so those records
+  expose which node connected and when. A deployment that does not
+  want that record kept uses `https://` or a trusted overlay network.
+  Neither is required for conformance.
 - The peer **sends** a frame by submitting it; the node **enqueues**
   outbound frames and the peer **retrieves** them by polling. Text and
   binary frames are retrieved over distinct retrieval paths, binary
