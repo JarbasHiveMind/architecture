@@ -170,7 +170,12 @@ present:
   hops. The key is read from the **outer** envelope, so a node that
   builds a new envelope for the next hop **MUST** copy
   `target_site_id` onto it. A node that drops the key while relaying
-  makes the message undeliverable one hop later.
+  makes the message undeliverable one hop later. The rule governs
+  **routed** messages only — the wrapped types named above. A node that
+  receives a directly addressed `BUS` or `INTERCOM` frame **MUST**
+  ignore any `target_site_id` on it and deliver it normally: the sender
+  chose this node by choosing this connection, so there is no fan-out
+  for a site to restrict.
 - **`route`** — the ordered list of **hops** the message has traversed
   (§5.1).
 - **`query_id`**, **`originator_peer`**, **`responder_peer`**, and
