@@ -301,6 +301,7 @@ begin at public launch.
 - §5 — no normative change. The trust-anchor store of a conforming
   implementation is a runtime matter, and the known in-memory pin store
   is recorded in `appendix/divergences.md` instead of in the spec body.
+
 ### 5
 
 - §3.1 — `min_protocol_version` is a **floor, not an advertisement**. A
@@ -472,6 +473,7 @@ defense-in-depth, never a dependency).**
   internals: TLS mitigates the URL-credential exposure only when the
   client verifies the certificate, and a link that accepts an
   unverified certificate is encrypted but unauthenticated.
+
 ### 5
 
 - §2, §3 — the version-3 credential rule is restated as a requirement
@@ -584,6 +586,7 @@ defense-in-depth, never a dependency).**
 - §2 — the implementation-status note is removed from the normative
   text and recorded in `appendix/divergences.md`. The format-rejection
   requirement is unchanged.
+
 ### 4
 
 - §1, §7 — the conformance section is scoped. Servicing audio payloads
@@ -632,6 +635,7 @@ defense-in-depth, never a dependency).**
 - §3.1, §6 — the implementation-status notes are removed from the
   normative text and recorded in `appendix/divergences.md`. The
   requirements are unchanged.
+
 ### 4
 
 - §3.0 (new) — the backend interface is named. §2 and §3 described two
@@ -706,6 +710,7 @@ defense-in-depth, never a dependency).**
 - §5 — the implementation-status notes are removed from the normative
   text and recorded in `appendix/divergences.md`. The per-originator
   chunk routing and the originator watchdog are unchanged.
+
 ### 3
 
 - §4 — removed the claim that `HELLO` announcements travel the
@@ -793,6 +798,7 @@ defense-in-depth, never a dependency).**
   quoted an earlier draft in order to correct it are all gone. §2.4
   states directly what a rendezvous node is: a store-and-forward relay
   for `INTERCOM`, not a discovery method.
+
 ### 3
 
 - §2 table, §2.1 — removed the Beacon method. It described a
@@ -861,6 +867,7 @@ defense-in-depth, never a dependency).**
 - §4 — the implementation-status notes are removed from the normative
   text and recorded in `appendix/divergences.md`. The gate
   requirements are unchanged.
+
 ### 3
 
 - §4 — the binary hole is closed. The gate was defined purely in
@@ -930,6 +937,7 @@ defense-in-depth, never a dependency).**
 - §4, §4.1, §6 — the implementation-status notes are removed from the
   normative text and recorded in `appendix/divergences.md`. The
   session-fidelity and ordering requirements are unchanged.
+
 ### 3
 
 - §4 — the bridge mode is corrected. The old text required the server

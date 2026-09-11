@@ -103,6 +103,7 @@ conformance section. Open the document for the full picture. The
 tables above are only an index.
 
 **Reading order by role:**
+
 - *Building a satellite?* MSG-1, then WIRE-1, CRYPTO-1, DISCOVERY-1.
   Add AUDIO-1 if it streams voice.
 - *Writing a transport plugin?* TRANSPORT-1, then WIRE-1, MSG-1,
