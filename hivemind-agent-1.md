@@ -28,8 +28,9 @@ This specification defines:
   modes;
 - the **backend interface** (§3) — the calls a backend exposes, what a
   server does when the backend is unavailable, how a backend acts on a
-  `BUS` payload, and how its responses are confined to the originating
-  peer;
+  `BUS` payload, how its responses are confined to the originating
+  peer, and which identifiers target a satellite when the requesting
+  session has ended (§3.3);
 - **natural-language streaming** (§4) — the chunk-then-terminate
   contract behind `QUERY`/`CASCADE`, including the completion control
   message;
@@ -143,6 +144,58 @@ The same isolation holds one layer out, on the mesh: an answer to a
 that saw the request routes the answer. **HIVEMIND-MSG-1 §5.2** states
 that requirement in terms of the correlation keys.
 
+### 3.3 Targeting a satellite
+
+A response reaches the peer that asked for it while that peer is
+connected. A **scheduled** event is the case that does not fit: a
+satellite asks for an alarm, the connection ends, and the answer is
+produced after the satellite has reconnected under a new identity.
+This section defines the identifiers a backend targets in that case,
+and what the agent plugin holds to make it work.
+
+Three identifiers are available, from coarse and stable to exact and
+short-lived. A backend targets the **most exact identifier that is
+still valid**:
+
+1. **`site_id`** — every device at one site. Stable across reconnects.
+2. **`site_id` with `access_key`** — every device at one site admitted
+   under one credential. Stable across reconnects.
+3. **`session_id`** — one device. Exact, and valid only for the
+   connection it was minted on.
+
+`peer_id` is **not** on this ladder. A node assigns it per connection and keeps it to itself. It **MUST
+NOT** appear in a targeting field of any message.
+
+**The agent plugin owns the mapping.** The plugin **MUST** keep a
+mapping from the level-2 identifier, `site_id` with `access_key`, to
+the session that serves it. The plugin **MUST** update that mapping
+when a device reconnects. It **MUST NOT** place the level-2 identifier in
+any HiveMind envelope field: the mapping is internal to the plugin, and
+the wire continues to address a peer by its `source`/`destination`
+identity alone (**HIVEMIND-BRIDGE-1 §4**).
+
+The plugin **MUST NOT** change how a Layer-1 session id is derived.
+**HIVEMIND-BRIDGE-1 §4** derives it from the connection's own identity,
+and that derivation is unchanged by this section. The mapping defined
+here sits beside it and does not replace it.
+
+**Delivering a scheduled response.** A backend answering an event whose
+requesting session is still live **MUST** target that `session_id`,
+which is level 3 and reaches exactly the device that asked. When that
+session is gone, the backend **MAY** target level 2, and the plugin
+delivers to the session its mapping holds for that `site_id` and
+`access_key`.
+
+**What level 2 costs.** Two devices at one site admitted under one
+credential share a level-2 identifier and are told apart only at level
+3. A response delivered at level 2 therefore reaches both, and this is
+the one case where a peer receives a response generated for another
+peer. The isolation rule of §3.2 is narrowed exactly here and nowhere
+else: it holds absolutely at level 3, and at level 2 it holds between
+credentials rather than between devices. A deployment that needs a
+scheduled response confined to one device gives that device its own
+`access_key`.
+
 ---
 
 ## 4. Natural-language streaming
@@ -231,6 +284,9 @@ vanished intermediate node therefore delays a query, never strands it.
   Layer-1 bus connection for a peer (§2, §3.0);
 - stamp each emitted response's `destination` with the peer it is for,
   so the server can isolate responses per peer (§3);
+- target the most exact identifier still valid when answering a
+  scheduled event: the requesting `session_id` while it lives, and
+  `site_id` with `access_key` once it has ended (§3.3);
 - in query mode, produce ordered answer chunks and let the server relay
   them incrementally (§4.1);
 - decline rather than emit an empty answer when it cannot answer (§5).
@@ -239,6 +295,9 @@ vanished intermediate node therefore delays a query, never strands it.
 
 - deliver a backend response only to the peer(s) its `destination`
   names (§3);
+- keep a mapping from `site_id` with `access_key` to the session
+  that serves it, update it when a device reconnects, and keep that
+  identifier off the wire (§3.3);
 - relay query chunks incrementally and correlate them by query id
   (§4.1);
 - send `hive.query.complete` after the last chunk of an answered query,
@@ -260,6 +319,8 @@ vanished intermediate node therefore delays a query, never strands it.
 
 - emit a response without a `destination`, or addressed to a peer it is
   not answering (§3);
+- place a `peer_id` in a targeting field, or target level 2 while the
+  requesting session is still live (§3.3);
 - emit an empty answer in place of a decline (§5).
 
 ---

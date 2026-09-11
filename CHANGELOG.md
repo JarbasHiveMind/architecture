@@ -627,6 +627,28 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
 
+### 6
+
+- §3.3 (new) — the identifiers that target a satellite are specified as
+  a ladder: `site_id`, `site_id` with `access_key`, and `session_id`. A
+  backend targets the most exact one still valid. `peer_id` is internal
+  to the node that assigns it and **MUST NOT** appear in a targeting
+  field.
+- §3.3 — the agent plugin **MUST** hold a mapping from `site_id` with
+  `access_key` to the session that serves it, update it on reconnect,
+  and keep that identifier off the wire. Without it a
+  scheduled event answered after a reconnect has no route back to the
+  device that asked, and the answer disappears with no diagnostic.
+- §3.3 — the plugin **MUST NOT** change how a Layer-1 session id is
+  derived; **HIVEMIND-BRIDGE-1 §4** keeps that derivation.
+- §3.3 — the §3.2 isolation rule is narrowed for level-2 delivery
+  only: two devices at one site under one credential share a level-2
+  identifier, so a scheduled response sent at level 2 reaches both.
+  Confining it to one device is done by giving that device its own
+  `access_key`.
+- §6 — conformance gains the targeting duties for a backend and the
+  mapping duty for a server.
+
 ### 5
 
 - §3.1, §6 — the implementation-status notes are removed from the
