@@ -24,6 +24,8 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 This specification defines:
 
 - the **admission chain** (§2) — an ordered sequence of policies;
+- the **direction of admission** (§2.1) — the chain runs on inbound
+  messages only;
 - the **verdict and mutation model** (§3) — allow/deny and the typed
   changes a policy may apply;
 - the **message-type gate** (§4) — the first-in-chain, non-removable
@@ -97,6 +99,31 @@ it:
 Privilege is therefore a property of the **client**, not a bypass of
 the chain: a privileged client still crosses every policy, the
 message-type gate included.
+
+### 2.1 The chain is inbound only
+
+Admission runs in one direction. A node **MUST** run the chain over
+the messages a connected node sends it, on the path into its answering
+backend. A node **MUST NOT** run the chain over a message it sends to
+a connected node.
+
+A client authenticates to a server and the server admits what that
+client asks of it. A message the server sends downward is the server's
+own output, and a server that filtered its own output would be asking
+a policy whether it may answer its own client. The trust is implicit
+in the direction: a node accepts what the node above it sends, because
+it chose to connect to that node and authenticated with it
+(**HIVEMIND-CRYPTO-1**). A node that does not trust the node above it
+does not connect to it.
+
+The allowed-types whitelist has the same direction. §4 states that
+rule: the whitelist names what a client **MAY SEND** and never what it
+receives.
+
+This is the chain-level half of the rule **HIVEMIND-NODE-1 §3.3**
+states for the mesh: a node gates the connection, not the traffic it
+forwards, and it enforces origination permissions on what a downstream
+node originates.
 
 ---
 
@@ -254,8 +281,8 @@ message and this shape so a client needs one listener, not two.
 
 ### A server **MUST**:
 
-- pass every `BUS` message and `BINARY` payload through the chain
-  before the backend (§2);
+- pass every `BUS` message and `BINARY` payload a connected node sends
+  it through the chain before the backend (§2, §2.1);
 - apply earlier-policy mutations before later policies run (§2);
 - begin every chain with the non-removable, deny-by-default
   message-type gate (§4), and include the non-removable
@@ -279,6 +306,7 @@ message and this shape so a client needs one listener, not two.
 - expose a switch that makes the message-type gate fail open, or that
   turns fail-closed off for the chain as a whole (§5);
 - treat the allowed-types whitelist as a Layer-1 session field (§4);
+- run the chain over a message it sends to a connected node (§2.1);
 - filter a message it delivers to a client against that client's
   allowed-types whitelist (§4).
 

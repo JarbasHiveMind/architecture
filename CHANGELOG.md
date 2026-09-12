@@ -914,6 +914,18 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 7
+
+- §2.1 (new) — the **direction** of admission is stated. The chain runs
+  over what a connected node sends this node, on the path into the
+  answering backend, and a node **MUST NOT** run it over a message it
+  sends to a connected node. The rule was implicit in the word
+  "inbound" and in **HIVEMIND-NODE-1 §3.3**, and an implementation
+  could read the chain as symmetric. The allowed-types whitelist of §4
+  is not restated; §2.1 points at the §4 rule from draft 6.
+- §1, §7 — the scope list and the conformance bullets carry the
+  direction.
+
 ### 6
 
 - §4 — the allowed-types whitelist is stated to name the message types
