@@ -18,6 +18,17 @@ discovery as a Layer-2 concern — but it should be specified *after* a
 node actually advertises something beyond a site identifier, so the
 spec describes reality rather than guessing at it.
 
+## Durable device identity
+
+HIVEMIND-AGENT-1 §3.3 drops a response whose `destination` names a peer
+that holds no connection any more, and logs it. A delayed event a
+device asked for therefore does not reach that device after it
+reconnects, because the peer identity on the response is per
+connection and the credential is shared by every device at a site. The
+missing piece is an identity that names the device across
+connections. It is a decision about what the wire carries, so no
+mechanism is specified here until one is chosen.
+
 ## Raw-audio format completeness (HIVEMIND-AUDIO-1)
 
 AUDIO-1 §2 pins the **default** PCM format (16 kHz / 16-bit / mono) and
