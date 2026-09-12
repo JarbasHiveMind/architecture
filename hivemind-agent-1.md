@@ -28,8 +28,8 @@ This specification defines:
   modes;
 - the **backend interface** (§3) — the calls a backend exposes, what a
   server does when the backend is unavailable, how a backend acts on a
-  `BUS` payload, and how its responses are confined to the originating
-  peer;
+  `BUS` payload, how its responses are confined to the originating
+  peer, and what happens to a response whose peer is gone;
 - **natural-language streaming** (§4) — the chunk-then-terminate
   contract behind `QUERY`/`CASCADE`, including the completion control
   message;
@@ -143,6 +143,38 @@ The same isolation holds one layer out, on the mesh: an answer to a
 that saw the request routes the answer. **HIVEMIND-MSG-1 §5.2** states
 that requirement in terms of the correlation keys.
 
+### 3.3 A response whose peer is gone
+
+A response can name a peer that holds no connection any more. The
+ordinary case is a delayed Layer-1 event: the peer asked for it
+earlier, reconnected since, and the `destination` on the response is
+its former connection identity.
+
+§3.2 settles the delivery: such a response names no peer of this
+server, so the server delivers it to no peer. This section states what
+the server owes the operator instead, and forbids the substitution an
+implementer reaches for.
+
+- The server **MUST NOT** select a different peer to receive the
+  response by any identity other than the `destination` — in
+  particular not by a shared session namespace, a shared credential,
+  or a shared site. Two peers that present one credential are two
+  peers, and §3.2 forbids one of them receiving a response generated
+  for the other.
+- The server **MUST** log the undelivered response at **WARNING**,
+  naming the `destination` it could not resolve, and the session when
+  the response carries one. This is a diagnostic obligation on the
+  server and not a wire conformance point, because no peer can observe
+  it. The reasoning of §3.1 holds with the originator out of reach: the
+  log is the only place the loss can appear.
+- The server **MUST NOT** send an error to any other peer in the
+  originator's place.
+
+A deployment that needs a delayed event to reach the device that asked
+for it across a reconnect needs a durable identity for the device.
+This version defines no such identity, and `appendix/gaps.md` records
+the gap. Until it exists, the response is dropped and logged.
+
 ---
 
 ## 4. Natural-language streaming
@@ -247,7 +279,9 @@ vanished intermediate node therefore delays a query, never strands it.
 - accept both decline signals: a first yielded item of `None`, and a
   raised `NotImplementedError` (§3.0);
 - return an explicit error to the originating peer when the backend is
-  unavailable, rather than drop the message (§3.1).
+  unavailable, rather than drop the message (§3.1);
+- deliver a response whose `destination` resolves to no connected peer
+  to no other peer (§3.3).
 
 ### An originator **MUST**:
 

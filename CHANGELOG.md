@@ -627,6 +627,29 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
 
+### 6
+
+- §3.3 (new) — the disposition of a response whose `destination` names
+  no connected peer was unstated. §3.2 already required such a
+  response to reach no peer, but said nothing about the trace it
+  leaves, and an implementer holding a delayed event for a device that
+  reconnected fills the silence by choosing another peer. The server
+  now **MUST NOT** select a recipient by a shared session namespace,
+  credential or site, **MUST** log the undelivered response at
+  **WARNING** with the `destination` and, when the response carries
+  one, the session, and **MUST NOT** send an error to another peer in
+  the originator's place. No wire behaviour changes: no field, message
+  or topic is added. The log is stated as a diagnostic obligation on
+  the server rather than a wire conformance point, because no peer can
+  observe it.
+- §1, §6 — the scope list and the server conformance list carry §3.3.
+  The conformance item states the observable half, that the response
+  reaches no other peer.
+- `appendix/gaps.md` — durable device identity is recorded as a gap.
+  A delayed event cannot reach the device that asked for it across a
+  reconnect, because the peer identity is per connection and the
+  credential is shared by the devices at a site.
+
 ### 5
 
 - §3.1, §6 — the implementation-status notes are removed from the
