@@ -162,6 +162,14 @@ property of the *client's mesh credentials*, **not** a Layer-1 session
 field, and **MUST NOT** be confused with the session restrictions a
 backend-specific mutation may inject (**HIVEMIND-BRIDGE-1 §5**).
 
+The whitelist names the message types a client **MAY SEND**. It governs
+admission of messages **from** that client and nothing else. A server
+**MUST NOT** filter a message it delivers **to** a client against that
+client's whitelist. What a client receives is decided by routing
+(**HIVEMIND-MSG-1 §5**), not by the client's whitelist. A client whose
+whitelist omits a reply type, such as `speak`, still receives that
+reply.
+
 ### 4.1 The reserved-session gate
 
 A second component is likewise always present and cannot be removed: a
@@ -270,7 +278,9 @@ message and this shape so a client needs one listener, not two.
 - make the message-type gate optional or reorder it (§4, §5);
 - expose a switch that makes the message-type gate fail open, or that
   turns fail-closed off for the chain as a whole (§5);
-- treat the allowed-types whitelist as a Layer-1 session field (§4).
+- treat the allowed-types whitelist as a Layer-1 session field (§4);
+- filter a message it delivers to a client against that client's
+  allowed-types whitelist (§4).
 
 ---
 

@@ -9,7 +9,7 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
-### 8
+### 10
 
 - §5 — the `target_site_id` rule is stated as governing **routed**
   messages only. A node **MUST** ignore the key on a directly
@@ -19,6 +19,27 @@ begin at public launch.
   two readings of the delivery rule were constructible and an
   implementer could not conform by reading. There is no refusal on the
   direct path, so nothing reports one.
+
+### 9
+
+- §5 — the text now states what a node does when `target_site_id` is
+  not set on a `BROADCAST`, `PROPAGATE`, or `ESCALATE`. The node relays
+  the envelope, and it **MUST NOT** deliver the inner `BUS` message to
+  its bus. An unset key does not mean "every site". This records the
+  behaviour of hivemind-core and hivemind-websocket-client. The wire does not
+  change. A sender reaches a bus with the site, or with a direct `BUS`
+  frame addressed in `target_peers`. `target_peers` on a routing
+  envelope does not cause delivery.
+- §6 — the **MUST NOT** list gains the matching bullet.
+
+### 8
+
+- §5 — a site identifier is stated to be self-declared and a **routing
+  key**, not an authorisation boundary. A server **MUST NOT** select
+  the recipient of a `BUS` message by it. A `BUS` message for one peer
+  is addressed through `target_peers`. Site targeting gives no
+  confidentiality.
+- §6 — the **MUST NOT** list gains the matching bullet.
 
 ### 7
 
@@ -106,6 +127,18 @@ begin at public launch.
 - Initial draft.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
+
+### 10
+
+- §4.1 — a receiver **MUST** reject a frame whose metadata block is not
+  a valid UTF-8 JSON object after decompression. The condition was
+  stated without a consequence, where §4.2 and §7 each pair "malformed"
+  with an explicit reject. §8 gains the matching conformance bullet so
+  the duty is testable.
+- §4.1 — the citation for that condition pointed at §4.2, which assigns
+  the 5-bit message-type codes and whose malformed rule covers an
+  unassigned code. No section states a general rejection rule, so the
+  pointer is removed and the sentence carries its own duty.
 
 ### 9
 
@@ -236,6 +269,12 @@ begin at public launch.
 
 ### 10
 
+- §2 — a node is one application acting as a peer. Each application
+  **MUST** hold its own identity; two applications on one host under
+  one user **MUST NOT** present the same identifier or static key
+  pair; an identity store **MUST** default to a per-application
+  location keyed on a name the application supplies. Sharing is an
+  explicit provisioning choice.
 - §3 — the `min_protocol_version`/`max_protocol_version` floor and
   advertisement, retained in draft 9 pending the WIRE-1 §2 decision, are
   **removed**. With the version ladder collapsed (WIRE-1 §2) there is no
@@ -452,6 +491,9 @@ defense-in-depth, never a dependency).**
 
 ### 8
 
+- §4 — the HTTP polling binding carries the access key on every
+  request as the `authorization` query parameter, the §3 value, with
+  the same recording caution. No header or body field carries it.
 - §4 — "a public relay" is restated as a publicly reachable node.
   Wording only.
 
@@ -637,6 +679,29 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
+
+### 6
+
+- §3.3 (new) — the disposition of a response whose `destination` names
+  no connected peer was unstated. §3.2 already required such a
+  response to reach no peer, but said nothing about the trace it
+  leaves, and an implementer holding a delayed event for a device that
+  reconnected fills the silence by choosing another peer. The server
+  now **MUST NOT** select a recipient by a shared session namespace,
+  credential or site, **MUST** log the undelivered response at
+  **WARNING** with the `destination` and, when the response carries
+  one, the session, and **MUST NOT** send an error to another peer in
+  the originator's place. No wire behaviour changes: no field, message
+  or topic is added. The log is stated as a diagnostic obligation on
+  the server rather than a wire conformance point, because no peer can
+  observe it.
+- §1, §6 — the scope list and the server conformance list carry §3.3.
+  The conformance item states the observable half, that the response
+  reaches no other peer.
+- `appendix/gaps.md` — durable device identity is recorded as a gap.
+  A delayed event cannot reach the device that asked for it across a
+  reconnect, because the peer identity is per connection and the
+  credential is shared by the devices at a site.
 
 ### 5
 
@@ -846,6 +911,15 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
+
+### 6
+
+- §4 — the allowed-types whitelist is stated to name the message types
+  a client **MAY SEND**. It governs admission of messages from that
+  client only. A server **MUST NOT** filter a message it delivers to a
+  client against that client's whitelist. Routing decides what a client
+  receives.
+- §7 — the **MUST NOT** list gains the matching bullet.
 
 ### 5
 
