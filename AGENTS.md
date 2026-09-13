@@ -59,8 +59,8 @@ Organization hard rules (state and obey, briefly):
 - Branches: work on `dev`, stable is `master`. **Never `main`.**
 - This repo ships no `version.py`. The general rule still holds: never
   hand-edit version files. Here, **spec versions are different** — each
-  spec carries its own `Version` field, bumped manually in the PR that
-  changes its normative content (see README "Contributing").
+  spec carries its own `Version` field, a documentation-maturity marker
+  (see README "Versioning and status").
 - New repos are private by default; never make a source repo public
   without asking.
 - Commit identity: `JarbasAi <jarbasai@mailfence.com>`.
@@ -69,15 +69,18 @@ Organization hard rules (state and obey, briefly):
 - No meta-commentary: describe current state only — no history, no
   dates, no "before times". Specs are prescriptive, not descriptive.
 
-Repo-specific contribution rules (from README):
+Repo-specific contribution rules (from README "Versioning and status"):
 
-- Specifications are versioned documents, not living wikis. **Every
-  change to normative content MUST be a pull request, never a direct
-  commit.**
-- A PR altering normative content MUST bump that spec's `Version` field
-  in its header AND add a matching `CHANGELOG.md` entry.
+- Until the repository is public, **every specification is Version 1**.
+  The drafts evolve in place, with no compatibility classes and no
+  version increments. Version numbers, compatibility classes, and the
+  citable frozen state begin at public launch.
+- Each change that alters normative content **SHOULD** add a matching
+  `CHANGELOG.md` entry.
 - PRs touching only non-normative material (`APPENDIX.md`, `appendix/`,
   `GLOSSARY.md`, `README.md`, examples) do not need a version bump.
+- How changes land (feature branch, draft PR into `dev`, one commit) is
+  set by the working agreement below.
 
 ## Working agreement (org-wide law)
 
