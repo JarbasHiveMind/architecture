@@ -171,6 +171,14 @@ present:
   builds a new envelope for the next hop **MUST** copy
   `target_site_id` onto it. A node that drops the key while relaying
   makes the message undeliverable one hop later.
+
+  A node declares its own site identifier, and nothing binds it to the
+  node's credentials. A site identifier is therefore a **routing key**,
+  not an authorisation boundary. A server **MUST NOT** select the
+  recipient of a `BUS` message by a site identifier: a `BUS` message
+  addressed to one peer is addressed by that peer's identifier in
+  `target_peers`. Site targeting gives no confidentiality, because
+  every node on the path of a routing message receives its envelope.
 - **`route`** — the ordered list of **hops** the message has traversed
   (§5.1).
 - **`query_id`**, **`originator_peer`**, **`responder_peer`**, and
@@ -327,7 +335,9 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - key loop detection on a per-connection peer name (§5.1);
 - make a delivery decision from a hop's `targets` list (§5.1);
 - relay a message it has rejected or failed to authenticate (§5.1);
-- treat an envelope marked `is_response` as a fresh request (§5.2).
+- treat an envelope marked `is_response` as a fresh request (§5.2);
+- select the recipient of a `BUS` message by a site identifier, or
+  treat a site identifier as an authorisation boundary (§5).
 
 ---
 
