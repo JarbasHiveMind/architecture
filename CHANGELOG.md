@@ -105,6 +105,18 @@ begin at public launch.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
 
+### 10
+
+- §4.1 — a receiver **MUST** reject a frame whose metadata block is not
+  a valid UTF-8 JSON object after decompression. The condition was
+  stated without a consequence, where §4.2 and §7 each pair "malformed"
+  with an explicit reject. §8 gains the matching conformance bullet so
+  the duty is testable.
+- §4.1 — the citation for that condition pointed at §4.2, which assigns
+  the 5-bit message-type codes and whose malformed rule covers an
+  unassigned code. No section states a general rejection rule, so the
+  pointer is removed and the sentence carries its own duty.
+
 ### 9
 
 - §4.1 — the **metadata-block encoding** is now specified. The block was

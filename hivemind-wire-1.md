@@ -171,9 +171,9 @@ this canonical form, and **MAY** instead emit a zero-length block
 the block as a UTF-8 JSON object, and **MUST** treat a zero-length block
 as an equivalent empty field set without attempting to parse it; a block
 that (after decompression) is not a valid UTF-8 JSON object makes the
-frame malformed (§4.2). A receiver **MUST NOT** reject a frame for
-carrying metadata members it does not recognize; unknown members are
-ignored.
+frame malformed, and a receiver **MUST** reject it. A receiver **MUST
+NOT** reject a frame for carrying metadata members it does not
+recognize; unknown members are ignored.
 
 The frame is byte-aligned at the **front**: a sender **MUST** prepend
 zero bits until the total frame length is a multiple of 8, and a
@@ -344,6 +344,8 @@ and is not negotiated.
 - encode and decode the binary frame exactly as in §4.1, including the
   front zero-padding to byte alignment, and reject frames whose
   frame-format version it does not implement (§4.1);
+- reject a frame whose metadata block, after decompression, is not a
+  valid UTF-8 JSON object (§4.1);
 - map message types to their 5-bit codes per §4.2 and reject
   unassigned codes;
 - honour the binary payload tag (§5), treating unknown tags as
