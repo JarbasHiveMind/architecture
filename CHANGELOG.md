@@ -15,8 +15,10 @@ begin at public launch.
   not set on a `BROADCAST`, `PROPAGATE`, or `ESCALATE`. The node relays
   the envelope, and it **MUST NOT** deliver the inner `BUS` message to
   its bus. An unset key does not mean "every site". This records the
-  behaviour of hivemind-core and hivemind-bus-client. The wire does not
-  change.
+  behaviour of hivemind-core and hivemind-websocket-client. The wire does not
+  change. A sender reaches a bus with the site, or with a direct `BUS`
+  frame addressed in `target_peers`. `target_peers` on a routing
+  envelope does not cause delivery.
 - §6 — the **MUST NOT** list gains the matching bullet.
 
 ### 8
