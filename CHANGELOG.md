@@ -19,6 +19,8 @@ begin at public launch.
   two readings of the delivery rule were constructible and an
   implementer could not conform by reading. There is no refusal on the
   direct path, so nothing reports one.
+- §6 — the "A node **MUST**" list names the same rule for a directly
+  addressed `BUS` or `INTERCOM` frame.
 
 ### 9
 
