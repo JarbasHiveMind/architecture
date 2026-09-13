@@ -193,6 +193,13 @@ present:
   or an `ESCALATE`, `target_peers` does not cause delivery of the inner
   `BUS` message. This rule is about the inner `BUS` message only. It
   does not change how a node handles an inner `PING` or `INTERCOM`.
+
+  The `target_site_id` rules in this item govern **routed** messages
+  only, the wrapped types named above. A node that receives a directly
+  addressed `BUS` or `INTERCOM` frame **MUST** ignore any
+  `target_site_id` on it and deliver it normally: the sender chose this
+  node by choosing this connection, so there is no fan-out for a site
+  to restrict.
 - **`route`** — the ordered list of **hops** the message has traversed
   (§5.1).
 - **`query_id`**, **`originator_peer`**, **`responder_peer`**, and
@@ -335,6 +342,8 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - copy `target_site_id` onto any new envelope it builds while relaying,
   and deliver a site-targeted inner message to its own bus only when
   the site identifier matches (§5);
+- deliver a directly addressed `BUS` or `INTERCOM` frame without regard
+  to any `target_site_id` on it (§5);
 - route an envelope marked `is_response` back toward its
   `originator_peer`, and carry `query_id`, `originator_peer`, and
   `is_response` unchanged (§5.2).

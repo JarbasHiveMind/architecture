@@ -9,6 +9,19 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 10
+
+- §5 — the `target_site_id` rule is stated as governing **routed**
+  messages only. A node **MUST** ignore the key on a directly
+  addressed `BUS` or `INTERCOM` frame and deliver the frame normally.
+  §4 fixes "inner message" as the nested envelope of a routing type,
+  while §1 uses the same phrase for the payload of a direct frame, so
+  two readings of the delivery rule were constructible and an
+  implementer could not conform by reading. There is no refusal on the
+  direct path, so nothing reports one.
+- §6 — the "A node **MUST**" list names the same rule for a directly
+  addressed `BUS` or `INTERCOM` frame.
+
 ### 9
 
 - §5 — the text now states what a node does when `target_site_id` is
