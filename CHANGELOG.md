@@ -9,6 +9,15 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 8
+
+- §5 — a site identifier is stated to be self-declared and a **routing
+  key**, not an authorisation boundary. A server **MUST NOT** select
+  the recipient of a `BUS` message by it. A `BUS` message for one peer
+  is addressed through `target_peers`. Site targeting gives no
+  confidentiality.
+- §6 — the **MUST NOT** list gains the matching bullet.
+
 ### 7
 
 - §3 — the `THIRDPRTY` type is **removed** from the registry. No node,
@@ -858,6 +867,15 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
+
+### 6
+
+- §4 — the allowed-types whitelist is stated to name the message types
+  a client **MAY SEND**. It governs admission of messages from that
+  client only. A server **MUST NOT** filter a message it delivers to a
+  client against that client's whitelist. Routing decides what a client
+  receives.
+- §7 — the **MUST NOT** list gains the matching bullet.
 
 ### 5
 
