@@ -9,6 +9,16 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 9
+
+- §5 — the text now states what a node does when `target_site_id` is
+  not set on a `BROADCAST`, `PROPAGATE`, or `ESCALATE`. The node relays
+  the envelope, and it **MUST NOT** deliver the inner `BUS` message to
+  its bus. An unset key does not mean "every site". This records the
+  behaviour of hivemind-core and hivemind-bus-client. The wire does not
+  change.
+- §6 — the **MUST NOT** list gains the matching bullet.
+
 ### 8
 
 - §5 — a site identifier is stated to be self-declared and a **routing
