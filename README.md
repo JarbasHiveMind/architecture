@@ -64,10 +64,10 @@ here, that divergence is a **bug in the implementation**, not in the
 specification.
 
 Anyone is free to **adopt** these specifications and free to **propose
-changes** to them through a pull request (see [contributing] below).
+changes** to them through a pull request (see [versioning and status] below).
 Adoption is voluntary. Conformance, once adopted, is not.
 
-[contributing]: #contributing
+[versioning and status]: #versioning-and-status
 
 ---
 
