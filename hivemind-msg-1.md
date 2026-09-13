@@ -171,6 +171,28 @@ present:
   builds a new envelope for the next hop **MUST** copy
   `target_site_id` onto it. A node that drops the key while relaying
   makes the message undeliverable one hop later.
+
+  A node declares its own site identifier, and nothing binds it to the
+  node's credentials. A site identifier is therefore a **routing key**,
+  not an authorisation boundary. A server **MUST NOT** select the
+  recipient of a `BUS` message by a site identifier: a `BUS` message
+  addressed to one peer is addressed by that peer's identifier in
+  `target_peers`. Site targeting gives no confidentiality, because
+  every node on the path of a routing message receives its envelope.
+
+  When `target_site_id` is not set, or is empty, on a `BROADCAST`, a
+  `PROPAGATE`, or an `ESCALATE`, no site identifier is equal to it.
+  A node **MUST NOT** deliver the inner `BUS` message of that envelope
+  to its Layer-1 bus. The node still relays the envelope under the
+  rules of its outer type. An unset key does not mean "every site".
+
+  A sender that wants a `BUS` message on the bus of a node sets that
+  node's site identifier on the routing envelope. The other route is a
+  direct `BUS` frame, not wrapped in a routing type, addressed by the
+  node's identifier in `target_peers`. On a `BROADCAST`, a `PROPAGATE`,
+  or an `ESCALATE`, `target_peers` does not cause delivery of the inner
+  `BUS` message. This rule is about the inner `BUS` message only. It
+  does not change how a node handles an inner `PING` or `INTERCOM`.
 - **`route`** — the ordered list of **hops** the message has traversed
   (§5.1).
 - **`query_id`**, **`originator_peer`**, **`responder_peer`**, and
@@ -327,7 +349,12 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - key loop detection on a per-connection peer name (§5.1);
 - make a delivery decision from a hop's `targets` list (§5.1);
 - relay a message it has rejected or failed to authenticate (§5.1);
-- treat an envelope marked `is_response` as a fresh request (§5.2).
+- treat an envelope marked `is_response` as a fresh request (§5.2);
+- deliver to its own bus the inner `BUS` message of a `BROADCAST`,
+  `PROPAGATE`, or `ESCALATE` that has no `target_site_id`, or an empty
+  one (§5);
+- select the recipient of a `BUS` message by a site identifier, or
+  treat a site identifier as an authorisation boundary (§5).
 
 ---
 

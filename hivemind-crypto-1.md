@@ -75,6 +75,18 @@ static key (§3.5) still matches on reconnection. The Noise static key
 Identity establishes *who a node is*. It is independent of any
 per-connection session key, which is ephemeral (§3.5).
 
+A node is one application acting as a peer, not the user or the
+host that runs it. Each application **MUST** hold an identity of its
+own: two applications on one host under one user account are two
+nodes, and they **MUST NOT** present the same identifier or the same
+static key pair, because pinning (§3.5) and the PSK cache key on the
+identity presented and cannot tell them apart. An implementation
+that stores identities for its caller **MUST** locate them per
+application by default, keyed on a name the application supplies,
+and **MUST NOT** default to a location shared by every application
+of the same user. Sharing one identity across applications is a
+provisioning choice a deployer makes explicitly, never a default.
+
 ---
 
 ## 3. The handshake

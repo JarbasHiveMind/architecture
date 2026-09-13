@@ -10,7 +10,7 @@ to each other and what their data shapes mean. The specs are written
 generically, so any tool, in any language, over any transport, can
 implement them.
 
-### What HiveMind is
+## What HiveMind is
 
 HiveMind is a **protocol and a mesh**, not a product. Lightweight
 **satellite** devices connect to a **server** over an authenticated,
@@ -64,10 +64,9 @@ here, that divergence is a **bug in the implementation**, not in the
 specification.
 
 Anyone is free to **adopt** these specifications and free to **propose
-changes** to them through a pull request (see [versioning and status] below).
+changes** to them through a pull request (see
+[Versioning and status](#versioning-and-status) below).
 Adoption is voluntary. Conformance, once adopted, is not.
-
-[versioning and status]: #versioning-and-status
 
 ---
 
