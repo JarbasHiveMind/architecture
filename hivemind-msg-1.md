@@ -195,8 +195,8 @@ present:
   does not change how a node handles an inner `PING` or `INTERCOM`.
 
   The `target_site_id` rules in this item govern **routed** messages
-  only, the wrapped types named above. A node that receives a directly addressed `BUS` or `INTERCOM` frame **MUST**
-  ignore any `target_site_id` on it and deliver it normally: the sender
+  only, the wrapped types named above. A node that receives a directly
+  addressed `BUS` or `INTERCOM` frame **MUST** ignore any `target_site_id` on it and deliver it normally: the sender
   chose this node by choosing this connection, so there is no fan-out
   for a site to restrict.
 - **`route`** — the ordered list of **hops** the message has traversed
