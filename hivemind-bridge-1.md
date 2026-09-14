@@ -32,7 +32,7 @@ This specification defines:
 - the **two-layer model** (§2) — HiveMind as Layer-2 over a voice OS as
   Layer-1;
 - **identity mapping** (§3) — turning a mesh peer into an addressable
-  Layer-1 `source`;
+  Layer-1 `source`, and the Layer-1 key that targets a site (§3.4);
 - **session fidelity** (§4) — who names the `session_id`, how peers
   are kept apart, and how the session contents cross the bridge;
 - **mutation injection** (§5) — applying admission decisions as session
@@ -105,6 +105,45 @@ that is meaningless to the mesh peer before relaying.
 The server **MAY** overwrite the `source` of outbound messages with a
 single generic assistant identity, hiding the mesh's internal
 structure from peers, as permitted by **OVOS-BRIDGE-1 §3.2**.
+
+### 3.4 Outbound site-targeted routing
+
+A Layer-1 sender can not name a mesh peer: a peer identifier is
+per-connection and it changes when the peer reconnects. A site
+identifier is stable and a sender knows it. **HIVEMIND-MSG-1 §5**
+defines what the mesh does with one. This section binds it to a
+Layer-1 key.
+
+The server **MUST** read the Layer-1 context key `target_site_id` on an
+outbound message. When the key is set and is not empty, the server
+**MUST** deliver the message by the routed form of **HIVEMIND-MSG-1
+§5**: wrap the Layer-1 message in a `BROADCAST`, a `PROPAGATE`, or an
+`ESCALATE`, copy the value onto the `target_site_id` of that envelope,
+and send it under the rules of the outer type. The named site then
+receives the message over any number of hops, and a node at another
+site relays the envelope but does not deliver the inner message.
+
+The server **MUST NOT** select the peers of a direct `BUS` frame by
+comparing the key to the site identifier each connection declared at
+`HELLO`. **HIVEMIND-MSG-1 §5** forbids this, and it delivers a
+different result: a direct frame reaches only a peer connected to this
+server, while the routed form reaches the site across the mesh.
+
+The two keys are independent and a message may carry both. The server
+**MUST** apply §3.2 to `destination` and this section to
+`target_site_id`, and a message that carries both is delivered by
+both paths.
+
+A site identifier is a routing key, not an authorisation boundary
+(**HIVEMIND-MSG-1 §5**). A server **MUST NOT** read it as permission
+to reach a peer that its admission chain (**HIVEMIND-POLICY-1**) does
+not permit.
+
+When an outbound message names no active peer in `destination` and
+sets no `target_site_id`, the server sends nothing. It **SHOULD** log
+that the message was not delivered, with the `destination` value it
+read. A silent drop makes a misaddressed message very hard to
+diagnose.
 
 ---
 
@@ -279,6 +318,8 @@ is a conformance failure.
   (§2);
 - stamp a unique Layer-1 `source` per peer (§3.1) and route outbound
   Layer-1 messages by `destination` (§3.2);
+- deliver an outbound message that carries a `target_site_id` by the
+  routed form of **HIVEMIND-MSG-1 §5** (§3.4);
 - translate a **non-admin** connection's session at the boundary: derive a
   Layer-1 session id unique across live connections, stamp it on every
   inbound payload, and map it back to the name the client used on every
@@ -301,6 +342,7 @@ is a conformance failure.
 
 - alter the opaque Layer-1 payload except by the authorized session
   mutation of §5;
+- select the peers of a direct `BUS` frame by a site identifier (§3.4);
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
 - reshape or drop session fields it does not understand (§4);
