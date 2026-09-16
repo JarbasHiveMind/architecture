@@ -997,6 +997,20 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
 
+### 6
+
+- §3.4 — new. The Layer-1 context key `target_site_id` is bound to the
+  mesh field of the same name. A server **MUST** deliver an outbound
+  message that carries the key by the routed form of **HIVEMIND-MSG-1
+  §5**, and **MUST NOT** select the peers of a direct `BUS` frame by a
+  site identifier. **HIVEMIND-MSG-1 §5.2** points at §3 for the
+  relationship between mesh identity and Layer-1 routing keys, and §3
+  named only `source` and `destination`, so a Layer-1 sender had no
+  specified way to address a site. The wire does not change:
+  `target_site_id` is already an envelope field. §3.4 also asks for a
+  log line when an outbound message reaches no peer and names no site.
+- §1, §7 — the scope list and the conformance lists name §3.4.
+
 ### 5
 
 - §4 — resolved in favour of the implementation: the peer **chooses**
