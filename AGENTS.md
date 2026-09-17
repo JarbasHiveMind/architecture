@@ -45,7 +45,7 @@ into three stacks:
   OVOS-SESSION-1 / OVOS-SESSION-2).
 
 Non-normative companions: `README.md` (canonical spec index + reading
-order), `GLOSSARY.md`, `CHANGELOG.md` (per-spec version history),
+order), `GLOSSARY.md`, `CHANGELOG.md` (per-spec draft history),
 `APPENDIX.md` (index) and `appendix/*.md` (overview, comparisons,
 patterns, rationale, divergences, reference, gaps).
 
