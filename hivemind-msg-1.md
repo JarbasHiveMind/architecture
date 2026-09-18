@@ -133,13 +133,23 @@ form depends on `msg_type`:
   unchanged while routing.
 - For `BINARY`, the payload is an opaque byte string with an
   associated handling instruction (**HIVEMIND-WIRE-1 §4**).
-- For `HANDSHAKE`, `HELLO`, and `PING`, the payload carries only the
-  control fields those types require, and **MAY** be empty. A `PING`
-  payload is a plain mapping — **not** a nested HiveMessage — carrying
-  `flood_id`, `peer`, `site_id`, and `timestamp`. A `PING` travels
-  **wrapped inside a `PROPAGATE`**; a responder replies with its own
-  `PING` carrying the same `flood_id` (likewise `PROPAGATE`-wrapped),
-  and nodes deduplicate by already-seen `flood_id`.
+- For `HANDSHAKE`, `HELLO`, and `PING`, the payload is a **JSON
+  object** (a plain mapping, **not** a nested HiveMessage) that carries
+  only the control fields those types require, and **MAY** be the
+  empty object `{}`. Empty means `{}` and nothing else: a payload that
+  is `null`, a string, a number, an array, or a boolean carries no
+  control field and is **malformed**. A receiver **MUST** reject a
+  `HANDSHAKE` or `HELLO` whose payload is not a JSON object, and
+  **MUST NOT** substitute the empty object for it: the payload bytes of
+  the cleartext `HELLO` and `HANDSHAKE` are prologue input
+  (**HIVEMIND-CRYPTO-1 §3.3**), and a repaired payload is not the one
+  the sender bound. A sender that has no control field to carry emits
+  `{}`. A `PING`
+  payload carries `flood_id`, `peer`, `site_id`, and `timestamp`. A
+  `PING` travels **wrapped inside a `PROPAGATE`**; a responder replies
+  with its own `PING` carrying the same `flood_id` (likewise
+  `PROPAGATE`-wrapped), and nodes deduplicate by already-seen
+  `flood_id`.
 
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
@@ -331,6 +341,8 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   `context`) envelope (§2);
 - recognize exactly the message types in the registry (§3) and reject
   as unroutable any message whose `msg_type` is unknown;
+- reject a `HANDSHAKE` or `HELLO` whose payload is not a JSON object,
+  and never substitute `{}` for it (§4);
 - preserve the inner envelope of a wrapped routing message unchanged
   while forwarding (§4);
 - record a return-path hop naming the link a message arrived on, and a

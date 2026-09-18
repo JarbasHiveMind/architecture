@@ -16,6 +16,22 @@ begin at public launch.
   `Split()`, to confirm the session (**HIVEMIND-CRYPTO-1 §3.3** step 8).
   The row described a single cleartext server frame, so a reader of the
   registry alone would implement one.
+- §4 — the `HANDSHAKE`, `HELLO`, and `PING` payload is stated to be a
+  JSON object, and "empty" is fixed as the empty object `{}`. The text
+  said the payload "carries only the control fields" and "MAY be
+  empty", named a mapping for `PING` only, and fixed no JSON type for
+  the other two, so a receiver could read `null`, `[]` or `1` as an
+  empty payload and accept it. A receiver **MUST** reject a `HANDSHAKE`
+  or `HELLO` whose payload is not an object and **MUST NOT** repair it
+  to `{}`: CRYPTO-1 §3.3 makes the payload bytes of the two cleartext
+  messages prologue input, and a receiver that derives its prologue
+  from a repaired payload aborts the handshake on its side only, with
+  no tampering to report. The reference emitter (hivemind-bus-client) already
+  writes `{}` for an absent payload and never writes another type, so
+  no sender changes. The reference receiver accepted `null`, an array
+  and a number. hivemind-esp32-client#15 rejects them. This entry
+  settles which one conforms.
+- §6 — the "A node **MUST**" list gains the matching bullet.
 
 ### 10
 
