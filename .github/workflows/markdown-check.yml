@@ -1,0 +1,10 @@
+name: Markdown Check
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    branches: [dev]
+  workflow_dispatch:
+jobs:
+  markdown:
+    uses: OpenVoiceOS/gh-automations/.github/workflows/markdown-check.yml@dev

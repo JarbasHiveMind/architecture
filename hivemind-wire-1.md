@@ -123,7 +123,7 @@ metadata block and then the payload block.
 
 ### 4.1 Header layout
 
-```
+```text
 [0…=left_padding] <1=start_marker> <1=versioned_bit> [<8=frame_format_version>] <5=msg_type> <1=compression_bit> <8=metadata_len> <metadata bytes> [<4=binary_payload_tag>] <payload bits>
 ```
 
