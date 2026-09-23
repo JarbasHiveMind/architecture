@@ -56,7 +56,7 @@ A **HiveMessage** is an envelope with three fields:
 | Field | Required | Meaning |
 |---|---|---|
 | `msg_type` | yes | A value from the message-type registry (§3). |
-| `payload` | yes | The content carried by this message (§4). May be empty for control types such as `PING`. |
+| `payload` | yes | The content carried by this message (§4). For a control type it may carry no control field, and "empty" then means the empty object `{}` and nothing else (§4). |
 | `context` | no | Routing and provenance metadata (§5). |
 
 `msg_type` is the **only** field a receiver may rely on to decide how

@@ -31,6 +31,11 @@ begin at public launch.
   no sender changes. The reference receiver accepted `null`, an array
   and a number. hivemind-esp32-client#15 rejects them. This entry
   settles which one conforms.
+- §2 — the `payload` row of the envelope table said "May be empty for
+  control types such as `PING`", which the new §4 narrows: empty means
+  the empty object and nothing else. The row now says so, so the two
+  sections cannot be read against each other. An ABSENT `payload` needs
+  no new sentence: the same row marks the field required.
 - §6 — the "A node **MUST**" list gains the matching bullet.
 
 ### 10
