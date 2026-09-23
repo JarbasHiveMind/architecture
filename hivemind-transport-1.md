@@ -23,7 +23,8 @@ This specification defines:
 
 - the **transport contract** (§2) — what any carrier must provide:
   byte-stream delivery, a connection lifecycle, per-peer ordering, and
-  opacity;
+  opacity — with reconnection (§2.1) and the per-credential concurrency
+  limit (§2.2);
 - the **WebSocket binding** (§3) — the reference transport;
 - the **HTTP polling binding** (§4);
 - the **MQTT binding** (§5);
@@ -130,32 +131,55 @@ sets it per client. A record with no limit is unbounded. A limit of
 zero refuses every connection for that credential, which is how an
 operator suspends a client without deleting its record.
 
-The node **MUST** count the live connections for the credential and
-apply the limit at the admission point of §2, **before** it hands
-control to the handshake. A connection that would exceed the limit is
-**refused**, and every connection already open for that credential
-**stays open**. A node **MUST NOT** close an established connection to
-make room for a new one: the holder of a credential can then evict the
-node that is using it, one connect at a time, and the loss falls on a
-satellite that is doing nothing wrong. Refusing the new connection
-puts the loss on the party that exceeded the limit.
+Enforcing the limit is a **per-binding obligation**, not a term of the
+§2 contract, because only the binding knows what a live connection is.
+A binding that supports the limit **MUST** state, in its own section,
+what it counts and how it refuses. Where a binding says nothing, a
+record's limit binds nothing on that binding.
 
-The refusal happens before the admission chain, so it is **not** a
-chain denial and does not take the wire shape of
-**HIVEMIND-POLICY-1 §6**. The node closes the connection with the
-refusal signal its binding gives, and **SHOULD** log the credential and
-the count. The signal is **policy violation**, not a transport error
-and not an authentication failure: the credential is valid, and the
-peer that reads the signal learns to stop rather than to re-present its
-key. The WebSocket binding (§3) closes with code **1008**. The HTTP
-binding (§4) answers the session-open request with status **403**.
-A binding that has neither **MUST** name its own refusal signal. A
-refused peer reconnects under the backoff of §2.1.
+**The count is derived, never kept.** A node **MUST** take the count
+from the live connection state the binding already holds, and **MUST
+NOT** hold a separate counter that an admit increments and a disconnect
+decrements. A derived count needs no release path: a connection that
+ends by a close, by a sweep, or by a session expiry leaves the state,
+and the count falls with it. A kept counter needs a disconnect signal
+that not every binding sends, and a half-open connection then locks a
+client out of its own limit.
 
-A node **MUST** release a credential's count when the connection ends,
-by the disconnect signal of §2. A count that a half-open connection
-leaves behind locks a client out of its own limit until the record is
-reset.
+A binding whose per-peer state is keyed on the credential alone holds
+**at most one** live connection for that credential, whatever number of
+peers present it. Such a binding **MUST** honour a limit of zero and a
+limit of one. A higher limit asks it for nothing, and it **MUST NOT**
+report conformance to a higher limit it cannot count.
+
+**The refusal.** The refusal happens before the admission chain, so it
+is **not** a chain denial and does not take the wire shape of
+**HIVEMIND-POLICY-1 §6**. The node closes the connection and **SHOULD**
+log the credential and the count. The refusal is **retryable**: the
+credential is valid, the peer is over its limit now and may not be
+later, and a refused peer reconnects under the backoff of §2.1. A
+credential refusal is the opposite, and a peer that cannot tell the two
+apart retries a rejected key forever. The signals therefore **MUST**
+differ:
+
+- The refusal **MUST** carry the stable machine-readable reason string
+  `connection_limit`. A peer branches on that string, not on prose.
+- The WebSocket binding (§3) closes with code **1013** (Try Again
+  Later). It **MUST NOT** use 1008, which that binding already sends
+  for an invalid credential and for a malformed message.
+- The HTTP binding (§4) answers the session-open request with status
+  **429**. It **MUST NOT** use 403, which is the answer to a credential
+  that is refused outright.
+- Any other binding **MUST** name its own refusal signal, and that
+  signal **MUST** be distinct from the one it gives for a refused
+  credential.
+
+**Established connections stay.** A node **MUST NOT** close an
+established connection to make room for a new one. The holder of a
+credential could then evict the node that is using it, one connect at a
+time, and the loss falls on a satellite that is doing nothing wrong.
+Refusing the new connection puts the loss on the party that exceeded
+the limit.
 
 ---
 
@@ -186,6 +210,9 @@ general-purpose implementation **SHOULD** support.
   for a binary frame (**HIVEMIND-WIRE-1 §4**).
 - The **RECOMMENDED** default port is **5678**.
 - Closing the socket is the disconnect signal.
+- It counts, for the concurrency limit of §2.2, the open sockets whose
+  credential lookup succeeded. It refuses a connection over the limit
+  with close code **1013** and the reason `connection_limit`.
 - An implementation **SHOULD** use WebSocket ping and pong to detect a
   dead link, and **SHOULD** treat a pong that does not arrive within
   the timeout as a disconnect. Reference defaults are a 25 to 30 second
@@ -232,6 +259,12 @@ for reach.
   implementation **MUST** document the bound, and the bound **SHOULD**
   be at least an order of magnitude above the expected poll interval.
   The peer **SHOULD** poll often enough to bound response latency.
+- It keys its per-peer state on the credential, so it holds at most one
+  live session per credential (§2.2). It honours a limit of zero and a
+  limit of one, refusing the session-open request with status **429**
+  and the reason `connection_limit`, and it claims no higher limit. The
+  count is the live session, so an expiry releases it with no
+  disconnect signal.
 - The **RECOMMENDED** default port is **5679**.
 
 Per-peer FIFO is provided by the per-peer queue. The binding is
@@ -318,12 +351,12 @@ audio.
   contents, with logging and metrics excepted (§2);
 - treat a reconnection as a new connection, with no session state or
   session key carried over (§2.1);
-- apply a credential's concurrency limit, where the record carries one,
-  at the admission point and before the handshake, refusing the new
-  connection and keeping the open ones (§2.2);
-- signal such a refusal as a policy violation (close code 1008 on
-  WebSocket, status 403 on HTTP, a named signal on any other binding)
-  and release the count on disconnect (§2.2).
+- state, where it supports the concurrency limit of §2.2, what it
+  counts and how it refuses, and derive the count from live connection
+  state rather than a kept counter (§2.2);
+- refuse a connection over the limit at the admission point, keep the
+  open ones, and carry the reason `connection_limit` in a signal
+  distinct from the one it gives for a refused credential (§2.2).
 
 ### A transport binding **MUST NOT**:
 
@@ -332,15 +365,19 @@ audio.
 - require ordering across different peers as a correctness condition
   (§2);
 - close an established connection to admit a new one that exceeds a
-  credential's concurrency limit (§2.2).
+  credential's concurrency limit (§2.2);
+- report conformance to a concurrency limit above the number of live
+  connections it can distinguish (§2.2).
 
 ### Per-binding:
 
 - WebSocket **SHOULD** be supported by general-purpose implementations
   and is the only binding here **RECOMMENDED** for real-time audio (§3).
+- WebSocket **MUST** refuse a connection over the limit with close code
+  1013, never 1008 (§2.2, §3).
 - HTTP **MUST** retain unpolled outbound frames until retrieved, until
   the session closes, or until a documented retention bound elapses
-  (§4).
+  (§4), and **MUST** refuse with status 429, never 403 (§2.2, §4).
 - MQTT **MUST** carry control frames at QoS 1 and use a retained
   last-will for disconnect detection (§5).
 - Usenet **MUST** end-to-end encrypt every article that carries a

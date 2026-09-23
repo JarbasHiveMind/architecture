@@ -34,7 +34,8 @@ This specification defines:
 - **identity mapping** (§3) — turning a mesh peer into an addressable
   Layer-1 `source`, and the Layer-1 key that targets a site (§3.4);
 - **session fidelity** (§4) — who names the `session_id`, how peers
-  are kept apart, and how the session contents cross the bridge;
+  are kept apart, how the session contents cross the bridge, and which
+  fields each side owns (§4.2);
 - **mutation injection** (§5) — applying admission decisions as session
   changes at the boundary;
 - **ordering** (§6).
@@ -261,44 +262,95 @@ that does not translate.
 
 The overlay rule of §4 keeps a peer's session contents intact. It says
 what the server does with a field the peer declares. It does not say
-which fields the peer is entitled to declare. The session carries two
-kinds of field, and authority over them runs in opposite directions.
+which fields the peer is entitled to declare. The field universe is the
+closed registry of **OVOS-SESSION-1 §3**, read with the unknown-field
+tolerance of §2.4 of that specification. Authority over those fields
+runs in two directions.
 
-- A **peer-owned** field describes the peer and the person at it: its
-  location, its language, its unit system, and the other fields that
-  state where the peer is and how it speaks. §4 gives these to the
-  peer: "A remote peer's location, language and units are the peer's to
-  declare". The server **MUST** carry the declared value to Layer 1
-  unchanged, and **MUST NOT** put an orchestrator-side default in its
-  place.
-- A **node-owned** field selects what the node above does with its own
-  resources. The **pipeline**, and the skill, intent and pipeline
-  restrictions of §5, are node-owned. The server **MUST** keep its own
-  value for such a field, and **MUST NOT** adopt a value a peer
-  declared for it.
+**Node-owned fields.** A node-owned field names a component of the
+node's own Layer-1 stack. The set is exactly:
 
-A node-owned field a peer declares is a **request up** the authority
-chain (**HIVEMIND-NODE-1 §3.1**). The node above the peer is where the
-request stops. The server **MUST** deny the message that carries it,
-through the admission chain of **HIVEMIND-POLICY-1**, with the
-registered code `session_field_forbidden`, and the denial names the
-field in its `data` (**HIVEMIND-POLICY-1 §6**). The server **MUST NOT**
-remove the field and admit the message: a peer whose declared pipeline
-is dropped in silence receives an answer built by a pipeline it did not
-ask for, and has nothing on the wire to read. A refusal the peer can
-see is the requirement. A silent repair is the defect it replaces.
+- `pipeline`;
+- `fallback_handlers`;
+- the transformer chains `audio_transformers`,
+  `utterance_transformers`, `metadata_transformers`,
+  `intent_transformers`, `dialog_transformers`, `tts_transformers`;
+- the restriction lists `blacklisted_skills`, `blacklisted_intents`,
+  `blacklisted_pipelines`, and the six
+  `blacklisted_*_transformers` lists.
 
-A policy **MAY** allow a privileged client to set a node-owned field.
-The policy reads the administrative flag itself, as
-**HIVEMIND-POLICY-1 §2** requires of any policy that exempts a
-privileged client.
+The server **MUST** keep its own value for a node-owned field, and
+**MUST NOT** adopt a value a peer declared for it.
 
-The same field travels **down** without a request. A restriction the
-node injects at §5 enters the peer's session at the boundary, and the
-peer honours it. Orders down are obeyed. A request up is answered at the first node
-above. The downward path carries no per-peer permission
-table, because the node that sends the order is the node whose
-resources the order governs.
+**Peer-owned fields.** Every other registered field is peer-owned,
+and that is the **default** for a field this section does not name.
+The server **MUST** carry the declared value to Layer 1 unchanged, and
+**MUST NOT** put an orchestrator-side default in its place. §4 states
+the rule for three of them: "A remote peer's location, language and
+units are the peer's to declare". `location` is a registered field
+(**OVOS-SESSION-1 §3.5**) and is client-owned there, so the two
+specifications agree.
+
+The default is peer-owned, not node-owned, because §4 forbids the
+server to drop or reshape a field it does not understand: a
+node-owned default would make every future field a denial. A
+specification that claims a new field the node owns **MUST** add it to
+the list above.
+
+This section governs the **session object**. `target_site_id` is a
+Layer-1 message context key, not a session field, and §3.4 governs it.
+
+**Where the rule is enforced.** A node-owned field a peer declares is a
+**request up** the authority chain (**HIVEMIND-NODE-1 §3.1**), and the
+node above the peer is where the request stops. The rule binds **at
+connection time and on each admitted message**, the two points §4.1
+names for the reserved session id.
+
+- **On an admitted message**, the server **MUST** deny the message
+  through the admission chain of **HIVEMIND-POLICY-1**, with the
+  registered code `session_field_forbidden`, and the denial names the
+  field in its `data` (**HIVEMIND-POLICY-1 §6**).
+- **At connection time**, the peer declares its baseline session in the
+  `HELLO` (**HIVEMIND-CRYPTO-1 §3.3**). A `HELLO` is neither a `BUS`
+  message nor a `BINARY` payload, so the chain does not run over it
+  (**HIVEMIND-POLICY-1 §2**). The server **MUST NOT** take a node-owned
+  field from a `HELLO` into the connection's baseline, and **MUST**
+  report the refusal to the peer in the wire shape of
+  **HIVEMIND-POLICY-1 §6**, with `denied_type` set to the `HELLO` wire
+  string and the same code. The connection stays open: the peer is
+  authenticated, and only the field is refused. This reuses the denial
+  shape for an event outside the chain, as `backend_unavailable`
+  already does, so a client needs one listener and not two.
+
+The server **MUST NOT** remove the field and admit the message, or take
+the rest of the `HELLO` and drop the field in silence. A peer whose
+declared pipeline disappears receives answers built by a pipeline it
+did not ask for, and has nothing on the wire to read. A refusal the
+peer can see is the requirement. A silent repair is the defect it
+replaces.
+
+**The grant.** A credential record **MAY** name the node-owned fields
+that credential may set. A peer whose record names a field sets it, at
+connection time and on each message, and the rules above do not apply
+to that field for that peer. The grant is **per field and per
+credential**. It is **not** administrative standing: it carries none of
+the privileges **HIVEMIND-POLICY-1 §2** attaches to the administrative
+flag, and in particular it does not exempt the connection from the
+session translation of §4.1. An operator who wants one satellite to
+choose its own pipeline therefore grants that one field, and the
+isolation boundary stays where §4 puts it.
+
+The grant is how a deployment keeps a per-peer pipeline. Without it,
+this section refuses a configuration that a deployment may run today,
+and it refuses it in the open rather than dropping it in silence. That
+is a deliberate change of behaviour, not a repair of the existing one.
+
+**The downward direction.** The same field travels down without a
+request. A restriction the node injects at §5 enters the peer's session
+at the boundary, and the peer honours it. Orders down are obeyed. A
+request up is answered at the first node above. The downward path
+carries no per-peer permission table, because the node that sends the
+order is the node whose resources the order governs.
 
 ---
 
@@ -376,10 +428,13 @@ is a conformance failure.
   boundary, inbound and outbound (§4);
 - deny an unauthorized peer's use of the reserved default session id
   **if it does not translate the session at the boundary** (§4.1);
-- carry a peer-owned session field (location, language, units)
-  to Layer 1 with the value the peer declared (§4.2);
-- deny, with `session_field_forbidden`, a message in which a
-  non-privileged peer declares a node-owned session field (§4.2);
+- carry a peer-owned session field to Layer 1 with the value the peer
+  declared, which is every registered field the node-owned list does not
+  name (§4.2);
+- deny, with `session_field_forbidden`, a message in which a peer
+  without the grant declares a node-owned session field, and refuse the
+  same field in a `HELLO` in the same wire shape while the connection
+  stays open (§4.2);
 - apply admission session-mutations at the bridge boundary before bus
   injection (§5);
 - maintain per-peer / per-session FIFO ordering through a single
@@ -393,8 +448,9 @@ is a conformance failure.
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
 - reshape or drop session fields it does not understand (§4);
-- adopt a node-owned session field from a peer's declaration, or remove
-  such a field and admit the message in silence (§4.2);
+- adopt a node-owned session field from a peer's declaration, at
+  connection time or on a message, or remove such a field and continue
+  in silence (§4.2);
 - let a peer change the name of its session after `HELLO` (§4);
 - let a **non-admin** peer's chosen session id reach Layer-1 as the
   orchestrator's device-local default: translate it (§4), or, if not

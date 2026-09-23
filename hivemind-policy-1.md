@@ -267,14 +267,16 @@ mandatory components; deployment policies mint their own:
 |---|---|---|
 | `acl_disallowed_type` | message-type gate | `msg_type` not in the client's allowed-types whitelist. |
 | `session_id_default_forbidden` | reserved-session gate | A client with no administrative standing named the reserved default session id (§4.1). |
-| `session_field_forbidden` | bridge field-authority policy | A client with no administrative standing declared a node-owned session field (**HIVEMIND-BRIDGE-1 §4.2**); `data` names the field. |
+| `session_field_forbidden` | bridge field authority | A client whose credential holds no grant for the field declared a node-owned session field (**HIVEMIND-BRIDGE-1 §4.2**); `data` names the field. On a message the chain denies it. On a `HELLO`, which the chain does not see, the server reports the refusal in this shape and keeps the connection. |
 | `policy_error` | chain runner | A policy or mutation raised; `data` names the offender. |
 | `policy_chain_unavailable` | fallback | The chain could not be constructed at startup. |
 | `backend_unavailable` | delivery | The message was admitted, and the backend behind this node could not be reached (**HIVEMIND-AGENT-1 §3.1**). |
 
 `backend_unavailable` is the one code in the table that reports a
 **delivery** failure rather than a chain verdict. It reuses this
-message and this shape so a client needs one listener, not two.
+message and this shape so a client needs one listener, not two. The
+`HELLO` half of `session_field_forbidden` reuses them for the same
+reason, and is likewise not a chain verdict.
 
 ---
 

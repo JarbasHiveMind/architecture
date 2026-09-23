@@ -235,10 +235,10 @@ encrypted `HELLO` becomes the first Noise **transport** message.
    (§4). The session identifier inside `session` is the one the peer
    chose for itself (**HIVEMIND-BRIDGE-1 §4**).
 8. **Server confirms the session** — `HELLO`, as the server's **first
-   Noise transport message**: the server's `peer` identifier and
-   `node_id`, and nothing the node does not already hold. The frame
-   carries no new field. Its value is that it decrypts. See the wait
-   rule below.
+   Noise transport message**: the **same payload as step 1**, the
+   server's `pubkey`, `peer` identifier and `node_id`. The frame
+   carries no new field, and no field fewer. Its value is that it
+   decrypts. See the wait rule below.
 
 **The wait rule.** In `XXpsk2` the node sends the last handshake
 message (step 5), so `Split()` on the node proves only that the node
@@ -257,7 +257,23 @@ A node **MUST** treat the close of the connection before step 8, and
 the expiry of a bounded wait for step 8, as a failed handshake, and
 **MUST** report the failure where it would have reported the session.
 The wait bound is an implementation choice. An unbounded wait leaves
-the node in the state this rule exists to remove.
+the node in the state this rule exists to remove. On a binding with no
+server push (**HIVEMIND-TRANSPORT-1 §4**) the node cannot tell a server
+that has not sent step 8 from a poll that found an empty queue, so the
+bound on such a binding **MUST** be counted in poll attempts, never in
+elapsed time. A bound in seconds there fails handshakes on poll latency
+alone.
+
+**Step 8 is a confirmation, never an introduction.** A node **MUST NOT**
+take identity from a `HELLO` it receives after `Split()`: it **MUST**
+keep the server public key, peer identifier and node identifier it
+learned at step 1, and **MUST** abort the connection when step 8
+contradicts them. A node that announces no node identifier leaves a
+pre-spec client unable to tell step 8 from step 1, and the step-8 frame
+then overwrites the pinned server key the `INTERCOM` layer of §4
+verifies against. The repeated payload of step 8 and this rule each
+close that hole, and a conformant node needs both, because the payload
+rule binds the server and this rule binds the node.
 
 The server **MUST** send step 8 on every completed handshake, under
 both patterns. Under `KKpsk0` the server sends the last handshake
@@ -491,12 +507,13 @@ specifies it and nothing implements it.
 - reject any post-`Split()` message that is not a valid Noise transport
   message at the current receive counter, never retrying under another
   nonce, and reject any message whose AEAD tag fails to verify (§3.5);
-- send, as a server, the step-8 confirming `HELLO` on every completed
-  handshake (§3.3);
+- send, as a server, the step-8 confirming `HELLO`, carrying the step-1
+  payload including `pubkey`, on every completed handshake (§3.3);
 - wait, as a connecting node, for the step-8 `HELLO` to decrypt before
   it presents a session or sends any further message, and report a
   failed handshake when the connection closes or the bounded wait
-  expires first (§3.3);
+  expires first, the bound counted in poll attempts on a polled binding
+  (§3.3);
 - rekey or reconnect before a `CipherState` nonce is exhausted (§3.5);
 - renegotiate a fresh session on every reconnection (§3.5);
 - enforce a pinned static key on every handshake with a pinned peer
@@ -514,6 +531,8 @@ specifies it and nothing implements it.
 - accept an unencrypted message after `Split()` (§3.5);
 - treat its own `Split()` as proof that the server admitted the
   connection (§3.3);
+- take identity from a `HELLO` received after `Split()`, or keep a
+  connection whose step 8 contradicts step 1 (§3.3);
 - decrypt or rewrite an `INTERCOM` payload it is merely relaying (§4).
 
 ---
