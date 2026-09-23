@@ -269,6 +269,24 @@ begin at public launch.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 11
+
+- §3.3 — the connection sequence gains **step 8**: the server sends a
+  confirming `HELLO` as its first Noise transport message, on every
+  completed handshake and under both patterns. The frame carries no new
+  field. Its value is that it decrypts. A node **MUST NOT** present a
+  session, report itself connected, or send any further message until
+  step 8 decrypts, and **MUST** report a failed handshake when the
+  connection closes or a bounded wait expires first. In `XXpsk2` the
+  node sends the last handshake message, so its own `Split()` proves
+  only that the node finished. The server can still fail step 5 on a
+  pinned-key contradiction or a failed AEAD decryption, and the node
+  then shows a session the server has rejected. This is a **wire
+  change**: it adds one frame to the sequence.
+- §5 — the **MUST** list carries the server's obligation to send step 8
+  and the node's obligation to wait for it. The **MUST NOT** list
+  forbids treating `Split()` as proof of admission.
+
 ### 10
 
 - §2 — a node is one application acting as a peer. Each application
@@ -491,6 +509,28 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
+
+### 9
+
+- §2.2 (new) — a credential record **MAY** carry a **concurrency
+  limit**, the number of connections that credential may hold open at
+  one time. The limit lives on the credential record, beside the
+  origination permissions and the allowed-types whitelist, so an
+  operator sets it per client. No limit means unbounded, and zero
+  suspends the client. The node counts live connections and applies the
+  limit at the §2 admission point, before the handshake. A connection
+  over the limit is **refused** and the open ones stay open: a node
+  **MUST NOT** close an established connection to make room, because
+  the holder of a credential could then evict the satellite that is
+  using it. The refusal precedes the chain, so it is not a chain denial
+  and does not take the **HIVEMIND-POLICY-1 §6** shape. The node
+  signals it as a policy violation. WebSocket closes with code 1008,
+  HTTP answers with status 403, and any other binding names its own
+  signal. The node releases the
+  count on disconnect. The wire does not change.
+- §7 — the conformance lists carry the limit, the refusal signal, the
+  count release, and the prohibition on closing an established
+  connection.
 
 ### 8
 
@@ -920,6 +960,12 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 8
+
+- §6 — the registered deny codes gain `session_field_forbidden`: a
+  client with no administrative standing declared a node-owned session
+  field (**HIVEMIND-BRIDGE-1 §4.2**), and `data` names the field.
+
 ### 7
 
 - §2.1 (new) — the **direction** of admission is stated. The chain runs
@@ -1015,6 +1061,27 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 7
+
+- §4.2 (new) — **field authority**. §4 keeps a peer's session contents
+  intact but never says which fields the peer may declare. A
+  **peer-owned** field (location, language, units) is the peer's, and
+  the server carries the declared value to Layer 1 unchanged. A
+  **node-owned** field (the pipeline, and the §5 skill, intent and
+  pipeline restrictions) selects what the node above does with its own
+  resources: the server keeps its own value and **MUST NOT** adopt the
+  peer's. A peer-declared node-owned field is a request up the
+  authority chain (**HIVEMIND-NODE-1 §3.1**) and stops at the node
+  above: the server denies the message through the admission chain with
+  `session_field_forbidden` (**HIVEMIND-POLICY-1 §6**), naming the
+  field, and **MUST NOT** remove the field and admit the message in
+  silence. A policy **MAY** exempt a privileged client, reading the
+  flag itself. The same field travels down as an order, injected at §5
+  and honoured, with no per-peer permission table on that path. The
+  wire does not change.
+- §7 — the conformance lists carry the peer-owned carriage rule, the
+  denial, and the prohibition on adoption and on silent removal.
 
 ### 6
 

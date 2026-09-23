@@ -257,6 +257,49 @@ the orchestrator's own device-local session (the denial flows through
 preferred mechanism; the blanket denial is the fallback for a bridge
 that does not translate.
 
+### 4.2 Field authority
+
+The overlay rule of §4 keeps a peer's session contents intact. It says
+what the server does with a field the peer declares. It does not say
+which fields the peer is entitled to declare. The session carries two
+kinds of field, and authority over them runs in opposite directions.
+
+- A **peer-owned** field describes the peer and the person at it: its
+  location, its language, its unit system, and the other fields that
+  state where the peer is and how it speaks. §4 gives these to the
+  peer: "A remote peer's location, language and units are the peer's to
+  declare". The server **MUST** carry the declared value to Layer 1
+  unchanged, and **MUST NOT** put an orchestrator-side default in its
+  place.
+- A **node-owned** field selects what the node above does with its own
+  resources. The **pipeline**, and the skill, intent and pipeline
+  restrictions of §5, are node-owned. The server **MUST** keep its own
+  value for such a field, and **MUST NOT** adopt a value a peer
+  declared for it.
+
+A node-owned field a peer declares is a **request up** the authority
+chain (**HIVEMIND-NODE-1 §3.1**). The node above the peer is where the
+request stops. The server **MUST** deny the message that carries it,
+through the admission chain of **HIVEMIND-POLICY-1**, with the
+registered code `session_field_forbidden`, and the denial names the
+field in its `data` (**HIVEMIND-POLICY-1 §6**). The server **MUST NOT**
+remove the field and admit the message: a peer whose declared pipeline
+is dropped in silence receives an answer built by a pipeline it did not
+ask for, and has nothing on the wire to read. A refusal the peer can
+see is the requirement. A silent repair is the defect it replaces.
+
+A policy **MAY** allow a privileged client to set a node-owned field.
+The policy reads the administrative flag itself, as
+**HIVEMIND-POLICY-1 §2** requires of any policy that exempts a
+privileged client.
+
+The same field travels **down** without a request. A restriction the
+node injects at §5 enters the peer's session at the boundary, and the
+peer honours it. Orders down are obeyed. A request up is answered at the first node
+above. The downward path carries no per-peer permission
+table, because the node that sends the order is the node whose
+resources the order governs.
+
 ---
 
 ## 5. Mutation injection (the Layer-2 boundary)
@@ -333,6 +376,10 @@ is a conformance failure.
   boundary, inbound and outbound (§4);
 - deny an unauthorized peer's use of the reserved default session id
   **if it does not translate the session at the boundary** (§4.1);
+- carry a peer-owned session field (location, language, units)
+  to Layer 1 with the value the peer declared (§4.2);
+- deny, with `session_field_forbidden`, a message in which a
+  non-privileged peer declares a node-owned session field (§4.2);
 - apply admission session-mutations at the bridge boundary before bus
   injection (§5);
 - maintain per-peer / per-session FIFO ordering through a single
@@ -346,6 +393,8 @@ is a conformance failure.
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
 - reshape or drop session fields it does not understand (§4);
+- adopt a node-owned session field from a peer's declaration, or remove
+  such a field and admit the message in silence (§4.2);
 - let a peer change the name of its session after `HELLO` (§4);
 - let a **non-admin** peer's chosen session id reach Layer-1 as the
   orchestrator's device-local default: translate it (§4), or, if not

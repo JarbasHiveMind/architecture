@@ -267,6 +267,7 @@ mandatory components; deployment policies mint their own:
 |---|---|---|
 | `acl_disallowed_type` | message-type gate | `msg_type` not in the client's allowed-types whitelist. |
 | `session_id_default_forbidden` | reserved-session gate | A client with no administrative standing named the reserved default session id (§4.1). |
+| `session_field_forbidden` | bridge field-authority policy | A client with no administrative standing declared a node-owned session field (**HIVEMIND-BRIDGE-1 §4.2**); `data` names the field. |
 | `policy_error` | chain runner | A policy or mutation raised; `data` names the offender. |
 | `policy_chain_unavailable` | fallback | The chain could not be constructed at startup. |
 | `backend_unavailable` | delivery | The message was admitted, and the backend behind this node could not be reached (**HIVEMIND-AGENT-1 §3.1**). |

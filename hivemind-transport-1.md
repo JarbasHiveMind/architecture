@@ -112,6 +112,51 @@ As non-normative guidance, the reference client starts at a 5 second
 delay, doubles the delay after each failed attempt, caps it at 60
 seconds, and resets it after a successful open.
 
+### 2.2 Concurrent connections per credential
+
+§2 places the credential lookup at the admission point: "A node
+identifies itself to a transport at admission by presenting a
+credential (an access key). The transport looks the credential up and,
+on success, hands control to the handshake." One credential may hold
+any number of live connections at that point, and nothing bounds the
+count.
+
+A credential record **MAY** carry a **concurrency limit**: the number
+of connections that credential may hold open at one time. The limit
+belongs to the credential record, beside the origination permissions
+and the allowed-types whitelist the same record carries
+(**HIVEMIND-NODE-1 §3.3**, **HIVEMIND-POLICY-1 §4**), so an operator
+sets it per client. A record with no limit is unbounded. A limit of
+zero refuses every connection for that credential, which is how an
+operator suspends a client without deleting its record.
+
+The node **MUST** count the live connections for the credential and
+apply the limit at the admission point of §2, **before** it hands
+control to the handshake. A connection that would exceed the limit is
+**refused**, and every connection already open for that credential
+**stays open**. A node **MUST NOT** close an established connection to
+make room for a new one: the holder of a credential can then evict the
+node that is using it, one connect at a time, and the loss falls on a
+satellite that is doing nothing wrong. Refusing the new connection
+puts the loss on the party that exceeded the limit.
+
+The refusal happens before the admission chain, so it is **not** a
+chain denial and does not take the wire shape of
+**HIVEMIND-POLICY-1 §6**. The node closes the connection with the
+refusal signal its binding gives, and **SHOULD** log the credential and
+the count. The signal is **policy violation**, not a transport error
+and not an authentication failure: the credential is valid, and the
+peer that reads the signal learns to stop rather than to re-present its
+key. The WebSocket binding (§3) closes with code **1008**. The HTTP
+binding (§4) answers the session-open request with status **403**.
+A binding that has neither **MUST** name its own refusal signal. A
+refused peer reconnects under the backoff of §2.1.
+
+A node **MUST** release a credential's count when the connection ends,
+by the disconnect signal of §2. A count that a half-open connection
+leaves behind locks a client out of its own limit until the record is
+reset.
+
 ---
 
 ## 3. WebSocket binding (reference)
@@ -272,14 +317,22 @@ audio.
 - leave frames unaltered and make no delivery decision from their
   contents, with logging and metrics excepted (§2);
 - treat a reconnection as a new connection, with no session state or
-  session key carried over (§2.1).
+  session key carried over (§2.1);
+- apply a credential's concurrency limit, where the record carries one,
+  at the admission point and before the handshake, refusing the new
+  connection and keeping the open ones (§2.2);
+- signal such a refusal as a policy violation (close code 1008 on
+  WebSocket, status 403 on HTTP, a named signal on any other binding)
+  and release the count on disconnect (§2.2).
 
 ### A transport binding **MUST NOT**:
 
 - substitute its own transport security for the session encryption of
   **HIVEMIND-CRYPTO-1** (§2);
 - require ordering across different peers as a correctness condition
-  (§2).
+  (§2);
+- close an established connection to admit a new one that exceeds a
+  credential's concurrency limit (§2.2).
 
 ### Per-binding:
 
