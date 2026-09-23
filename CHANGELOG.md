@@ -1125,6 +1125,10 @@ defense-in-depth, never a dependency).**
   `session_id` is outside the default: §4 and §4.1 require the server
   to stamp it. `location` is peer-owned and registered at
   **OVOS-SESSION-1 §3.5**.
+  Carrying is not declaring: a peer that returns a node-owned field the
+  server wrote into that session is not declaring it, because
+  **OVOS-SESSION-2** §2.2, §2.5 and §3.2 make the reply session the one
+  the peer sends next. The rules reach a value the peer originates.
   A peer-declared node-owned field is a request up the authority chain
   (**HIVEMIND-NODE-1 §3.1**) and stops at the node above, **at
   connection time and on each admitted message**, the two points §4.1

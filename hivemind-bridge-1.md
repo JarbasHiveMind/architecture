@@ -313,6 +313,18 @@ Layer-1 message context key, not a session field, and §3.4 governs it.
 `session_id` is governed by §4 and §4.1, which require the server to
 stamp it, and the peer-owned default does not reach it.
 
+**Carrying is not declaring.** A peer that returns a node-owned field the
+server itself wrote into that session is not declaring it. OVOS-SESSION-2
+§2.2 makes the orchestrator stateless for a named session: each inbound
+Message "brings its own session snapshot", which the orchestrator "emits
+forward on its response Messages", and between utterances it "holds no state
+for that session". §2.5 makes the client "its own authoritative store for
+that session's state", and §3.2 has a client adopt the session of an
+assistant-emitted Message. The session a server returns in a reply is
+therefore the session the peer sends in its next message. The rules of this
+section reach a value the peer **originates**; the server's own value coming
+back is the mechanism those clauses prescribe, and the server keeps it.
+
 **Where the rule is enforced.** A node-owned field a peer declares is a
 **request up** the authority chain (**HIVEMIND-NODE-1 §3.1**), and the
 node above the peer is where the request stops. The rule binds **at
