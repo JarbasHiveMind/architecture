@@ -35,7 +35,8 @@ This specification defines:
   Layer-1 `source`, and the Layer-1 key that targets a site (§3.4);
 - **session fidelity** (§4) — who names the `session_id`, how peers
   are kept apart, how the session contents cross the bridge, and which
-  fields each side owns (§4.2);
+  fields each side owns (§4.2), including the request-and-decide rule
+  for a node-owned field the peer's grant lets it declare (§4.3);
 - **mutation injection** (§5) — applying admission decisions as session
   changes at the boundary;
 - **ordering** (§6).
@@ -364,6 +365,54 @@ request up is answered at the first node above. The downward path
 carries no per-peer permission table, because the node that sends the
 order is the node whose resources the order governs.
 
+### 4.3 The requested persona and the loaded set
+
+`persona_id` is node-owned (§4.2), so a peer whose credential record
+does not name it cannot set it, and §4.2 governs that refusal in full.
+This section governs the peer whose record **does** name `persona_id`,
+and only the value.
+
+The server holds the set of persona identities it has loaded. A peer
+holding the grant states one identity. These are two different things,
+and the server decides between them:
+
+- The peer's `persona_id` is a **request**. The server **MUST** treat
+  it as a preference and never as an instruction, exactly as
+  **OVOS-PIPELINE-1 §5.5** treats a requested `pipeline_id`.
+- The server **MUST** run the requested persona when that identity is
+  in the loaded set, and **MUST NOT** run one that is not.
+- A requested identity outside the loaded set **MUST NOT** abort the
+  message. The intersection of a single-valued request with the loaded
+  set is either that persona or nothing, and nothing resolves as
+  below.
+
+When the requested identity is not loaded, the server **MUST** resolve
+the session to its own value:
+
+- to the deployment's configured `persona_id`, when the deployment has
+  one; or
+- to **no-persona mode** (**OVOS-PERSONA-1 §4**), by leaving
+  `persona_id` absent, when it has not. Absence is the specification's
+  own default and is not a failure.
+
+The server **MUST** report the substitution to the peer, in the wire
+shape of **HIVEMIND-POLICY-1 §6**, with the connection kept open, as
+§4.2 already requires for a field it will not take. A silent
+substitution is refused for the reason **OVOS-PIPELINE-1 §5.5** gives
+for the pipeline case: a peer whose persona is replaced without a
+signal receives answers from a solver it did not ask for and has
+nothing on the wire to read.
+
+The server **MUST NOT** carry the unloaded identity onward in the
+session. A value no stage can serve is a promise the session cannot
+keep, and **OVOS-SESSION-1 §4** would propagate it to every derived
+message.
+
+The downward direction is unchanged. A persona the node injects at §5
+enters the peer's session at the boundary and the peer honours it.
+Orders down are obeyed; a request up is answered by the node that owns
+the solver.
+
 ---
 
 ## 5. Mutation injection (the Layer-2 boundary)
@@ -447,6 +496,11 @@ is a conformance failure.
   without the grant declares a node-owned session field, and refuse the
   same field in a `HELLO` in the same wire shape while the connection
   stays open (§4.2);
+- treat a granted peer's `persona_id` as a request, run it only when
+  the identity is in the loaded set, resolve an unloaded identity to
+  the deployment's configured `persona_id` or to no-persona mode, and
+  report the substitution to the peer in the **HIVEMIND-POLICY-1 §6**
+  wire shape with the connection kept open (§4.3);
 - apply admission session-mutations at the bridge boundary before bus
   injection (§5);
 - maintain per-peer / per-session FIFO ordering through a single
@@ -463,6 +517,10 @@ is a conformance failure.
 - adopt a node-owned session field from a peer's declaration, at
   connection time or on a message, or remove such a field and continue
   in silence (§4.2);
+- run a requested `persona_id` outside the loaded set, abort the
+  message over it, carry the unloaded identity onward in the session,
+  or substitute the server's own value without reporting it to the
+  peer (§4.3);
 - let a peer change the name of its session after `HELLO` (§4);
 - let a **non-admin** peer's chosen session id reach Layer-1 as the
   orchestrator's device-local default: translate it (§4), or, if not

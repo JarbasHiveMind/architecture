@@ -1086,6 +1086,28 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
 
+### 8
+
+- §4.3 (new) — **the requested persona and the loaded set**. §4.2
+  makes `persona_id` node-owned, and this section governs the peer
+  whose credential grant names it. The peer's `persona_id` is a
+  **request**, read exactly as **OVOS-PIPELINE-1 §5.5** reads a
+  requested `pipeline_id`: the server **MUST** run it when the
+  identity is in the loaded set and **MUST NOT** run one that is not.
+  An unloaded request **MUST NOT** abort the message. The server
+  **MUST** resolve the session instead, to the deployment's configured
+  `persona_id` or, absent one, to no-persona mode by leaving the field
+  out (**OVOS-PERSONA-1 §4**). The server **MUST** report the
+  substitution to the peer in the **HIVEMIND-POLICY-1 §6** wire shape
+  with the connection kept open, and **MUST NOT** carry the unloaded
+  identity onward. The report is a **MUST**, not a **SHOULD**: §4.2
+  already refuses to "take the rest of the `HELLO` and drop the field
+  in silence" for the same field, and **OVOS-PIPELINE-1 §5.5** forbids
+  the silent pipeline fallback by name. No new field, topic, or close
+  code. The wire does not change.
+- §1, §7 — the scope list names §4.3; the conformance lists carry the
+  request-and-decide rule and its two prohibitions.
+
 ### 7
 
 - §4.2 (new) — **field authority**. §4 keeps a peer's session contents
