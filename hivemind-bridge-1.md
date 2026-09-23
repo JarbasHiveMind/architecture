@@ -282,6 +282,16 @@ node's own Layer-1 stack. The set is exactly:
 The server **MUST** keep its own value for a node-owned field, and
 **MUST NOT** adopt a value a peer declared for it.
 
+A registered field whose owner specification makes the orchestrator its
+writer is node-owned whatever the list above says, which adds
+`active_handlers` (**OVOS-PIPELINE-1 §7.1**), `converse_handlers`
+(**OVOS-CONVERSE-1 §2.1**) and `response_mode` (**OVOS-CONVERSE-1
+§2.2**). `persona_id` (**OVOS-PERSONA-1 §3**) is node-owned here too,
+which is a deliberate change: **OVOS-PERSONA-1 §4** lets a client set it
+on the initial utterance, and a remote peer that selects the persona
+selects the solver the node runs and pays for, so an operator who wants
+that grants the field.
+
 **Peer-owned fields.** Every other registered field is peer-owned,
 and that is the **default** for a field this section does not name.
 The server **MUST** carry the declared value to Layer 1 unchanged, and
@@ -299,6 +309,8 @@ the list above.
 
 This section governs the **session object**. `target_site_id` is a
 Layer-1 message context key, not a session field, and §3.4 governs it.
+`session_id` is governed by §4 and §4.1, which require the server to
+stamp it, and the peer-owned default does not reach it.
 
 **Where the rule is enforced.** A node-owned field a peer declares is a
 **request up** the authority chain (**HIVEMIND-NODE-1 §3.1**), and the

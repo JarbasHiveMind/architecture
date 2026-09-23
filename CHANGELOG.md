@@ -1094,10 +1094,15 @@ defense-in-depth, never a dependency).**
   **node-owned** field names a component of the node's own Layer-1
   stack, and the set is named in full: `pipeline`,
   `fallback_handlers`, the six transformer chains, and the nine
-  restriction lists. Every other registered field is peer-owned, which
+  restriction lists. A registered field whose owner specification makes
+  the orchestrator its writer is node-owned whatever that list says,
+  which adds `active_handlers`, `converse_handlers`, `response_mode`
+  and `persona_id`. Every other registered field is peer-owned, which
   is also the **default** for a field the section does not name,
   because §4 forbids the server to drop a field it does not understand.
-  `location` is peer-owned and registered at **OVOS-SESSION-1 §3.5**.
+  `session_id` is outside the default: §4 and §4.1 require the server
+  to stamp it. `location` is peer-owned and registered at
+  **OVOS-SESSION-1 §3.5**.
   A peer-declared node-owned field is a request up the authority chain
   (**HIVEMIND-NODE-1 §3.1**) and stops at the node above, **at
   connection time and on each admitted message**, the two points §4.1
