@@ -9,6 +9,14 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 11
+
+- §3 — the `HELLO` registry row names the server's **second** `HELLO`.
+  The server sends one unencrypted on connect and one encrypted after
+  `Split()`, to confirm the session (**HIVEMIND-CRYPTO-1 §3.3** step 8).
+  The row described a single cleartext server frame, so a reader of the
+  registry alone would implement one.
+
 ### 10
 
 - §5 — the `target_site_id` rule is stated as governing **routed**
@@ -269,6 +277,30 @@ begin at public launch.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 11
+
+- §3.3 — the connection sequence gains **step 8**: the server sends a
+  confirming `HELLO` as its first Noise transport message, on every
+  completed handshake and under both patterns. It repeats the step-1
+  payload, `pubkey` included, so a client that cannot tell the two
+  frames apart does not lose the server key. Its value is that it
+  decrypts. A node **MUST NOT** present a
+  session, report itself connected, or send any further message until
+  step 8 decrypts, and **MUST** report a failed handshake when the
+  connection closes or a bounded wait expires first. In `XXpsk2` the
+  node sends the last handshake message, so its own `Split()` proves
+  only that the node finished. The server can still fail step 5 on a
+  pinned-key contradiction or a failed AEAD decryption, and the node
+  then shows a session the server has rejected. A node **MUST NOT**
+  take identity from a `HELLO` received after `Split()`, and **MUST**
+  abort when step 8 contradicts step 1. On a binding with no server
+  push the wait bound is counted in poll attempts, never in elapsed
+  time. This is a **wire change**: it adds one frame to the sequence,
+  and **HIVEMIND-MSG-1 §3** carries the matching registry row.
+- §5 — the **MUST** list carries the server's obligation to send step 8
+  and the node's obligation to wait for it. The **MUST NOT** list
+  forbids treating `Split()` as proof of admission.
+
 ### 10
 
 - §2 — a node is one application acting as a peer. Each application
@@ -491,6 +523,35 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
+
+### 9
+
+- §2.2 (new) — a credential record **MAY** carry a **concurrency
+  limit**, the number of connections that credential may hold open at
+  one time. The limit lives on the credential record, beside the
+  origination permissions and the allowed-types whitelist, so an
+  operator sets it per client. No limit means unbounded, and zero
+  suspends the client. Enforcement is a **per-binding obligation**, not
+  a term of the §2 contract: a binding states what it counts and how it
+  refuses, and a limit binds nothing on a binding that says nothing.
+  The count is **derived from live connection state**, never a kept
+  counter, so a close, a sweep or a session expiry releases it with no
+  disconnect signal. A binding that keys its per-peer state on the
+  credential alone holds at most one live connection per credential: it
+  honours zero and one and claims no more. A connection over the limit
+  is **refused** and the open ones stay open, because the holder of a
+  credential could otherwise evict the satellite that is using it. The
+  refusal precedes the chain, so it is not a chain denial and does not
+  take the **HIVEMIND-POLICY-1 §6** shape. It is retryable, so its
+  signal **MUST** differ from a credential refusal: the reason string
+  `connection_limit`, close code **1013** on WebSocket (never 1008,
+  which that binding already sends for an invalid credential and a
+  malformed message), status **429** on HTTP (never 403), and a named
+  distinct signal on any other binding. The wire does not change.
+- §1, §3, §4, §7 — the scope list names §2.1 and §2.2; the WebSocket and
+  HTTP bindings each state what they count and how they refuse; the
+  conformance lists carry the per-binding obligation, the derived count,
+  the distinct signal, and the two prohibitions.
 
 ### 8
 
@@ -920,6 +981,15 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 8
+
+- §6 — the registered deny codes gain `session_field_forbidden`: a
+  client whose credential holds no grant for the field declared a
+  node-owned session field (**HIVEMIND-BRIDGE-1 §4.2**), and `data`
+  names the field. On a `HELLO`, which the chain does not see, a server
+  reports the refusal in this shape and keeps the connection, as
+  `backend_unavailable` already reports a non-chain event in it.
+
 ### 7
 
 - §2.1 (new) — the **direction** of admission is stated. The chain runs
@@ -1015,6 +1085,70 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 8
+
+- §4.3 (new) — **the requested persona and the loaded set**. §4.2
+  makes `persona_id` node-owned, and this section governs the peer
+  whose credential grant names it. The peer's `persona_id` is a
+  **request**, read exactly as **OVOS-PIPELINE-1 §5.5** reads a
+  requested `pipeline_id`: the server **MUST** run it when the
+  identity is in the loaded set and **MUST NOT** run one that is not.
+  An unloaded request **MUST NOT** abort the message. The server
+  **MUST** resolve the session instead, to the deployment's configured
+  `persona_id` or, absent one, to no-persona mode by leaving the field
+  out (**OVOS-PERSONA-1 §4**). The server **MUST** report the
+  substitution to the peer in the **HIVEMIND-POLICY-1 §6** wire shape
+  with the connection kept open, and **MUST NOT** carry the unloaded
+  identity onward. The report is a **MUST**, not a **SHOULD**: §4.2
+  already refuses to "take the rest of the `HELLO` and drop the field
+  in silence" for the same field, and **OVOS-PIPELINE-1 §5.5** forbids
+  the silent pipeline fallback by name. No new field, topic, or close
+  code. The wire does not change.
+- §1, §7 — the scope list names §4.3; the conformance lists carry the
+  request-and-decide rule and its two prohibitions.
+
+### 7
+
+- §4.2 (new) — **field authority**. §4 keeps a peer's session contents
+  intact but never says which fields the peer may declare. The field
+  universe is the closed registry of **OVOS-SESSION-1 §3**. A
+  **node-owned** field names a component of the node's own Layer-1
+  stack, and the set is named in full: `pipeline`,
+  `fallback_handlers`, the six transformer chains, and the nine
+  restriction lists. A registered field whose owner specification makes
+  the orchestrator its writer is node-owned whatever that list says,
+  which adds `active_handlers`, `converse_handlers`, `response_mode`
+  and `persona_id`. Every other registered field is peer-owned, which
+  is also the **default** for a field the section does not name,
+  because §4 forbids the server to drop a field it does not understand.
+  `session_id` is outside the default: §4 and §4.1 require the server
+  to stamp it. `location` is peer-owned and registered at
+  **OVOS-SESSION-1 §3.5**.
+  Carrying is not declaring: a peer that returns a node-owned field the
+  server wrote into that session is not declaring it, because
+  **OVOS-SESSION-2** §2.2, §2.5 and §3.2 make the reply session the one
+  the peer sends next. The rules reach a value the peer originates.
+  A peer-declared node-owned field is a request up the authority chain
+  (**HIVEMIND-NODE-1 §3.1**) and stops at the node above, **at
+  connection time and on each admitted message**, the two points §4.1
+  names. On a message the admission chain denies it with
+  `session_field_forbidden`. A `HELLO` is neither a `BUS` message nor a
+  `BINARY` payload, so the chain never sees it: the server keeps the
+  field out of the connection's baseline and reports the refusal in the
+  **HIVEMIND-POLICY-1 §6** shape while the connection stays open. A
+  credential record **MAY** carry a **grant**, per field and per
+  credential, that lets one peer set one node-owned field. The grant is
+  not administrative standing and does not exempt the connection from
+  the session translation of §4.1. The section states plainly that,
+  without a grant, it refuses a per-peer pipeline that a deployment may
+  run today, and that the refusal is deliberate and visible rather than
+  silent. The same field travels down as an order, injected at §5 and
+  honoured, with no per-peer permission table on that path. The wire
+  does not change.
+- §1, §7 — the scope list names §4.2; the conformance lists carry the
+  peer-owned default, the two enforcement points, and the prohibition
+  on adoption and on silent removal.
 
 ### 6
 
