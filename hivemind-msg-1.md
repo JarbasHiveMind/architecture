@@ -95,7 +95,7 @@ listed string and a receiver **MUST** match it exactly.
 | `CASCADE` | `cascade` | server → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
 | `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
 | `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to the nodes that forward it (**HIVEMIND-CRYPTO-1**). |
-| `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |
+| `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Exchange via a rendezvous node when peers cannot connect directly (§4). A node that holds no mailbox answers rather than dropping the frame, so a peer can tell "no mail" from "wrong node". |
 | `BINARY` | `bin` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
 
 A node **MUST NOT** silently re-purpose a registry type for a
@@ -133,6 +133,22 @@ form depends on `msg_type`:
   unchanged while routing.
 - For `BINARY`, the payload is an opaque byte string with an
   associated handling instruction (**HIVEMIND-WIRE-1 §4**).
+- For `INTERCOM`, the payload is a **signed ciphertext**, encrypted to
+  the target peer's public key and signed by the originator
+  (**HIVEMIND-CRYPTO-1 §4**). A forwarding node **MUST** treat it as
+  opaque bytes and **MUST NOT** decrypt or rewrite it. It is never
+  absent and never the empty object: an empty payload carries no origin
+  proof, and **HIVEMIND-CRYPTO-1 §4** requires a node to refuse any
+  `INTERCOM` form that is not a signed ciphertext, because a check that
+  guards only the encrypted form is evaded by sending another one.
+- For `RENDEZVOUS`, the payload is a **JSON object** naming the outcome
+  of one mailbox exchange. A reply carries `status`, which is `"ok"` or
+  `"error"`; an error reply carries `reason`; and every reply carries
+  `mailbox_node`, the identifier of the node that answered, which is
+  `null` when that node has no identity yet. A peer compares
+  `mailbox_node` to tell whether a depositor and a collector reached
+  the same dead drop, and two `null` values **MUST NOT** compare equal
+  for that purpose.
 - For `HANDSHAKE`, `HELLO`, and `PING`, the payload is a **JSON
   object** (a plain mapping, **not** a nested HiveMessage) that carries
   only the control fields those types require, and **MAY** be the

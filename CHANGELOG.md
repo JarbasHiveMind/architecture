@@ -52,6 +52,20 @@ begin at public launch.
   has neither, and answers no such `PING`; it reads `site_id` and
   `timestamp` as optional metadata and refuses nothing for their
   absence. §4 now says which fields are required when present.
+- §4 — `INTERCOM` and `RENDEZVOUS` gain a payload shape. §4 gave one
+  to every other registry type and named neither of these, so a
+  receiver had nothing to check them against, and the reference client
+  reads an absent payload on both as `{}`. An `INTERCOM` payload is a
+  signed ciphertext, opaque to a forwarding node, and never absent or
+  empty: HIVEMIND-CRYPTO-1 §4 already requires a node to refuse any
+  form that is not a signed ciphertext, and an empty payload carries no
+  origin proof. A `RENDEZVOUS` payload is a JSON object carrying
+  `status`, `reason` on an error, and `mailbox_node`, which names the
+  answering node and is `null` where that node has no identity yet.
+- §3 — the `RENDEZVOUS` row no longer says "Reserved". The type is
+  implemented: a node without a mailbox answers
+  `not_a_rendezvous_node` rather than dropping the frame, so a peer can
+  fail over. The row says what the type does and points at §4.
 - §6 — the "A node **MUST**" and "A node **MUST NOT**" lists gain the
   matching bullets.
 
