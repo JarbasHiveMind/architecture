@@ -180,6 +180,19 @@ form depends on `msg_type`:
   `PROPAGATE`-wrapped), and nodes deduplicate by already-seen
   `flood_id`.
 
+The word **is** in the first two entries is a requirement of form, not
+a description. The empty object `{}` satisfies neither: a Layer-1 bus
+message carries a required `type` (**OVOS-MSG-1 §2**), and a
+HiveMessage carries a required `msg_type` (§2), which is also the only
+field a receiver may rely on to decide how to handle a message. So a
+`BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`, `ESCALATE`, `QUERY` or
+`CASCADE` whose payload is `{}` is **malformed**, and a receiver
+**MUST** reject it as it rejects an absent payload. Emptiness is
+permitted only where §4 gives a type a payload that may be the empty
+object, which is `HANDSHAKE`, `HELLO` and `PING`. A receiver **MUST
+NOT** admit an empty payload on one of the seven types above and leave
+the failure to a later reader of the inner message.
+
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
 permits it (for example, the policy mutations of
@@ -375,6 +388,9 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - reject a `HANDSHAKE` or `HELLO` whose frame carries no `payload`
   key, and read an absent `payload` key on a `PING` frame as `{}`
   (§2, §4);
+- reject a `BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`, `ESCALATE`,
+  `QUERY` or `CASCADE` whose payload is the empty object, which is
+  neither a Layer-1 bus message nor a HiveMessage (§4);
 - ignore a `PING` whose payload has no non-empty `flood_id` and no
   non-empty `peer`, and answer no such `PING` (§4);
 - preserve the inner envelope of a wrapped routing message unchanged

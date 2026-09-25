@@ -52,6 +52,19 @@ begin at public launch.
   has neither, and answers no such `PING`; it reads `site_id` and
   `timestamp` as optional metadata and refuses nothing for their
   absence. §4 now says which fields are required when present.
+- §4, §6 — an empty payload is malformed for the seven types whose
+  payload **is** another envelope. §4 said the payload of a `BUS` or a
+  `SHARED_BUS` "is a single Layer-1 bus message" and the payload of a
+  routing type "is itself a HiveMessage", and said nothing about
+  whether `{}` satisfies that. It does not: a Layer-1 message requires
+  `type` (OVOS-MSG-1 §2) and a HiveMessage requires `msg_type` (§2),
+  and `{}` has neither. The reference client admitted such a frame and
+  raised in a later reader, `KeyError` for the two bus types and
+  `TypeError` for the five routing types, which is the same defect
+  shape as an absent payload one step further in. §2's "May be empty
+  for control types" already scoped emptiness to the control types,
+  and §4 now says so where the per-type forms are read. No new
+  requirement: both `type` and `msg_type` were already required.
 - §4 — `INTERCOM` and `RENDEZVOUS` gain a payload shape. §4 gave one
   to every other registry type and named neither of these, so a
   receiver had nothing to check them against, and the reference client
