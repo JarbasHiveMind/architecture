@@ -986,11 +986,12 @@ defense-in-depth, never a dependency).**
 - §6 — the registered codes gain `persona_id_substituted`, for the
   report **HIVEMIND-BRIDGE-1 §4.3** requires when a peer asks for a
   persona identity the server has not loaded. §4.3 named this shape
-  and no code. §6 tells a client to branch on `code` and to parse no
-  other field, so a report with no registered code gave the peer
-  nothing to branch on, and the one signal §4.3 exists to send could
-  not be read. `data` names the requested identity and the resolved
-  one, or states that the session resolved to no-persona mode.
+  and no code. §6 points a client at `code` as the field to branch on,
+  and forbids parsing `reason` for control flow, so a report with no
+  registered code gave the peer nothing to branch on, and the one
+  signal §4.3 exists to send could not be read. `data` names the
+  requested identity and the resolved one, or states that the session
+  resolved to no-persona mode.
 - §6 — the paragraph after the table now names all three entries that
   report something other than a chain verdict. `backend_unavailable`
   reports a delivery failure, the `HELLO` half of

@@ -413,14 +413,14 @@ shape of **HIVEMIND-POLICY-1 §6**, with the connection kept open, as
 report is **`persona_id_substituted`** (**HIVEMIND-POLICY-1 §6**), and
 `data` **MUST** name the requested identity and the resolved one, or
 state that the session resolved to no-persona mode. The code is
-necessary because §6 tells a client to branch on `code` and to parse
-no other field: a report with no registered code gives the peer
-nothing to branch on, which is the signal this section exists to give
-it. A silent
-substitution is refused for the reason **OVOS-PIPELINE-1 §5.5** gives
-for the pipeline case: a peer whose persona is replaced without a
-signal receives answers from a solver it did not ask for and has
-nothing on the wire to read.
+necessary because §6 points a client at `code` as the field to branch
+on, and forbids parsing `reason` for control flow: a report with no
+registered code gives the peer nothing to branch on, which is the
+signal this section exists to give it. A silent substitution is
+refused for the reason **OVOS-PIPELINE-1 §5.5** gives for the pipeline
+case: a peer whose persona is replaced without a signal receives
+answers from a solver it did not ask for and has nothing on the wire
+to read.
 
 The server **MUST NOT** carry the unloaded identity onward in the
 session. A value no stage can serve is a promise the session cannot
