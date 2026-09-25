@@ -409,7 +409,14 @@ the session to its own value:
 
 The server **MUST** report the substitution to the peer, in the wire
 shape of **HIVEMIND-POLICY-1 §6**, with the connection kept open, as
-§4.2 already requires for a field it will not take. A silent
+§4.2 already requires for a field it will not take. The `code` of that
+report is **`persona_id_substituted`** (**HIVEMIND-POLICY-1 §6**), and
+`data` **MUST** name the requested identity and the resolved one, or
+state that the session resolved to no-persona mode. The code is
+necessary because §6 tells a client to branch on `code` and to parse
+no other field: a report with no registered code gives the peer
+nothing to branch on, which is the signal this section exists to give
+it. A silent
 substitution is refused for the reason **OVOS-PIPELINE-1 §5.5** gives
 for the pipeline case: a peer whose persona is replaced without a
 signal receives answers from a solver it did not ask for and has
