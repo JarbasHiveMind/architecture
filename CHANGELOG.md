@@ -65,6 +65,16 @@ begin at public launch.
   for control types" already scoped emptiness to the control types,
   and §4 now says so where the per-type forms are read. No new
   requirement: both `type` and `msg_type` were already required.
+- §4 — the `INTERCOM` entry is corrected. It said the payload is a
+  signed ciphertext that a forwarding node treats as "opaque bytes".
+  The payload is a JSON **object** that carries the ciphertext and the
+  signature, not a byte string, and the reference reader keeps it as a
+  mapping. "Opaque" is kept, because that is what HIVEMIND-CRYPTO-1 §4
+  requires of a forwarder, and it now says what opaque means here: route
+  by the envelope metadata and do not decrypt, read into, or rewrite
+  the object. The key names inside the object stay with
+  HIVEMIND-CRYPTO-1, which owns the end-to-end layer, and this section
+  says so rather than naming them twice.
 - §4 — `INTERCOM` and `RENDEZVOUS` gain a payload shape. §4 gave one
   to every other registry type and named neither of these, so a
   receiver had nothing to check them against, and the reference client

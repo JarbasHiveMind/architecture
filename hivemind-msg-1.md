@@ -133,14 +133,18 @@ form depends on `msg_type`:
   unchanged while routing.
 - For `BINARY`, the payload is an opaque byte string with an
   associated handling instruction (**HIVEMIND-WIRE-1 §4**).
-- For `INTERCOM`, the payload is a **signed ciphertext**, encrypted to
-  the target peer's public key and signed by the originator
-  (**HIVEMIND-CRYPTO-1 §4**). A forwarding node **MUST** treat it as
-  opaque bytes and **MUST NOT** decrypt or rewrite it. It is never
-  absent and never the empty object: an empty payload carries no origin
-  proof, and **HIVEMIND-CRYPTO-1 §4** requires a node to refuse any
-  `INTERCOM` form that is not a signed ciphertext, because a check that
-  guards only the encrypted form is evaded by sending another one.
+- For `INTERCOM`, the payload is a **JSON object** carrying a
+  ciphertext encrypted to the target peer's public key and a signature
+  made by the originator (**HIVEMIND-CRYPTO-1 §4**). A forwarding node
+  **MUST** treat the object as **opaque**: it routes by the envelope
+  metadata (§5) and **MUST NOT** decrypt, read into, or rewrite it.
+  The payload is never absent and never the empty object, because
+  neither carries a ciphertext or a signature, and
+  **HIVEMIND-CRYPTO-1 §4** requires a node to refuse any `INTERCOM`
+  form that is not a signed ciphertext: a check that guards only the
+  encrypted form is evaded by sending another one. This specification
+  fixes the payload as an object and leaves the **names** of the keys
+  inside it to **HIVEMIND-CRYPTO-1**, which owns the end-to-end layer.
 - For `RENDEZVOUS`, the payload is a **JSON object** naming the outcome
   of one mailbox exchange. A reply carries `status`, which is `"ok"` or
   `"error"`; an error reply carries `reason`; and every reply carries
