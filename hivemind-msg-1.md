@@ -56,7 +56,7 @@ A **HiveMessage** is an envelope with three fields:
 | Field | Required | Meaning |
 |---|---|---|
 | `msg_type` | yes | A value from the message-type registry (§3). |
-| `payload` | yes | The content carried by this message (§4). For a control type it may carry no control field, and "empty" then means the empty object `{}` and nothing else (§4). |
+| `payload` | yes, except `PING` | The content carried by this message (§4). For a control type it may carry no control field, and "empty" then means the empty object `{}` and nothing else (§4). A `PING` **MAY** omit the key, and a receiver reads an absent key as `{}` (§4). |
 | `context` | no | Routing and provenance metadata (§5). |
 
 `msg_type` is the **only** field a receiver may rely on to decide how
@@ -144,9 +144,22 @@ form depends on `msg_type`:
   the cleartext `HELLO` and `HANDSHAKE` are prologue input
   (**HIVEMIND-CRYPTO-1 §3.3**), and a repaired payload is not the one
   the sender bound. A sender that has no control field to carry emits
-  `{}`. A `PING`
-  payload carries `flood_id`, `peer`, `site_id`, and `timestamp`. A
-  `PING` travels **wrapped inside a `PROPAGATE`**; a responder replies
+  `{}`. A `PING` is the one type whose frame **MAY** omit the
+  `payload` key, and a receiver **MUST** read the absent key as `{}`:
+  a `PING` frame is the whole message, and an absent key there is the
+  shape of the frame and not a lost value. A receiver **MUST** reject
+  a `HANDSHAKE` or a `HELLO` whose frame omits the key.
+
+  A `PING` payload carries `flood_id`, `peer`, `site_id`, and
+  `timestamp`. Of these, `flood_id` and `peer` are **required when
+  present**: each **MUST** be a non-empty string. A receiver **MUST**
+  ignore a `PING` whose payload has no such `flood_id`, or no such
+  `peer`, and **MUST NOT** answer it. An empty `{}` payload names no
+  peer, so the same rule applies to it. `site_id` and `timestamp` are
+  **OPTIONAL**, and a receiver **MUST NOT** refuse a `PING` because
+  one of them is absent.
+
+  A `PING` travels **wrapped inside a `PROPAGATE`**; a responder replies
   with its own `PING` carrying the same `flood_id` (likewise
   `PROPAGATE`-wrapped), and nodes deduplicate by already-seen
   `flood_id`.
@@ -343,6 +356,11 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   as unroutable any message whose `msg_type` is unknown;
 - reject a `HANDSHAKE` or `HELLO` whose payload is not a JSON object,
   and never substitute `{}` for it (§4);
+- reject a `HANDSHAKE` or `HELLO` whose frame carries no `payload`
+  key, and read an absent `payload` key on a `PING` frame as `{}`
+  (§2, §4);
+- ignore a `PING` whose payload has no non-empty `flood_id` and no
+  non-empty `peer`, and answer no such `PING` (§4);
 - preserve the inner envelope of a wrapped routing message unchanged
   while forwarding (§4);
 - record a return-path hop naming the link a message arrived on, and a
@@ -367,6 +385,8 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - reject a connection over a payload it does not understand (§3);
 - rewrite a wrapped inner payload except where another HiveMind
   specification permits it (§4);
+- refuse a `PING` because its payload has no `site_id` or no
+  `timestamp` (§4);
 - key loop detection on a per-connection peer name (§5.1);
 - make a delivery decision from a hop's `targets` list (§5.1);
 - relay a message it has rejected or failed to authenticate (§5.1);

@@ -36,7 +36,24 @@ begin at public launch.
   the empty object and nothing else. The row now says so, so the two
   sections cannot be read against each other. An ABSENT `payload` needs
   no new sentence: the same row marks the field required.
-- §6 — the "A node **MUST**" list gains the matching bullet.
+- §2, §4 — a `PING` frame **MAY** omit the `payload` key, and a
+  receiver reads the absent key as `{}`. §2 marked `payload` required
+  for every type, so the table refused a frame the reference receiver
+  accepts: hivemind-websocket-client#290 refuses an absent key for
+  `HANDSHAKE` and `HELLO` only. A `PING` frame is the whole message,
+  and it has nothing to put in a payload. The §2 row now names the one
+  exception, and §4 states the rule and keeps the refusal for the two
+  cleartext types.
+- §4 — the `PING` payload fields are split into required and optional.
+  The text said the payload **MAY** be `{}` and, one sentence later,
+  that it carries `flood_id`, `peer`, `site_id`, and `timestamp`, so
+  the two readings could not both hold. The reference receiver builds
+  its topology view from `flood_id` and `peer`, ignores a `PING` that
+  has neither, and answers no such `PING`; it reads `site_id` and
+  `timestamp` as optional metadata and refuses nothing for their
+  absence. §4 now says which fields are required when present.
+- §6 — the "A node **MUST**" and "A node **MUST NOT**" lists gain the
+  matching bullets.
 
 ### 10
 
