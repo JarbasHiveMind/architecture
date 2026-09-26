@@ -208,6 +208,14 @@ the message, not on this wire. For the five routing types the nested
 envelope is a HiveMessage, which this specification owns, so a
 receiver **MAY** check its `msg_type` (§2).
 
+These rules, and the word **opaquely** in the first entry, bind a node
+that receives, carries, or forwards a payload. This specification does
+not constrain what a node declines to **originate**: a sender that
+refuses to build a payload it judges malformed removes no message
+another node was entitled to receive, so the refusal is not a
+conformance point here, and this specification neither requires nor
+forbids it.
+
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
 permits it (for example, the policy mutations of

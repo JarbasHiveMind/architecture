@@ -106,6 +106,19 @@ begin at public launch.
   fail over. The row says what the type does and points at §4.
 - §6 — the "A node **MUST**" and "A node **MUST NOT**" lists gain the
   matching bullets.
+- §4 — the payload rules are given their subject. "Carried opaquely"
+  in the `BUS` entry named no party, and §4's one inspection **MUST
+  NOT** governs a wrapped routing message, so a reader looking for
+  who may examine a `BUS` payload found an adjective and a rule about
+  another type. Two lanes read the section on one day and asked
+  whether the word reached an originating encoder. It does not: the
+  opacity rules bind a node that receives, carries, or forwards, and
+  the normative force behind them is HIVEMIND-BRIDGE-1 §2, which binds
+  a **server**. §4 now says so, and adds that this specification does
+  not constrain what a node declines to originate, because a
+  sender-side refusal removes no message another node was entitled to
+  receive. No new requirement and no wire change: the sentence names
+  the parties the existing rules already bound.
 
 ### 10
 
