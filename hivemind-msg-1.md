@@ -185,17 +185,28 @@ form depends on `msg_type`:
   `flood_id`.
 
 The word **is** in the first two entries is a requirement of form, not
-a description. The empty object `{}` satisfies neither: a Layer-1 bus
-message carries a required `type` (**OVOS-MSG-1 §2**), and a
-HiveMessage carries a required `msg_type` (§2), which is also the only
-field a receiver may rely on to decide how to handle a message. So a
-`BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`, `ESCALATE`, `QUERY` or
-`CASCADE` whose payload is `{}` is **malformed**, and a receiver
-**MUST** reject it as it rejects an absent payload. Emptiness is
-permitted only where §4 gives a type a payload that may be the empty
-object, which is `HANDSHAKE`, `HELLO` and `PING`. A receiver **MUST
-NOT** admit an empty payload on one of the seven types above and leave
-the failure to a later reader of the inner message.
+a description. The empty object `{}` is not an envelope of either kind:
+it carries nothing at all, so it is neither a Layer-1 bus message nor a
+HiveMessage. So a `BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`,
+`ESCALATE`, `QUERY` or `CASCADE` whose payload is `{}` is
+**malformed**, and a receiver **MUST** reject it as it rejects an
+absent payload. The same holds for any payload that is not an object
+on these types: `null`, a string, a number, a boolean, an array.
+Emptiness is permitted only where §4 gives a type a payload that may be
+the empty object, which is `HANDSHAKE`, `HELLO` and `PING`. A receiver
+**MUST NOT** admit an empty payload on one of the seven types above and
+leave the failure to a later reader of the inner message.
+
+This is a check on the **container**, and it is the only one a node
+makes on a `BUS` or `SHARED_BUS` payload. A node **MUST NOT** go
+further and test the fields of a Layer-1 bus message that is an
+object: that envelope belongs to the host voice OS, and
+**HIVEMIND-BRIDGE-1 §2** requires a server to treat it as opaque
+except for the boundary operations that specification authorizes.
+Conformance to the Layer-1 envelope is owed where the bridge injects
+the message, not on this wire. For the five routing types the nested
+envelope is a HiveMessage, which this specification owns, so a
+receiver **MAY** check its `msg_type` (§2).
 
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
@@ -423,6 +434,9 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   specification permits it (§4);
 - refuse a `PING` because its payload has no `site_id` or no
   `timestamp` (§4);
+- test the fields of a `BUS` or `SHARED_BUS` payload that is an
+  object; that envelope belongs to the host voice OS and is opaque on
+  this wire (§4, **HIVEMIND-BRIDGE-1 §2**);
 - key loop detection on a per-connection peer name (§5.1);
 - make a delivery decision from a hop's `targets` list (§5.1);
 - relay a message it has rejected or failed to authenticate (§5.1);

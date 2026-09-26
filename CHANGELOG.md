@@ -52,6 +52,21 @@ begin at public launch.
   has neither, and answers no such `PING`; it reads `site_id` and
   `timestamp` as optional metadata and refuses nothing for their
   absence. §4 now says which fields are required when present.
+- §4, §6 — the empty-payload rule is restated as a check on the
+  **container**, and the limit on it is written down. The first
+  wording disqualified `{}` for a `BUS` by citing the `type` a
+  Layer-1 message requires (OVOS-MSG-1 §2). That is the schema audit
+  HIVEMIND-BRIDGE-1 §2 forbids a server to perform: it requires the
+  Layer-1 payload of a `BUS` to be treated as opaque except for the
+  boundary operations that specification authorizes. The verdict is
+  unchanged, and the reason is now the one a node may use: `{}`
+  carries nothing, so it is not an envelope of either kind, which is
+  decidable without reading a field. §4 adds that this container check
+  is the only one a node makes on a `BUS` or `SHARED_BUS` payload,
+  that Layer-1 conformance is owed where the bridge injects, and that
+  the five routing types are different because their nested envelope
+  is a HiveMessage this specification owns. §6 gains the matching
+  **MUST NOT**.
 - §4, §6 — an empty payload is malformed for the seven types whose
   payload **is** another envelope. §4 said the payload of a `BUS` or a
   `SHARED_BUS` "is a single Layer-1 bus message" and the payload of a
