@@ -16,6 +16,109 @@ begin at public launch.
   `Split()`, to confirm the session (**HIVEMIND-CRYPTO-1 §3.3** step 8).
   The row described a single cleartext server frame, so a reader of the
   registry alone would implement one.
+- §4 — the `HANDSHAKE`, `HELLO`, and `PING` payload is stated to be a
+  JSON object, and "empty" is fixed as the empty object `{}`. The text
+  said the payload "carries only the control fields" and "MAY be
+  empty", named a mapping for `PING` only, and fixed no JSON type for
+  the other two, so a receiver could read `null`, `[]` or `1` as an
+  empty payload and accept it. A receiver **MUST** reject a `HANDSHAKE`
+  or `HELLO` whose payload is not an object and **MUST NOT** repair it
+  to `{}`: CRYPTO-1 §3.3 makes the payload bytes of the two cleartext
+  messages prologue input, and a receiver that derives its prologue
+  from a repaired payload aborts the handshake on its side only, with
+  no tampering to report. The reference emitter (hivemind-bus-client) already
+  writes `{}` for an absent payload and never writes another type, so
+  no sender changes. The reference receiver accepted `null`, an array
+  and a number. hivemind-esp32-client#15 rejects them. This entry
+  settles which one conforms.
+- §2 — the `payload` row of the envelope table said "May be empty for
+  control types such as `PING`", which the new §4 narrows: empty means
+  the empty object and nothing else. The row now says so, so the two
+  sections cannot be read against each other. An ABSENT `payload` needs
+  no new sentence: the same row marks the field required.
+- §2, §4 — a `PING` frame **MAY** omit the `payload` key, and a
+  receiver reads the absent key as `{}`. §2 marked `payload` required
+  for every type, so the table refused a frame the reference receiver
+  accepts: hivemind-websocket-client#290 refuses an absent key for
+  `HANDSHAKE` and `HELLO` only. A `PING` frame is the whole message,
+  and it has nothing to put in a payload. The §2 row now names the one
+  exception, and §4 states the rule and keeps the refusal for the two
+  cleartext types.
+- §4 — the `PING` payload fields are split into required and optional.
+  The text said the payload **MAY** be `{}` and, one sentence later,
+  that it carries `flood_id`, `peer`, `site_id`, and `timestamp`, so
+  the two readings could not both hold. The reference receiver builds
+  its topology view from `flood_id` and `peer`, ignores a `PING` that
+  has neither, and answers no such `PING`; it reads `site_id` and
+  `timestamp` as optional metadata and refuses nothing for their
+  absence. §4 now says which fields are required when present.
+- §4, §6 — the empty-payload rule is restated as a check on the
+  **container**, and the limit on it is written down. The first
+  wording disqualified `{}` for a `BUS` by citing the `type` a
+  Layer-1 message requires (OVOS-MSG-1 §2). That is the schema audit
+  HIVEMIND-BRIDGE-1 §2 forbids a server to perform: it requires the
+  Layer-1 payload of a `BUS` to be treated as opaque except for the
+  boundary operations that specification authorizes. The verdict is
+  unchanged, and the reason is now the one a node may use: `{}`
+  carries nothing, so it is not an envelope of either kind, which is
+  decidable without reading a field. §4 adds that this container check
+  is the only one a node makes on a `BUS` or `SHARED_BUS` payload,
+  that Layer-1 conformance is owed where the bridge injects, and that
+  the five routing types are different because their nested envelope
+  is a HiveMessage this specification owns. §6 gains the matching
+  **MUST NOT**.
+- §4, §6 — an empty payload is malformed for the seven types whose
+  payload **is** another envelope. §4 said the payload of a `BUS` or a
+  `SHARED_BUS` "is a single Layer-1 bus message" and the payload of a
+  routing type "is itself a HiveMessage", and said nothing about
+  whether `{}` satisfies that. It does not: a Layer-1 message requires
+  `type` (OVOS-MSG-1 §2) and a HiveMessage requires `msg_type` (§2),
+  and `{}` has neither. The reference client admitted such a frame and
+  raised in a later reader, `KeyError` for the two bus types and
+  `TypeError` for the five routing types, which is the same defect
+  shape as an absent payload one step further in. §2's "May be empty
+  for control types" already scoped emptiness to the control types,
+  and §4 now says so where the per-type forms are read. No new
+  requirement: both `type` and `msg_type` were already required.
+- §4 — the `INTERCOM` entry is corrected. It said the payload is a
+  signed ciphertext that a forwarding node treats as "opaque bytes".
+  The payload is a JSON **object** that carries the ciphertext and the
+  signature, not a byte string, and the reference reader keeps it as a
+  mapping. "Opaque" is kept, because that is what HIVEMIND-CRYPTO-1 §4
+  requires of a forwarder, and it now says what opaque means here: route
+  by the envelope metadata and do not decrypt, read into, or rewrite
+  the object. The key names inside the object stay with
+  HIVEMIND-CRYPTO-1, which owns the end-to-end layer, and this section
+  says so rather than naming them twice.
+- §4 — `INTERCOM` and `RENDEZVOUS` gain a payload shape. §4 gave one
+  to every other registry type and named neither of these, so a
+  receiver had nothing to check them against, and the reference client
+  reads an absent payload on both as `{}`. An `INTERCOM` payload is a
+  signed ciphertext, opaque to a forwarding node, and never absent or
+  empty: HIVEMIND-CRYPTO-1 §4 already requires a node to refuse any
+  form that is not a signed ciphertext, and an empty payload carries no
+  origin proof. A `RENDEZVOUS` payload is a JSON object carrying
+  `status`, `reason` on an error, and `mailbox_node`, which names the
+  answering node and is `null` where that node has no identity yet.
+- §3 — the `RENDEZVOUS` row no longer says "Reserved". The type is
+  implemented: a node without a mailbox answers
+  `not_a_rendezvous_node` rather than dropping the frame, so a peer can
+  fail over. The row says what the type does and points at §4.
+- §6 — the "A node **MUST**" and "A node **MUST NOT**" lists gain the
+  matching bullets.
+- §4 — the payload rules are given their subject. "Carried opaquely"
+  in the `BUS` entry named no party, and §4's one inspection **MUST
+  NOT** governs a wrapped routing message, so a reader looking for
+  who may examine a `BUS` payload found an adjective and a rule about
+  another type. Two lanes read the section on one day and asked
+  whether the word reached an originating encoder. It does not: the
+  opacity rules bind a node that receives, carries, or forwards, and
+  the normative force behind them is HIVEMIND-BRIDGE-1 §2, which binds
+  a **server**. §4 now says so, and adds that this specification does
+  not constrain what a node declines to originate, because a
+  sender-side refusal removes no message another node was entitled to
+  receive. No new requirement and no wire change: the sentence names
+  the parties the existing rules already bound.
 
 ### 10
 

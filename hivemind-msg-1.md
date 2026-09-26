@@ -56,7 +56,7 @@ A **HiveMessage** is an envelope with three fields:
 | Field | Required | Meaning |
 |---|---|---|
 | `msg_type` | yes | A value from the message-type registry (§3). |
-| `payload` | yes | The content carried by this message (§4). May be empty for control types such as `PING`. |
+| `payload` | yes, except `PING` | The content carried by this message (§4). For a control type it may carry no control field, and "empty" then means the empty object `{}` and nothing else (§4). A `PING` **MAY** omit the key, and a receiver reads an absent key as `{}` (§4). |
 | `context` | no | Routing and provenance metadata (§5). |
 
 `msg_type` is the **only** field a receiver may rely on to decide how
@@ -95,7 +95,7 @@ listed string and a receiver **MUST** match it exactly.
 | `CASCADE` | `cascade` | server → mesh | Distribute a query across the mesh and gather responses from every node (responses optional). |
 | `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
 | `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to the nodes that forward it (**HIVEMIND-CRYPTO-1**). |
-| `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Reserved for exchange via a rendezvous node when peers cannot connect directly. |
+| `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Exchange via a rendezvous node when peers cannot connect directly (§4). A node that holds no mailbox answers rather than dropping the frame, so a peer can tell "no mail" from "wrong node". |
 | `BINARY` | `bin` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
 
 A node **MUST NOT** silently re-purpose a registry type for a
@@ -133,13 +133,88 @@ form depends on `msg_type`:
   unchanged while routing.
 - For `BINARY`, the payload is an opaque byte string with an
   associated handling instruction (**HIVEMIND-WIRE-1 §4**).
-- For `HANDSHAKE`, `HELLO`, and `PING`, the payload carries only the
-  control fields those types require, and **MAY** be empty. A `PING`
-  payload is a plain mapping — **not** a nested HiveMessage — carrying
-  `flood_id`, `peer`, `site_id`, and `timestamp`. A `PING` travels
-  **wrapped inside a `PROPAGATE`**; a responder replies with its own
-  `PING` carrying the same `flood_id` (likewise `PROPAGATE`-wrapped),
-  and nodes deduplicate by already-seen `flood_id`.
+- For `INTERCOM`, the payload is a **JSON object** carrying a
+  ciphertext encrypted to the target peer's public key and a signature
+  made by the originator (**HIVEMIND-CRYPTO-1 §4**). A forwarding node
+  **MUST** treat the object as **opaque**: it routes by the envelope
+  metadata (§5) and **MUST NOT** decrypt, read into, or rewrite it.
+  The payload is never absent and never the empty object, because
+  neither carries a ciphertext or a signature, and
+  **HIVEMIND-CRYPTO-1 §4** requires a node to refuse any `INTERCOM`
+  form that is not a signed ciphertext: a check that guards only the
+  encrypted form is evaded by sending another one. This specification
+  fixes the payload as an object and leaves the **names** of the keys
+  inside it to **HIVEMIND-CRYPTO-1**, which owns the end-to-end layer.
+- For `RENDEZVOUS`, the payload is a **JSON object** naming the outcome
+  of one mailbox exchange. A reply carries `status`, which is `"ok"` or
+  `"error"`; an error reply carries `reason`; and every reply carries
+  `mailbox_node`, the identifier of the node that answered, which is
+  `null` when that node has no identity yet. A peer compares
+  `mailbox_node` to tell whether a depositor and a collector reached
+  the same dead drop, and two `null` values **MUST NOT** compare equal
+  for that purpose.
+- For `HANDSHAKE`, `HELLO`, and `PING`, the payload is a **JSON
+  object** (a plain mapping, **not** a nested HiveMessage) that carries
+  only the control fields those types require, and **MAY** be the
+  empty object `{}`. Empty means `{}` and nothing else: a payload that
+  is `null`, a string, a number, an array, or a boolean carries no
+  control field and is **malformed**. A receiver **MUST** reject a
+  `HANDSHAKE` or `HELLO` whose payload is not a JSON object, and
+  **MUST NOT** substitute the empty object for it: the payload bytes of
+  the cleartext `HELLO` and `HANDSHAKE` are prologue input
+  (**HIVEMIND-CRYPTO-1 §3.3**), and a repaired payload is not the one
+  the sender bound. A sender that has no control field to carry emits
+  `{}`. A `PING` is the one type whose frame **MAY** omit the
+  `payload` key, and a receiver **MUST** read the absent key as `{}`:
+  a `PING` frame is the whole message, and an absent key there is the
+  shape of the frame and not a lost value. A receiver **MUST** reject
+  a `HANDSHAKE` or a `HELLO` whose frame omits the key.
+
+  A `PING` payload carries `flood_id`, `peer`, `site_id`, and
+  `timestamp`. Of these, `flood_id` and `peer` are **required when
+  present**: each **MUST** be a non-empty string. A receiver **MUST**
+  ignore a `PING` whose payload has no such `flood_id`, or no such
+  `peer`, and **MUST NOT** answer it. An empty `{}` payload names no
+  peer, so the same rule applies to it. `site_id` and `timestamp` are
+  **OPTIONAL**, and a receiver **MUST NOT** refuse a `PING` because
+  one of them is absent.
+
+  A `PING` travels **wrapped inside a `PROPAGATE`**; a responder replies
+  with its own `PING` carrying the same `flood_id` (likewise
+  `PROPAGATE`-wrapped), and nodes deduplicate by already-seen
+  `flood_id`.
+
+The word **is** in the first two entries is a requirement of form, not
+a description. The empty object `{}` is not an envelope of either kind:
+it carries nothing at all, so it is neither a Layer-1 bus message nor a
+HiveMessage. So a `BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`,
+`ESCALATE`, `QUERY` or `CASCADE` whose payload is `{}` is
+**malformed**, and a receiver **MUST** reject it as it rejects an
+absent payload. The same holds for any payload that is not an object
+on these types: `null`, a string, a number, a boolean, an array.
+Emptiness is permitted only where §4 gives a type a payload that may be
+the empty object, which is `HANDSHAKE`, `HELLO` and `PING`. A receiver
+**MUST NOT** admit an empty payload on one of the seven types above and
+leave the failure to a later reader of the inner message.
+
+This is a check on the **container**, and it is the only one a node
+makes on a `BUS` or `SHARED_BUS` payload. A node **MUST NOT** go
+further and test the fields of a Layer-1 bus message that is an
+object: that envelope belongs to the host voice OS, and
+**HIVEMIND-BRIDGE-1 §2** requires a server to treat it as opaque
+except for the boundary operations that specification authorizes.
+Conformance to the Layer-1 envelope is owed where the bridge injects
+the message, not on this wire. For the five routing types the nested
+envelope is a HiveMessage, which this specification owns, so a
+receiver **MAY** check its `msg_type` (§2).
+
+These rules, and the word **opaquely** in the first entry, bind a node
+that receives, carries, or forwards a payload. This specification does
+not constrain what a node declines to **originate**: a sender that
+refuses to build a payload it judges malformed removes no message
+another node was entitled to receive, so the refusal is not a
+conformance point here, and this specification neither requires nor
+forbids it.
 
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
@@ -331,6 +406,16 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
   `context`) envelope (§2);
 - recognize exactly the message types in the registry (§3) and reject
   as unroutable any message whose `msg_type` is unknown;
+- reject a `HANDSHAKE` or `HELLO` whose payload is not a JSON object,
+  and never substitute `{}` for it (§4);
+- reject a `HANDSHAKE` or `HELLO` whose frame carries no `payload`
+  key, and read an absent `payload` key on a `PING` frame as `{}`
+  (§2, §4);
+- reject a `BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`, `ESCALATE`,
+  `QUERY` or `CASCADE` whose payload is the empty object, which is
+  neither a Layer-1 bus message nor a HiveMessage (§4);
+- ignore a `PING` whose payload has no non-empty `flood_id` and no
+  non-empty `peer`, and answer no such `PING` (§4);
 - preserve the inner envelope of a wrapped routing message unchanged
   while forwarding (§4);
 - record a return-path hop naming the link a message arrived on, and a
@@ -355,6 +440,11 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
 - reject a connection over a payload it does not understand (§3);
 - rewrite a wrapped inner payload except where another HiveMind
   specification permits it (§4);
+- refuse a `PING` because its payload has no `site_id` or no
+  `timestamp` (§4);
+- test the fields of a `BUS` or `SHARED_BUS` payload that is an
+  object; that envelope belongs to the host voice OS and is opaque on
+  this wire (§4, **HIVEMIND-BRIDGE-1 §2**);
 - key loop detection on a per-connection peer name (§5.1);
 - make a delivery decision from a hop's `targets` list (§5.1);
 - relay a message it has rejected or failed to authenticate (§5.1);
