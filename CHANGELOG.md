@@ -981,6 +981,31 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 9
+
+- §6 — the registered codes gain `persona_id_substituted`, for the
+  report **HIVEMIND-BRIDGE-1 §4.3** requires when a peer asks for a
+  persona identity the server has not loaded. §4.3 named this shape
+  and no code. §6 points a client at `code` as the field to branch on,
+  and forbids parsing `reason` for control flow, so a report with no
+  registered code gave the peer nothing to branch on, and the one
+  signal §4.3 exists to send could not be read. `data` names the
+  requested identity and the resolved one, or states that the session
+  resolved to no-persona mode.
+- §6 — the paragraph after the table now names all three entries that
+  report something other than a chain verdict. `backend_unavailable`
+  reports a delivery failure, the `HELLO` half of
+  `session_field_forbidden` reports a refusal the chain never saw, and
+  `persona_id_substituted` reports a resolution on a message that was
+  admitted and answered.
+- §7 — the **MUST** bullet for the wire shape names the substitution
+  report beside the chain denial and `backend_unavailable`.
+- §6 — two words follow the new row. The table was introduced as "the
+  following deny codes" and the `code` row read "the deny code", while
+  the table already held `backend_unavailable` and now holds a
+  resolution report. Both now say "code", so the registry and its
+  entries agree.
+
 ### 8
 
 - §6 — the registered deny codes gain `session_field_forbidden`: a
@@ -1085,6 +1110,17 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 9
+
+- §4.3 — the substitution report names its code. The section required
+  the report in the **HIVEMIND-POLICY-1 §6** shape and named no
+  `code`, which is the one field §6 tells a client to branch on. The
+  code is `persona_id_substituted`, registered in the §6 table, and
+  `data` **MUST** name the requested identity and the resolved one, or
+  state that the session resolved to no-persona mode. No new field,
+  topic, or close code. The wire does not change for a server that
+  already sends the report.
 
 ### 8
 

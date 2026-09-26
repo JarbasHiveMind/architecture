@@ -253,14 +253,14 @@ carries:
 |---|---|
 | `denied_type` | The `msg_type` of the rejected message, or the literal `binary` for a denied `BINARY` payload. |
 | `bin_type` | Present only on a binary denial: the payload tag (**HIVEMIND-WIRE-1 §5**) of the rejected payload. |
-| `code` | The stable, machine-readable deny code. |
+| `code` | The stable, machine-readable code for what happened (§6 registers them). |
 | `reason` | A human-readable explanation, for logs and UIs only. |
 | `data` | Free-form structured fields set by the denying policy. |
 
 A client **SHOULD** branch on `code`; `reason` is informational and
 **MUST NOT** be parsed for control flow.
 
-The following deny codes are **registered** by the chain and its
+The following codes are **registered** by the chain and its
 mandatory components; deployment policies mint their own:
 
 | Code | Source | Meaning |
@@ -268,15 +268,20 @@ mandatory components; deployment policies mint their own:
 | `acl_disallowed_type` | message-type gate | `msg_type` not in the client's allowed-types whitelist. |
 | `session_id_default_forbidden` | reserved-session gate | A client with no administrative standing named the reserved default session id (§4.1). |
 | `session_field_forbidden` | bridge field authority | A client whose credential holds no grant for the field declared a node-owned session field (**HIVEMIND-BRIDGE-1 §4.2**); `data` names the field. On a message the chain denies it. On a `HELLO`, which the chain does not see, the server reports the refusal in this shape and keeps the connection. |
+| `persona_id_substituted` | bridge persona resolution | The peer requested a `persona_id` that is not in the loaded set, and the server resolved the session to its own value instead (**HIVEMIND-BRIDGE-1 §4.3**); `data` names the requested identity and the resolved one, or states that the session resolved to no-persona mode. The message is admitted, and the connection stays open. |
 | `policy_error` | chain runner | A policy or mutation raised; `data` names the offender. |
 | `policy_chain_unavailable` | fallback | The chain could not be constructed at startup. |
 | `backend_unavailable` | delivery | The message was admitted, and the backend behind this node could not be reached (**HIVEMIND-AGENT-1 §3.1**). |
 
-`backend_unavailable` is the one code in the table that reports a
-**delivery** failure rather than a chain verdict. It reuses this
-message and this shape so a client needs one listener, not two. The
-`HELLO` half of `session_field_forbidden` reuses them for the same
-reason, and is likewise not a chain verdict.
+Three entries in the table report something other than a chain
+verdict, and each reuses this message and this shape so a client needs
+one listener, not two. `backend_unavailable` reports a **delivery**
+failure on a message the chain admitted. The `HELLO` half of
+`session_field_forbidden` reports a refusal the chain never saw.
+`persona_id_substituted` reports a **resolution**, not a refusal: the
+message is admitted and answered, and the code names the one thing the
+peer asked for that the server did not do. A client that branches on
+`code` reads these three as reports and the rest as denials.
 
 ---
 
@@ -294,8 +299,10 @@ reason, and is likewise not a chain verdict.
   traffic if the chain cannot be built (§5);
 - deny a `BINARY` payload from a client whose whitelist is empty (§4);
 - return the denial wire shape (§6) as a `hive.policy.denied` payload,
-  with a stable `code`, on every **chain** denial, and on an admitted
-  message the backend could not receive (`backend_unavailable`).
+  with a stable `code`, on every **chain** denial, on an admitted
+  message the backend could not receive (`backend_unavailable`), and on
+  a persona substitution (`persona_id_substituted`,
+  **HIVEMIND-BRIDGE-1 §4.3**).
   Rejections earlier than the chain, such as a failed authentication,
   a malformed envelope, or a connection-level origination check
   (**HIVEMIND-NODE-1 §4**), are not chain denials and this shape does
