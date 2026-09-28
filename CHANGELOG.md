@@ -866,14 +866,26 @@ defense-in-depth, never a dependency).**
 
 ### 12
 
-- §3.3 is removed as a section and its one testable prohibition moves into
-  §3.2: the recipient of a response is selected by the `destination` and by
-  no other identity, not a shared session namespace, credential or site.
-  The rest of §3.3 restated the delivery rule of §3.2, required a log entry
-  that the section itself said no peer can observe, and recorded a "gap"
-  that contradicts the durable session namespace BRIDGE-1 §4 already
-  requires. A peer identity is per connection by design, so a reconnected
-  peer is a new peer.
+- §3.3 is removed as a section and **both** its normative duties move into
+  §3.2, which is where the delivery rule they qualify already lives. The
+  prohibition: the recipient of a response is selected by the `destination`
+  and by no other identity, not a shared session namespace, credential or
+  site. The diagnostic duty: an undelivered response addressed to a peer is
+  logged at **WARNING**, naming the `destination` and the session. The
+  duty is kept because shipped code implements it and cites the section for
+  it, and because the alternative is a silent drop with the originator out
+  of reach. What §3.3 also did, and what does not survive, is restate the
+  delivery rule of §3.2 and record a "gap" that the durable session
+  namespace of BRIDGE-1 §4 contradicts. A peer identity is per connection by
+  design, so a reconnected peer is a new peer.
+- §3.2 — the `WARNING` duty is stated in terms of a `destination` that
+  **fails to resolve**, and how a server tells a response for a peer from a
+  Layer-1 message addressed to one of its own components is
+  implementation-defined. The earlier wording invited a test that reads the
+  shape of a peer identity, which BRIDGE-1 §3.1 leaves undefined and which
+  will not survive the work making peer identities unconstructible. A server
+  that logged every service-addressed message at `WARNING` would bury the
+  losses the clause exists to surface.
 - §3.2 — the injected message carries the minted identity in the Layer-1
   `source` **and** `peer` keys, neither taken from the peer
   (**HIVEMIND-BRIDGE-1 §3.1**).

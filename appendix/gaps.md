@@ -28,8 +28,16 @@ because a peer identity is per connection by design (HIVEMIND-BRIDGE-1
 
 This entry no longer claims a missing mechanism. A server already derives
 a **durable** namespace for a client's Layer-1 sessions from that client's
-durable credential record, so a session minted before a drop stays
-addressable after it (BRIDGE-1 §4). What is absent is a rule that binds a
+durable credential record, so a session minted before a drop is intended to
+stay addressable after it (BRIDGE-1 §4).
+
+That namespace is keyed on the credential row and not on the connection, and
+the shipped derivation is under measurement as **T-6696**: two live
+connections presenting one access key, whose messages declare the same
+session name, resolve to one Layer-1 session. If that holds, the mechanism
+this entry leans on breaks the isolation **MUST** of BRIDGE-1 §4 two
+sections earlier, and the durable half has to be reached without it. The
+entry states the intent, not a solved mechanism. What is absent is a rule that binds a
 pending response to that namespace rather than to the connection that
 asked. That is a decision about what the wire carries, so no mechanism is
 specified here until one is chosen, and the per-connection peer identity

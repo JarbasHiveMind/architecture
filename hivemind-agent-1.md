@@ -28,8 +28,9 @@ This specification defines:
   modes;
 - the **backend interface** (§3) — the calls a backend exposes, what a
   server does when the backend is unavailable, how a backend acts on a
-  `BUS` payload, and how its responses are confined to the originating
-  peer;
+  `BUS` payload, how its responses are confined to the originating peer,
+  and what the server owes the operator when a response can not be
+  delivered;
 - **natural-language streaming** (§4) — the chunk-then-terminate
   contract behind `QUERY`/`CASCADE`, including the completion control
   message;
@@ -157,6 +158,24 @@ so a peer that reconnects is a new peer, and a delayed Layer-1 event
 addressed to its former identity is undeliverable. That is a property of
 the identity, not a defect in the delivery.
 
+**The loss is logged.** When the server determines that a response is
+addressed to a peer and the `destination` resolves to no connected peer, it
+**MUST** log the undelivered response at **WARNING**, naming the
+`destination` it could not resolve and the session when the response carries
+one. No peer can observe this, so it is a duty to the operator and not a
+wire conformance point. It is required because the alternative is a silent
+drop: the originator is out of reach, so the log is the only place the loss
+appears.
+
+How the server tells a response for a peer from a Layer-1 message addressed
+to a component of its own stack is **implementation-defined**. The
+distinction matters, because a Layer-1 `destination` routinely names a
+service rather than a peer, and a server that logged every such message at
+`WARNING` would bury the losses this clause exists to surface. This
+specification does not define the test, and it does not license one that
+reads the shape of a peer identity: **HIVEMIND-BRIDGE-1 §3.1** leaves that
+shape undefined.
+
 ---
 
 ## 4. Natural-language streaming
@@ -264,7 +283,10 @@ vanished intermediate node therefore delays a query, never strands it.
   unavailable, rather than drop the message (§3.1);
 - deliver a response whose `destination` resolves to no connected peer to
   no other peer, and select a recipient by no identity other than the
-  `destination` (§3.2).
+  `destination` (§3.2);
+- log an undelivered response addressed to a peer at **WARNING**, naming the
+  `destination` it could not resolve and the session when the response
+  carries one (§3.2).
 
 ### An originator **MUST**:
 
