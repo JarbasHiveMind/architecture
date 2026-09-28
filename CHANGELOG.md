@@ -884,6 +884,12 @@ defense-in-depth, never a dependency).**
   implementation-defined. The earlier wording invited a test that reads the
   shape of a peer identity, which BRIDGE-1 §3.1 leaves undefined and which
   will not survive the work making peer identities unconstructible.
+- §3.2 — a server **MUST** distinguish a response from other traffic, and
+  only the **mechanism** is implementation-defined. Without that sentence the
+  two halves of the duty could be satisfied together by never distinguishing
+  and so never logging, which replaces the obligation with the silence it
+  exists to prevent. A mechanism reading the direction of the message is
+  named as sufficient.
 - §3.2 — the clause names the two neighbouring cases that are **not** an
   undelivered response, because they look alike on the wire: a peer's request
   forwarded onto the Layer-1 bus, which carries that peer's identity and a

@@ -167,10 +167,15 @@ wire conformance point. It is required because the alternative is a silent
 drop: the originator is out of reach, so the log is the only place the loss
 appears.
 
-The duty is on an undelivered **response**. How the server tells a response
-from the other traffic it sees is **implementation-defined**, and that
-distinction carries the whole clause, because the neighbouring cases look
-alike on the wire:
+The duty is on an undelivered **response**. A server **MUST** distinguish a
+response from the other traffic it sees; the **mechanism** is
+implementation-defined, and whether to distinguish at all is not. A server
+that draws no such distinction, and so never logs, does not satisfy this
+section: it has replaced a diagnostic obligation with silence, which is the
+outcome the section exists to prevent.
+
+That distinction carries the whole clause, because the neighbouring cases
+look alike on the wire:
 
 - A peer's **request**, forwarded onto the Layer-1 bus, carries that peer's
   identity and a `destination` naming a service, and it reaches no peer. It
@@ -180,11 +185,12 @@ alike on the wire:
 - A Layer-1 message addressed to a component of the server's own stack
   likewise names no peer, and is not a loss either.
 
-This specification does not define the test. In particular it does not
+This specification does not define the mechanism. In particular it does not
 license one that reads the shape of a peer identity: **HIVEMIND-BRIDGE-1
 §3.1** leaves that shape undefined, so a server keying the distinction on a
 recognisable peer-identity spelling relies on an accident it is not
-promised.
+promised. A mechanism that reads the direction of the message satisfies this
+section and needs no such accident.
 
 ---
 
@@ -294,9 +300,10 @@ vanished intermediate node therefore delays a query, never strands it.
 - deliver a response whose `destination` resolves to no connected peer to
   no other peer, and select a recipient by no identity other than the
   `destination` (§3.2);
-- log an undelivered response addressed to a peer at **WARNING**, naming the
-  `destination` it could not resolve and the session when the response
-  carries one (§3.2).
+- distinguish a response from other traffic, by a mechanism of its own
+  choosing, and log an undelivered response addressed to a peer at
+  **WARNING**, naming the `destination` it could not resolve and the session
+  when the response carries one (§3.2).
 
 ### An originator **MUST**:
 
