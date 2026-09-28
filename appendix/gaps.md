@@ -20,14 +20,20 @@ spec describes reality rather than guessing at it.
 
 ## Durable device identity
 
-HIVEMIND-AGENT-1 §3.3 drops a response whose `destination` names a peer
-that holds no connection any more, and logs it. A delayed event a
-device asked for therefore does not reach that device after it
-reconnects, because the peer identity on the response is per
-connection and the credential is shared by every device at a site. The
-missing piece is an identity that names the device across
-connections. It is a decision about what the wire carries, so no
-mechanism is specified here until one is chosen.
+HIVEMIND-AGENT-1 §3.2 delivers a response whose `destination` names a peer
+that holds no connection any more to no peer. A delayed event a device
+asked for therefore does not reach that device after it reconnects,
+because a peer identity is per connection by design (HIVEMIND-BRIDGE-1
+§3.1).
+
+This entry no longer claims a missing mechanism. A server already derives
+a **durable** namespace for a client's Layer-1 sessions from that client's
+durable credential record, so a session minted before a drop stays
+addressable after it (BRIDGE-1 §4). What is absent is a rule that binds a
+pending response to that namespace rather than to the connection that
+asked. That is a decision about what the wire carries, so no mechanism is
+specified here until one is chosen, and the per-connection peer identity
+is not the thing to change.
 
 ## Raw-audio format completeness (HIVEMIND-AUDIO-1)
 

@@ -28,8 +28,8 @@ This specification defines:
   modes;
 - the **backend interface** (§3) — the calls a backend exposes, what a
   server does when the backend is unavailable, how a backend acts on a
-  `BUS` payload, how its responses are confined to the originating
-  peer, and what happens to a response whose peer is gone;
+  `BUS` payload, and how its responses are confined to the originating
+  peer;
 - **natural-language streaming** (§4) — the chunk-then-terminate
   contract behind `QUERY`/`CASCADE`, including the completion control
   message;
@@ -115,9 +115,10 @@ connection.
 ### 3.2 Bus handling and response isolation
 
 In bus mode, the server places the admitted inner Layer-1 message into the
-backend, carrying the originating peer's identity in the Layer-1
-`source` (per **HIVEMIND-BRIDGE-1 §3.1**) and its session (per
-**HIVEMIND-BRIDGE-1 §4**).
+backend, carrying the originating peer's minted identity in the Layer-1
+`source` and `peer` keys, neither taken from the peer (per
+**HIVEMIND-BRIDGE-1 §3.1**), and its session (per **HIVEMIND-BRIDGE-1
+§4**).
 
 The backend **MAY** emit zero or more Layer-1 response messages. For
 each response the server observes:
@@ -129,9 +130,9 @@ each response the server observes:
   peer. This **response isolation** is what lets many peers share one
   backend without observing each other's traffic.
 - The server wraps each delivered response as a `BUS` message
-  (**HIVEMIND-MSG-1**) addressed to the target peer, and **MAY**
-  overwrite its `source` for topology hiding per **HIVEMIND-BRIDGE-1
-  §3.3**.
+  (**HIVEMIND-MSG-1**) addressed to the target peer, and **MUST**
+  overwrite its `source` with the generic node identity per
+  **HIVEMIND-BRIDGE-1 §3.3**.
 
 Isolation is keyed on the `destination` the backend sets. A backend
 that handles concurrent peers **MUST** stamp each response's
@@ -143,37 +144,18 @@ The same isolation holds one layer out, on the mesh: an answer to a
 that saw the request routes the answer. **HIVEMIND-MSG-1 §5.2** states
 that requirement in terms of the correlation keys.
 
-### 3.3 A response whose peer is gone
+Isolation is keyed on the `destination`, and on nothing else. A server
+**MUST NOT** select the recipient of a response by any other identity.
+A shared session namespace does not select it, a shared credential does
+not, and a shared site does not. Two peers that present one credential
+are two peers. A response
+whose `destination` resolves to no live connection therefore reaches no
+peer, and the server sends no error in the originator's place.
 
-A response can name a peer that holds no connection any more. The
-ordinary case is a delayed Layer-1 event: the peer asked for it
-earlier, reconnected since, and the `destination` on the response is
-its former connection identity.
-
-§3.2 settles the delivery: such a response names no peer of this
-server, so the server delivers it to no peer. This section states what
-the server owes the operator instead, and forbids the substitution an
-implementer reaches for.
-
-- The server **MUST NOT** select a different peer to receive the
-  response by any identity other than the `destination` — in
-  particular not by a shared session namespace, a shared credential,
-  or a shared site. Two peers that present one credential are two
-  peers, and §3.2 forbids one of them receiving a response generated
-  for the other.
-- The server **MUST** log the undelivered response at **WARNING**,
-  naming the `destination` it could not resolve, and the session when
-  the response carries one. This is a diagnostic obligation on the
-  server and not a wire conformance point, because no peer can observe
-  it. The reasoning of §3.1 holds with the originator out of reach: the
-  log is the only place the loss can appear.
-- The server **MUST NOT** send an error to any other peer in the
-  originator's place.
-
-A deployment that needs a delayed event to reach the device that asked
-for it across a reconnect needs a durable identity for the device.
-This version defines no such identity, and `appendix/gaps.md` records
-the gap. Until it exists, the response is dropped and logged.
+A peer identity is per connection by design (**HIVEMIND-BRIDGE-1 §3.1**),
+so a peer that reconnects is a new peer, and a delayed Layer-1 event
+addressed to its former identity is undeliverable. That is a property of
+the identity, not a defect in the delivery.
 
 ---
 
@@ -280,8 +262,9 @@ vanished intermediate node therefore delays a query, never strands it.
   raised `NotImplementedError` (§3.0);
 - return an explicit error to the originating peer when the backend is
   unavailable, rather than drop the message (§3.1);
-- deliver a response whose `destination` resolves to no connected peer
-  to no other peer (§3.3).
+- deliver a response whose `destination` resolves to no connected peer to
+  no other peer, and select a recipient by no identity other than the
+  `destination` (§3.2).
 
 ### An originator **MUST**:
 

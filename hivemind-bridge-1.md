@@ -90,23 +90,47 @@ Layer-1 message is routed by its own `source`/`destination` keys
 ### 3.1 Inbound `source` stamping
 
 On injecting a peer's message into the Layer-1 bus, the server **MUST**
-ensure the resulting Layer-1 message carries a **unique** identifier
-for that peer in its `source`, per **OVOS-BRIDGE-1 §3.1**. When the server
-fronts multiple peers, their `source` values **MUST** be distinct, so
+overwrite both the `source` and the `peer` context keys with the peer
+identity it minted for that connection, per **OVOS-BRIDGE-1 §3.1**. It
+**MUST NOT** carry a value the peer wrote in either key. When the server
+fronts multiple peers, their minted identities **MUST** be distinct, so
 each remote peer appears as a first-class, addressable Layer-1 entity.
 
-### 3.2 Outbound `destination` routing
+The server mints the identity. This specification does not define its
+shape, a peer **MUST NOT** construct one, and no conformance point reads
+anything out of it. A clause that must tell two peers apart says "the
+minted identity", never a pattern.
 
-The server **MUST** observe Layer-1 messages whose `destination` names one
-of its active peers and relay them back to that peer, per
-**OVOS-BRIDGE-1 §3.2**. It **SHOULD** strip Layer-1 routing metadata
-that is meaningless to the mesh peer before relaying.
+Stamping is not a repair of a missing key. A `source` the peer supplied
+is the addressing this layer exists to deny: a peer that names its own
+`source` names another peer.
 
-### 3.3 Topology hiding (optional)
+### 3.2 `destination` authority and outbound routing
 
-The server **MAY** overwrite the `source` of outbound messages with a
-single generic assistant identity, hiding the mesh's internal
-structure from peers, as permitted by **OVOS-BRIDGE-1 §3.2**.
+`destination` is written at Layer 2 and read at Layer 1. It is never an
+input from a peer.
+
+**Inbound**, the server **MUST** set the `destination` of the message it
+injects, and **MUST NOT** honour a value the peer sent. The value is the
+identity of the agent that acts on the message, and the server's own node
+identity when that identity is empty.
+
+**Outbound**, the server **MUST** observe Layer-1 messages whose
+`destination` names one of its active peers and relay them back to that
+peer, per **OVOS-BRIDGE-1 §3.2**.
+
+A peer that sets `destination` on the way in selects who acts for it.
+§4.2 denies that for a session field, and this section denies it for a
+routing key. Several shipped clients do set the key and none reads it
+back, so the server discards the value and admits the message.
+
+### 3.3 Topology hiding
+
+The server **MUST** overwrite the `source` of every outbound Layer-1
+message with a single generic node identity, as permitted by
+**OVOS-BRIDGE-1 §3.2**, and **MUST NOT** pass the name of a Layer-1
+component out to a peer. A peer reads nothing on the wire about which
+peer or which internal component produced an answer.
 
 ### 3.4 Outbound site-targeted routing
 
@@ -212,7 +236,9 @@ uses*, not the Layer-1 identity:
 
 **Isolation is the server's job, not the naming.** The server **MUST**
 guarantee that no two live connections resolve to the same Layer-1
-identity, whatever ids their peers chose. Boundary translation as above
+**session** identity, whatever ids their peers chose. This is a rule about
+the session the orchestrator keys its state on, and it reads nothing out of
+the shape of a peer identity (§3.1). Boundary translation as above
 satisfies this directly; keeping distinct Layer-1 sessions is what the
 rule requires, and the translation table is the mechanism. (Disambiguating
 the peer `source` under §3.1 protects Layer-1 *routing*; it does not by
@@ -455,9 +481,12 @@ This is where **HIVEMIND-POLICY-1** mutations meet Layer-1 state.
   the message ever reaches Layer-1, and **MUST NOT** be written into
   the session object.
 
-This boundary is the single place where the server is permitted to alter
-the otherwise-opaque Layer-1 payload, and only by the session mutations
-admission produced.
+This boundary is where an **admission decision** reaches Layer-1 state,
+and admission may change nothing else in the payload. It is not the only
+authorized change to the payload: the identity stamp of §3.1 and §3.2 and
+the session translation of §4 are the others, and together with this
+section they are the closed set. Every one of them is named in a clause. A
+change no clause names is forbidden by §2.
 
 ---
 
@@ -491,8 +520,13 @@ is a conformance failure.
 
 - satisfy **OVOS-BRIDGE-1** for every message it injects into Layer-1
   (§2);
-- stamp a unique Layer-1 `source` per peer (§3.1) and route outbound
-  Layer-1 messages by `destination` (§3.2);
+- overwrite the Layer-1 `source` and `peer` keys with the peer identity it
+  minted, and carry no value the peer wrote in either (§3.1);
+- set the `destination` of an injected message itself, honouring no value
+  the peer sent, and route outbound Layer-1 messages by `destination`
+  (§3.2);
+- overwrite the `source` of every outbound Layer-1 message with one
+  generic node identity (§3.3);
 - deliver an outbound message that carries a `target_site_id` by the
   routed form of **HIVEMIND-MSG-1 §5** (§3.4);
 - translate a **non-admin** connection's session at the boundary: derive a
@@ -540,7 +574,10 @@ is a conformance failure.
   message over it, carry the unloaded identity onward in the session,
   or substitute the server's own value without reporting it to the
   peer (§4.3);
-- let a peer change the name of its session after `HELLO` (§4);
+- let a peer **rename** the session its connection declared at `HELLO`
+  (§4). A **further** declared name on the same connection is a further
+  Layer-1 session, not a rename: the server translates it like any other
+  and never collapses it into the first (§4);
 - let a **non-admin** peer's chosen session id reach Layer-1 as the
   orchestrator's device-local default: translate it (§4), or, if not
   translating, deny an unauthorized peer that id (§4.1). An admin
@@ -548,7 +585,8 @@ is a conformance failure.
 
 ### A server **MAY**:
 
-- perform topology hiding by rewriting the outbound `source` (§3.3).
+- nothing this specification lists. Topology hiding was the one entry
+  here and §3.3 now requires it.
 
 ---
 

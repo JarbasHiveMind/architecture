@@ -9,6 +9,21 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 12
+
+- §4 — the exception to "a node **MUST NOT** inspect or rewrite the inner
+  payload" is stated as a closed set, and names the BRIDGE-1 §3.1 and §3.2
+  identity stamp and the §4 session translation beside the POLICY-1
+  mutations. A reader of §4 alone could not tell that the boundary stamps
+  the context.
+- §5 — `source_peer` and the Layer-1 `source` are stated to carry the same
+  minted peer identity on a message that crosses into Layer-1.
+- §5.2 — the cross-reference points at BRIDGE-1 §3.1 and §3.2, and names
+  what they give the server: sole authority over the Layer-1 `source`,
+  `peer` and `destination` keys.
+
+Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
+
 ### 11
 
 - §3 — the `HELLO` registry row names the server's **second** `HELLO`.
@@ -849,6 +864,24 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
 
+### 12
+
+- §3.3 is removed as a section and its one testable prohibition moves into
+  §3.2: the recipient of a response is selected by the `destination` and by
+  no other identity, not a shared session namespace, credential or site.
+  The rest of §3.3 restated the delivery rule of §3.2, required a log entry
+  that the section itself said no peer can observe, and recorded a "gap"
+  that contradicts the durable session namespace BRIDGE-1 §4 already
+  requires. A peer identity is per connection by design, so a reconnected
+  peer is a new peer.
+- §3.2 — the injected message carries the minted identity in the Layer-1
+  `source` **and** `peer` keys, neither taken from the peer
+  (**HIVEMIND-BRIDGE-1 §3.1**).
+- §3.2 — the outbound wrap **MUST** overwrite `source` with the generic
+  node identity, matching BRIDGE-1 §3.3, which is no longer a `MAY`.
+
+Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
+
 ### 6
 
 - §3.3 (new) — the disposition of a response whose `destination` names
@@ -1213,6 +1246,44 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 10
+
+- §3.1 — the server **overwrites** the Layer-1 `source` and `peer` keys
+  with the peer identity it minted, and carries no value the peer wrote in
+  either. The clause required only that the injected message "carries a
+  unique identifier", which a reader satisfies by accepting a unique id the
+  peer supplied. The shipped server has never done that, and a peer that
+  names its own `source` names another peer. The clause also named only
+  `source`, while the server stamps both keys.
+- §3.1 — the **shape** of a peer identity is now explicitly undefined and
+  a peer must not construct one. No conformance point reads anything out
+  of the identity.
+- §3.2 — the section gains the inbound half it lacked: the server sets
+  `destination` itself, to the identity of the agent that acts on the
+  message, and honours no value the peer sent. Several shipped clients set
+  the key and none reads it back.
+- §3.2 — the unnamed "**SHOULD** strip Layer-1 routing metadata that is
+  meaningless to the mesh peer" is removed. It named no field, so nothing
+  could be tested against it, and the two strippings that are real are
+  specified: §3.3 for `source`, §4 for the session namespace.
+- §3.3 — topology hiding becomes a **MUST** and the section loses
+  "(optional)". The `MAY` described an option no shipped server has, and
+  six conformance suites assert the unconditional behaviour.
+- §4 — the isolation rule says "the same Layer-1 **session** identity",
+  and states that it reads nothing out of the shape of a peer identity.
+- §5 — the closing sentence no longer claims to be the single authorized
+  change to the Layer-1 payload. It contradicted §3.1 and §4, which also
+  change it. The three authorized changes are named as a closed set.
+- §7 — the prohibition "let a peer change the name of its session after
+  `HELLO`" is narrowed to a **rename** of the session the connection
+  declared at `HELLO`. A further declared name on the same connection is a
+  further Layer-1 session, which §4 already required and four shipped
+  bridges depend on. As written, the two clauses contradicted each other.
+- §7 — the **MAY** list is empty, because topology hiding moved to §3.3.
+
+Reasoning and the clause-by-clause measurement:
+`knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
 
 ### 9
 
