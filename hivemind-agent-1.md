@@ -167,14 +167,24 @@ wire conformance point. It is required because the alternative is a silent
 drop: the originator is out of reach, so the log is the only place the loss
 appears.
 
-How the server tells a response for a peer from a Layer-1 message addressed
-to a component of its own stack is **implementation-defined**. The
-distinction matters, because a Layer-1 `destination` routinely names a
-service rather than a peer, and a server that logged every such message at
-`WARNING` would bury the losses this clause exists to surface. This
-specification does not define the test, and it does not license one that
-reads the shape of a peer identity: **HIVEMIND-BRIDGE-1 §3.1** leaves that
-shape undefined.
+The duty is on an undelivered **response**. How the server tells a response
+from the other traffic it sees is **implementation-defined**, and that
+distinction carries the whole clause, because the neighbouring cases look
+alike on the wire:
+
+- A peer's **request**, forwarded onto the Layer-1 bus, carries that peer's
+  identity and a `destination` naming a service, and it reaches no peer. It
+  is not an undelivered response and **MUST NOT** be logged as one. A server
+  that logs it logs every utterance, which buries the losses this clause
+  exists to surface.
+- A Layer-1 message addressed to a component of the server's own stack
+  likewise names no peer, and is not a loss either.
+
+This specification does not define the test. In particular it does not
+license one that reads the shape of a peer identity: **HIVEMIND-BRIDGE-1
+§3.1** leaves that shape undefined, so a server keying the distinction on a
+recognisable peer-identity spelling relies on an accident it is not
+promised.
 
 ---
 

@@ -883,9 +883,14 @@ defense-in-depth, never a dependency).**
   Layer-1 message addressed to one of its own components is
   implementation-defined. The earlier wording invited a test that reads the
   shape of a peer identity, which BRIDGE-1 §3.1 leaves undefined and which
-  will not survive the work making peer identities unconstructible. A server
-  that logged every service-addressed message at `WARNING` would bury the
-  losses the clause exists to surface.
+  will not survive the work making peer identities unconstructible.
+- §3.2 — the clause names the two neighbouring cases that are **not** an
+  undelivered response, because they look alike on the wire: a peer's request
+  forwarded onto the Layer-1 bus, which carries that peer's identity and a
+  service `destination` and reaches no peer, and a message addressed to a
+  component of the server's own stack. A server that logs the first as a loss
+  logs every utterance. An earlier draft named only the second, which left
+  the flooding case the shipped delivery tests guard against unstated.
 - §3.2 — the injected message carries the minted identity in the Layer-1
   `source` **and** `peer` keys, neither taken from the peer
   (**HIVEMIND-BRIDGE-1 §3.1**).
