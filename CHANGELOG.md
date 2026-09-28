@@ -1260,9 +1260,15 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
   a peer must not construct one. No conformance point reads anything out
   of the identity.
 - §3.2 — the section gains the inbound half it lacked: the server sets
-  `destination` itself, to the identity of the agent that acts on the
-  message, and honours no value the peer sent. Several shipped clients set
-  the key and none reads it back.
+  `destination` itself, to the name the acting agent implementation was
+  loaded under, and honours no value the peer sent. Several shipped clients
+  set the key and none reads it back.
+- §3.2 — when the server can not name the agent it sets a generic label of
+  its own choosing, and that label names no peer and no node. No spelling
+  is fixed. A node identity there would travel back to every peer as the
+  `source` of its replies, which §3.3 forbids, and a node identifier is
+  what loop suppression reads, which MSG-1 §5.1 keeps disjoint from a
+  Layer-1 routing key.
 - §3.2 — the unnamed "**SHOULD** strip Layer-1 routing metadata that is
   meaningless to the mesh peer" is removed. It named no field, so nothing
   could be tested against it, and the two strippings that are real are

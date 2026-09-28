@@ -112,8 +112,21 @@ input from a peer.
 
 **Inbound**, the server **MUST** set the `destination` of the message it
 injects, and **MUST NOT** honour a value the peer sent. The value is the
-identity of the agent that acts on the message, and the server's own node
-identity when that identity is empty.
+identity of the **agent** that acts on the message: the name the agent
+implementation was loaded under.
+
+When the server can not name that agent, it **MUST** set a **generic
+label** of its own choosing, and that label **MUST NOT** name a peer and
+**MUST NOT** name a node. This specification fixes no spelling for it. An
+empty agent identity means the server could not name the agent, not that
+no agent will act.
+
+The label is constrained this way because `destination` on an injected
+message becomes the `source` of the replies the peer receives. A node
+identity there would publish the node's own identifier to every peer,
+which §3.3 forbids in the same breath, and a node identifier is the key
+loop suppression reads, which **HIVEMIND-MSG-1 §5.1** keeps disjoint from
+a Layer-1 routing key.
 
 **Outbound**, the server **MUST** observe Layer-1 messages whose
 `destination` names one of its active peers and relay them back to that
