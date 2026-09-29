@@ -61,6 +61,39 @@ implementation, the Provisional marker dropped, and the choices the
 design left open tightened (reconnect/clean-session semantics, topic
 ACLs).
 
+## A Layer-1 `source` is unique, and the text does not say whether it must also be unguessable
+
+HIVEMIND-BRIDGE-1 §3.1 requires that the identifier a server stamps into
+`source` is **unique** for each peer, and that the values of the peers a
+server fronts are **distinct**. It does not say whether one peer can
+**construct** another peer's value. No clause in this set does. The words
+about guessing and entropy are in HIVEMIND-CRYPTO-1, about secrets, and
+they do not reach a routing key.
+
+The shipped mint is constructible. `HiveMind-core` builds the value from
+the name carried by the transport binding and the session identifier the
+client declares, joined by `::`. A satellite configured `kitchen` that
+declares the session `kitchen` is `kitchen::kitchen`, which another client
+can write down without observation. The server also holds an unguessable
+identity, derived from its own public key and the durable client record,
+but that value goes into the session key and not into `source`.
+
+The value is also published. A client announces its own
+`name::session_id` string in the `peer` field of a `PING` payload, and a
+client node table keys on the value it reads there. So the identifier is
+observable on the mesh as well as constructible from configuration.
+
+No consumer reads a part out of it: nothing in the fleet splits the value,
+and every consumer treats it as an opaque string. The cost of a change of
+shape is therefore in the places that **build** the same string, not in a
+parser.
+
+The gap is the rule and not the mint. An identifier that a message is
+routed on, logged under and keyed by must say in the text whether it is
+permitted to be guessable, and if it is not, what it is derived from. A
+change of shape is a change to a field the wire shows, so it needs a
+decision as well as a clause.
+
 ## Conformance corpus and tooling
 
 `hivemind-spec-tools` is the reference wire codec and fixture corpus for
