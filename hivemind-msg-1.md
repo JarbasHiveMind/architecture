@@ -218,9 +218,11 @@ forbids it.
 
 A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
-permits it (for example, the policy mutations of
-**HIVEMIND-POLICY-1**, applied at the boundary defined by
-**HIVEMIND-BRIDGE-1**).
+permits it. The permitted changes are a closed set, and every one of them
+is at the Layer-1 boundary **HIVEMIND-BRIDGE-1** defines: the identity
+stamp of its §3.1 and §3.2, the session translation of its §4, and the
+policy mutations of **HIVEMIND-POLICY-1** applied at its §5. A node that
+is not that boundary changes nothing.
 
 ---
 
@@ -232,7 +234,9 @@ present:
 
 - **`source_peer`** — an identifier for the immediate peer that handed
   this message to the current node. A node **MUST** set this when it
-  cannot otherwise be derived from the connection.
+  cannot otherwise be derived from the connection. On a message that
+  crosses into Layer-1, `source_peer` and the Layer-1 `source` carry the
+  same minted peer identity (**HIVEMIND-BRIDGE-1 §3.1**).
 - **`target_peers`** — the peers the sender addresses the message to.
   An empty list means the message is not restricted to named peers.
 - **`target_site_id`** — a **site** identifier. When it is set, only a
@@ -394,7 +398,9 @@ suppression (§5.1), not by these keys.
 These keys are about **mesh delivery**. They are distinct from any
 routing keys carried inside a wrapped Layer-1 payload; a node **MUST
 NOT** conflate the two. The relationship between mesh-level identity
-and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3**.
+and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3.1** and
+**§3.2**, which give the server sole authority over the Layer-1 `source`,
+`peer` and `destination` keys.
 
 ---
 
