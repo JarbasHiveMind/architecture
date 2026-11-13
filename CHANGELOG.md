@@ -870,26 +870,20 @@ defense-in-depth, never a dependency).**
   §3.2, which is where the delivery rule they qualify already lives. The
   prohibition: the recipient of a response is selected by the `destination`
   and by no other identity, not a shared session namespace, credential or
-  site. The diagnostic duty: an undelivered response addressed to a peer is
-  logged at **WARNING**, naming the `destination` and the session. The
-  duty is kept because shipped code implements it and cites the section for
+  site. The diagnostic recommendation: an undelivered response addressed to
+  a peer is logged at **WARNING**, naming the `destination` and the session.
+  It is a **SHOULD**, because a log level is an operator concern and not
+  wire behaviour, and it is kept because shipped code implements it and cites the section for
   it, and because the alternative is a silent drop with the originator out
   of reach. What §3.3 also did, and what does not survive, is restate the
   delivery rule of §3.2 and record a "gap" that the durable session
   namespace of BRIDGE-1 §4 contradicts. A peer identity is per connection by
   design, so a reconnected peer is a new peer.
-- §3.2 — the `WARNING` duty is stated in terms of a `destination` that
+- §3.2 — the `WARNING` recommendation is stated in terms of a `destination` that
   **fails to resolve**, and how a server tells a response for a peer from a
   Layer-1 message addressed to one of its own components is
   implementation-defined. The earlier wording invited a test that reads the
-  shape of a peer identity, which BRIDGE-1 §3.1 leaves undefined and which
-  will not survive the work making peer identities unconstructible.
-- §3.2 — a server **MUST** distinguish a response from other traffic, and
-  only the **mechanism** is implementation-defined. Without that sentence the
-  two halves of the duty could be satisfied together by never distinguishing
-  and so never logging, which replaces the obligation with the silence it
-  exists to prevent. A mechanism reading the direction of the message is
-  named as sufficient.
+  shape of a peer identity, which BRIDGE-1 §3.1 leaves undefined.
 - §3.2 — the clause names the two neighbouring cases that are **not** an
   undelivered response, because they look alike on the wire: a peer's request
   forwarded onto the Layer-1 bus, which carries that peer's identity and a
@@ -1279,9 +1273,8 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
   peer supplied. The shipped server has never done that, and a peer that
   names its own `source` names another peer. The clause also named only
   `source`, while the server stamps both keys.
-- §3.1 — the **shape** of a peer identity is now explicitly undefined and
-  a peer must not construct one. No conformance point reads anything out
-  of the identity.
+- §3.1 — the **shape** of a peer identity is explicitly undefined. No
+  conformance point reads anything out of the identity.
 - §3.2 — the section gains the inbound half it lacked: the server sets
   `destination` itself, to the name the acting agent implementation was
   loaded under, and honours no value the peer sent. Several shipped clients

@@ -97,8 +97,7 @@ fronts multiple peers, their minted identities **MUST** be distinct, so
 each remote peer appears as a first-class, addressable Layer-1 entity.
 
 The server mints the identity. This specification does not define its
-shape, a peer **MUST NOT** construct one, and no conformance point reads
-anything out of it. A clause that must tell two peers apart says "the
+shape, and no conformance point reads anything out of it. A clause that must tell two peers apart says "the
 minted identity", never a pattern.
 
 Stamping is not a repair of a missing key. A `source` the peer supplied
