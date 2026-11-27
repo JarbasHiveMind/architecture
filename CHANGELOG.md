@@ -412,6 +412,21 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 13
+
+- §3.2 — `KKpsk0` is the reconnection default. After the first
+  `XXpsk2` handshake pins the server key, a node **SHOULD** select
+  `KKpsk0` on every later connection. It selects `XXpsk2` only with no
+  pin, after a pin reset, or when the server does not advertise
+  `KKpsk0`. Support for `KKpsk0` changes from **MAY** to **SHOULD**.
+- §3.2 — a server **MUST NOT** advertise `KKpsk0` to a node whose key
+  it has not pinned. A node **MAY** make one `XXpsk2` attempt after a
+  failed `KKpsk0`, and that attempt enforces the pin.
+- §3.5 — a pin reset is a user or operator action. A node **MUST NOT**
+  reset a pin by itself. §3.5 did not define a pin reset.
+- §5 — the conformance lists gain these rules and a **SHOULD** list.
+  No message type and no field changes.
+
 ### 12
 
 - §2, §3.4 — the security claim states the offline guess plainly. Under

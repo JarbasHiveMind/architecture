@@ -176,13 +176,30 @@ specification; this document assigns them roles:
   the password *and* by the static keys, with the ephemeral DH
   supplying forward secrecy. On completion each peer **SHOULD** pin the
   other's static key (§3.5).
-- **`Noise_KKpsk0`** — the **pre-provisioned variant**: used when both
+- **`Noise_KKpsk0`** — the **reconnection pattern**: used when both
   peers already hold each other's static public keys (provisioned out
   of band or pinned from a prior `XXpsk2` handshake). It authenticates
   both static keys from the first message and mixes the PSK at the
-  start. Implementations **MAY** support it; when both peers hold each
-  other's static keys and both offer it, it **SHOULD** be preferred
-  over `XXpsk2`.
+  start, so a reconnection needs no new pairing exchange.
+  Implementations **SHOULD** support it.
+
+**Reconnection default.** After a node completes its first `XXpsk2`
+handshake with a server and pins the server's static key (§3.5), the
+node **SHOULD** select `KKpsk0` with the pinned keys on every later
+connection to that server. A server **SHOULD** advertise `KKpsk0` in
+step 2 (§3.3) to a node whose static key it has pinned, and **MUST
+NOT** advertise it to a node whose static key it has not pinned. The
+node selects `XXpsk2` only when one of these conditions applies:
+
+- the node holds no pinned key for the server;
+- the pin was reset (§3.5);
+- the server does not advertise `KKpsk0`.
+
+A node **MAY** make one `XXpsk2` attempt after a `KKpsk0` attempt that
+fails before `Split()`, because the server can hold no pin for the
+node while the node holds one for the server. That attempt **MUST**
+enforce the pinned server key (§3.5). A failed `KKpsk0` attempt
+**MUST NOT** remove a pin.
 
 A peer whose `XXpsk2` handshake completes against a static key that
 **contradicts a pinned key** for that peer identity **MUST** abort the
@@ -416,7 +433,14 @@ handshake with a peer, each side **SHOULD** persist the peer's static
 public key against the peer's identity. On every subsequent handshake
 with that identity, the presented static key **MUST** match the pinned
 key; a mismatch is a fatal authentication failure. Pinned keys are
-what make the `KKpsk0` pattern available on reconnection.
+what make the `KKpsk0` pattern available on reconnection (§3.2).
+
+**Pin reset.** A pin reset removes the pinned key for one peer
+identity. Only a user or an operator action resets a pin, for example
+after a peer is reinstalled or moved to new hardware. A node **MUST
+NOT** reset a pin by itself, on a failed handshake or for any other
+reason. After a reset, the next handshake with that peer is a first
+`XXpsk2` handshake, and it pins the key that the peer presents.
 
 The session keys are **ephemeral**: they live only for the duration of
 the connection, and a reconnection runs a fresh handshake.
@@ -540,6 +564,8 @@ specifies it and nothing implements it.
 - renegotiate a fresh session on every reconnection (§3.5);
 - enforce a pinned static key on every handshake with a pinned peer
   identity (§3.5);
+- never advertise `KKpsk0`, as a server, to a node whose static key
+  it has not pinned (§3.2);
 - keep `INTERCOM` payloads opaque when relaying, and — when they are
   the target — verify the origin signature against a pinned key,
   rejecting the message when the signature fails, when no signature is
@@ -555,7 +581,15 @@ specifies it and nothing implements it.
   connection (§3.3);
 - take identity from a `HELLO` received after `Split()`, or keep a
   connection whose step 8 contradicts step 1 (§3.3);
-- decrypt or rewrite an `INTERCOM` payload it is merely relaying (§4).
+- decrypt or rewrite an `INTERCOM` payload it is merely relaying (§4);
+- reset a pin by itself, without a user or operator action (§3.5).
+
+### A node **SHOULD**:
+
+- select `KKpsk0` with the pinned keys on every connection to a server
+  whose static key it has pinned, when the server advertises it (§3.2);
+- advertise `KKpsk0`, as a server, to every node whose static key it
+  has pinned (§3.2).
 
 ---
 
