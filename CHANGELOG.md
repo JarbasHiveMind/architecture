@@ -412,6 +412,26 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 12
+
+- §2, §3.4 — the security claim states the offline guess plainly. Under
+  `XXpsk2`, an active initiator that knows a valid access key can test
+  password guesses offline against message 2. Only a passive observer
+  gets nothing to attack offline.
+- §3.4 — a password **MUST** have enough entropy to resist offline
+  guessing at the argon2id cost, and a generated password **MUST** have
+  at least 64 bits of entropy. A server **MUST** rate-limit failed
+  handshakes per access key and per source IP address, and **MUST**
+  refuse before it sends message 2. The rate limit was a **SHOULD**.
+- §3.2, §3.4 — the PSK is the per-client password that the access key
+  selects, not a shared site password. This matches the implementation.
+- §3.3 — the prologue holds the canonical JSON of each parsed payload:
+  sorted keys, the separators `","` and `":"`, UTF-8. It does not hold
+  the received envelope bytes, because the seven text encodings
+  re-encode one payload. This matches the implementation.
+- Appendix — the stale `crypto_required` divergence is removed. §3.5
+  makes `crypto_required` always true.
+
 ### 11
 
 - §3.3 — the connection sequence gains **step 8**: the server sends a

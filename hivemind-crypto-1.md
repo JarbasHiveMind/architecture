@@ -111,10 +111,12 @@ The Noise handshake provides, in one exchange:
 - **forward secrecy** — the session keys derive from an ephemeral
   X25519 Diffie–Hellman, so recorded ciphertext stays confidential
   even if a static key or the shared secret leaks later;
-- **password authentication without an offline oracle** — the shared
+- **password authentication with no passive oracle** — the shared
   secret enters the handshake only as a Noise PSK mixed into the
-  handshake state; no verifier of it ever crosses the wire, and a
-  passive observer gains nothing to attack offline;
+  handshake state; no verifier of it crosses the wire, and a passive
+  observer gets nothing to attack offline. An active initiator that
+  knows a valid access key can test password guesses offline against
+  message 2 (§3.4);
 - **transcript binding** — every handshake message is mixed into the
   Noise handshake hash `h`; any tampering with any handshake byte
   changes `h` on one side and aborts the handshake.
@@ -169,8 +171,8 @@ specification; this document assigns them roles:
 - **`Noise_XXpsk2`** — the **general case** and the **default**: every
   implementation **MUST** support it. Neither peer needs prior
   knowledge of the other's static key: the static keys are exchanged
-  (encrypted) inside the handshake, and the **shared site password
-  occupies the PSK slot** (§3.4), so the exchange is authenticated by
+  (encrypted) inside the handshake, and the **per-client password that
+  the access key selects occupies the PSK slot** (§3.4), so the exchange is authenticated by
   the password *and* by the static keys, with the ephemeral DH
   supplying forward secrecy. On completion each peer **SHOULD** pin the
   other's static key (§3.5).
@@ -282,11 +284,17 @@ confirms the transport keys and nothing more. One sequence for both
 patterns keeps the node's rule free of a per-pattern branch.
 
 **Prologue (downgrade protection).** Both peers **MUST** initialize the
-Noise handshake with a **prologue** consisting of, in order: the exact
-envelope payload bytes of the server's cleartext `HELLO` (step 1), the
-exact envelope payload bytes of its cleartext parameter `HANDSHAKE`
-(step 2), and the node's selected Noise protocol name (step 3) as a
-UTF-8 string — thereby binding the offered
+Noise handshake with a **prologue** consisting of, in order: the
+envelope payload of the server's cleartext `HELLO` (step 1), the
+envelope payload of its cleartext parameter `HANDSHAKE` (step 2), and
+the node's selected Noise protocol name (step 3) as a UTF-8 string.
+Each payload enters the prologue as its **canonical JSON**: the parsed
+payload object serialized with keys sorted, the separators `","` and
+`":"` with no whitespace, non-ASCII characters written as-is (not
+`\u` escapes), and the result encoded as UTF-8. The prologue does not
+use the received envelope bytes, because the seven text encodings
+(**HIVEMIND-WIRE-1 §3**) re-encode one payload into different bytes. The
+prologue binds the offered
 pattern/suite/`encodings` lists, every other advertised parameter, and
 the node's cleartext selection into the handshake. The node's
 `encodings` list and the server's selection travel in Noise payloads
@@ -305,9 +313,11 @@ frame.
 
 ### 3.4 The PSK
 
-The Noise PSK slot carries the **shared site password**, giving the
-handshake password authentication with no offline-attackable artifact
-on the wire.
+The Noise PSK slot carries the **per-client password that the access
+key selects**: the server finds the client record by its access key
+and uses the password stored for that client. No passive observer
+gets an artifact to attack offline. The end of this section states
+the limit for an active initiator.
 
 - The PSK **MUST** be 32 bytes.
 - When the shared secret is already 32 bytes of full-entropy key
@@ -344,9 +354,21 @@ password-deriving peer gets automatically.
 Because the PSK only *authenticates* the handshake — the session keys
 come from the ephemeral DH — compromise of the password does **not**
 decrypt recorded sessions, and observation of any number of handshakes
-yields no verifier to attack. A low-entropy password remains
-vulnerable only to an **active online** guess, one per connection
-attempt; a server **SHOULD** rate-limit failed handshakes.
+yields no verifier to attack.
+
+**Offline guess by an active initiator.** Under `XXpsk2`, message 2 is
+`e, ee, s, es, psk`. An initiator that knows a valid access key sends
+message 1 with its own ephemeral key, so it can compute `ee` and `es`.
+Message 2 then gives it an AEAD tag that it can test against each
+password guess offline, at the cost of one argon2id derivation per
+guess. A passive observer cannot make this test. To limit the attack:
+
+- A password **MUST** have enough entropy to resist offline guessing
+  at the argon2id cost of this section. A generated password **MUST**
+  have at least 64 bits of entropy.
+- A server **MUST** rate-limit failed handshakes per access key and
+  per source IP address. When a limit applies, the server **MUST**
+  refuse the handshake before it sends message 2.
 
 ### 3.5 Session encryption, replay resistance, and pinning
 
