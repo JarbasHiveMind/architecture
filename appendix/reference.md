@@ -53,7 +53,7 @@ gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 | Mandatory suite | `25519_ChaChaPoly_SHA256` |
 | Optional suite | `25519_AESGCM_SHA256` |
 | PSK | 32 bytes: provisioned key, or argon2id/PBKDF2-SHA256(password, SHA-256(server node_id)) |
-| Prologue | exact bytes of the server's cleartext `HELLO` + parameter `HANDSHAKE` |
+| Prologue | canonical JSON (sorted keys, `,` `:`, UTF-8) of the server's cleartext `HELLO` + parameter `HANDSHAKE` payloads, + the selected Noise protocol name |
 | Session | Noise transport `CipherState`s, implicit counter nonces (replay/order enforced) |
 | Admission | access key presented to the transport binding, as at every other version |
 

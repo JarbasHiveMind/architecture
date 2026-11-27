@@ -412,6 +412,16 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 14
+
+- §5 — the conformance list says the prologue holds the canonical JSON
+  of the `HELLO` and `HANDSHAKE` payloads and the selected protocol
+  name, as §3.3 states. It said "exact bytes". The appendix reference
+  table changes to match.
+- The glossary entry for PSK and the TLS entry in the divergences
+  appendix say per-client password. They said site password. The
+  wire does not change.
+
 ### 13
 
 - §3.2 — `KKpsk0` is the reconnection default. After the first
