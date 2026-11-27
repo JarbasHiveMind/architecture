@@ -9,6 +9,23 @@ begin at public launch.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 13
+
+- §3 — a message that cannot be read as a HiveMessage is handled by
+  stage. After `Split()` the node drops the message and keeps the
+  connection; before `Split()`, where only `HANDSHAKE` and `HELLO` are
+  accepted, the frame closes the connection. A transport message that
+  fails authentication or is not a Noise transport message, and a
+  malformed segment sequence, stay fatal transport errors. §3 said a
+  node "MUST NOT reject the connection" over a payload it does not
+  understand while §4 said it "MUST reject" a malformed `HANDSHAKE` or
+  `HELLO`, and neither said whether rejecting a message closed the
+  connection. One bad message on an established session took a
+  satellite off the mesh.
+- §4, §6 — a malformed `HANDSHAKE` or `HELLO` closes the connection.
+  "Reject" applied to any other type rejects the message only; of the
+  §4 rejections, only this one closes the connection.
+
 ### 12
 
 - §4 — the exception to "a node **MUST NOT** inspect or rewrite the inner

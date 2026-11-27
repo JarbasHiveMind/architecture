@@ -109,11 +109,22 @@ has a compact binary encoding — `INTERCOM` is carried only as a
 text-encoded frame; the binary-coverage rules are normative in
 **HIVEMIND-WIRE-1 §4.2–§4.3**.
 
-A node **MUST** forward or ignore a payload it does not understand.
-It **MUST NOT** reject the connection over it, and it **MUST NOT** stop
-its own handler over it. The registry is closed, so an application
-extension goes in the payload of an existing type, never in a new
-outer type.
+A node **MUST** forward or ignore a payload it does not understand,
+and it **MUST NOT** stop its own handler over it. After `Split()`
+(**HIVEMIND-CRYPTO-1 §3.5**), a node **MUST** drop a message it cannot
+read as a HiveMessage — an authenticated, fully reassembled message
+that does not decode to an envelope (§2, **HIVEMIND-WIRE-1 §3–§4**), or
+whose `msg_type` is not in the registry — and **MUST** keep the
+connection open. A transport message that fails authentication or is
+not a Noise transport message, and a malformed segment sequence, are
+fatal transport errors (**HIVEMIND-CRYPTO-1 §3.5**, **HIVEMIND-WIRE-1
+§7**), not unreadable messages. Before `Split()` a node accepts only
+`HANDSHAKE` and `HELLO`, so an unreadable frame there closes the
+connection as a malformed `HANDSHAKE` or `HELLO` does (§4). Rejecting a
+message under §4 rejects that message, and of the §4 rejections only a
+malformed `HANDSHAKE` or `HELLO` closes the connection. The registry
+is closed, so an application extension goes in the payload of an
+existing type, never in a new outer type.
 
 ---
 
@@ -158,17 +169,18 @@ form depends on `msg_type`:
   only the control fields those types require, and **MAY** be the
   empty object `{}`. Empty means `{}` and nothing else: a payload that
   is `null`, a string, a number, an array, or a boolean carries no
-  control field and is **malformed**. A receiver **MUST** reject a
-  `HANDSHAKE` or `HELLO` whose payload is not a JSON object, and
-  **MUST NOT** substitute the empty object for it: the payload bytes of
-  the cleartext `HELLO` and `HANDSHAKE` are prologue input
-  (**HIVEMIND-CRYPTO-1 §3.3**), and a repaired payload is not the one
-  the sender bound. A sender that has no control field to carry emits
+  control field and is **malformed**. A receiver **MUST** close the
+  connection on a `HANDSHAKE` or `HELLO` whose payload is not a JSON
+  object, and **MUST NOT** substitute the empty object for it: the
+  payload bytes of the cleartext `HELLO` and `HANDSHAKE` are prologue
+  input (**HIVEMIND-CRYPTO-1 §3.3**), and a repaired payload is not the
+  one the sender bound. A sender that has no control field to carry emits
   `{}`. A `PING` is the one type whose frame **MAY** omit the
   `payload` key, and a receiver **MUST** read the absent key as `{}`:
   a `PING` frame is the whole message, and an absent key there is the
-  shape of the frame and not a lost value. A receiver **MUST** reject
-  a `HANDSHAKE` or a `HELLO` whose frame omits the key.
+  shape of the frame and not a lost value. A receiver **MUST** close
+  the connection on a `HANDSHAKE` or a `HELLO` whose frame omits the
+  key.
 
   A `PING` payload carries `flood_id`, `peer`, `site_id`, and
   `timestamp`. Of these, `flood_id` and `peer` are **required when
@@ -412,11 +424,13 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3.1** and
   `context`) envelope (§2);
 - recognize exactly the message types in the registry (§3) and reject
   as unroutable any message whose `msg_type` is unknown;
-- reject a `HANDSHAKE` or `HELLO` whose payload is not a JSON object,
-  and never substitute `{}` for it (§4);
-- reject a `HANDSHAKE` or `HELLO` whose frame carries no `payload`
-  key, and read an absent `payload` key on a `PING` frame as `{}`
-  (§2, §4);
+- drop a message it cannot read as a HiveMessage after `Split()`, and
+  keep the connection open (§3);
+- close the connection on a `HANDSHAKE` or `HELLO` whose payload is not
+  a JSON object, and never substitute `{}` for it (§4);
+- close the connection on a `HANDSHAKE` or `HELLO` whose frame carries
+  no `payload` key, and read an absent `payload` key on a `PING` frame
+  as `{}` (§2, §4);
 - reject a `BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`, `ESCALATE`,
   `QUERY` or `CASCADE` whose payload is the empty object, which is
   neither a Layer-1 bus message nor a HiveMessage (§4);
@@ -443,7 +457,9 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3.1** and
 
 - re-purpose a registry type for a routing intent other than the one
   defined here (§3);
-- reject a connection over a payload it does not understand (§3);
+- close a connection over a payload it does not understand, or over an
+  unreadable message after `Split()` (§3), other than a malformed
+  `HANDSHAKE` or `HELLO` (§4);
 - rewrite a wrapped inner payload except where another HiveMind
   specification permits it (§4);
 - refuse a `PING` because its payload has no `site_id` or no
