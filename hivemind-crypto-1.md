@@ -537,9 +537,10 @@ specifies it and nothing implements it.
 - complete the Noise handshake (§3) before any application message;
 - implement the `Noise_XXpsk2` pattern with the
   `25519_ChaChaPoly_SHA256` suite (§3.1–§3.2);
-- initialize the handshake prologue with the exact bytes of the
-  server's cleartext `HELLO` and parameter `HANDSHAKE`, and abort on
-  any prologue or transcript mismatch (§3.3);
+- initialize the handshake prologue with the canonical JSON of the
+  server's cleartext `HELLO` and parameter `HANDSHAKE` payloads, then
+  the selected Noise protocol name, and abort on any prologue or
+  transcript mismatch (§3.3);
 - use a 32-byte PSK, derived from a password with argon2id or
   PBKDF2-HMAC-SHA256 when the secret is not full-entropy key material
   (§3.4);

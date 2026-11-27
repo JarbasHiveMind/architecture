@@ -106,8 +106,8 @@ Not a divergence. `hivemind-core` generates a self-signed certificate
 and `hivemind-bus-client` defaults to `self_signed=True`
 (`cert_reqs=CERT_NONE`, hostname check off). This is correct by design.
 HiveMind does not rely on TLS for its security. The Noise handshake
-mutually authenticates the peers against the site password and binds the
-cleartext HELLO and HANDSHAKE bytes into its transcript, so on-path
+mutually authenticates the peers against the per-client password and
+binds the cleartext HELLO and HANDSHAKE payloads into its transcript, so on-path
 tampering aborts the connection; its transport ciphers then resist replay
 by an active attacker (**HIVEMIND-CRYPTO-1 §3**, **TRANSPORT-1 §2**). A
 mesh therefore runs fully over plaintext `ws://` or over TLS with any

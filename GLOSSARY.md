@@ -44,7 +44,8 @@ the document where the term is defined or principally used.
   Noise Protocol Framework patterns `XXpsk2`/`KKpsk0`, the sole
   connection key exchange (HIVEMIND-CRYPTO-1 §3).
 - **PSK** — the 32-byte pre-shared-key input of the Noise handshake,
-  carrying the shared site password or a KDF image of it
+  carrying the per-client password that the access key selects, or a
+  KDF image of it
   (HIVEMIND-CRYPTO-1 §3.4).
 - **Prologue** — the pre-handshake bytes (the server's cleartext
   `HELLO` and parameter `HANDSHAKE`) bound into the Noise handshake so
