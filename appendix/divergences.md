@@ -42,13 +42,6 @@ that cannot complete the Noise handshake; the remaining enum values are
 labels for that history, not a negotiated ladder. Not a behavioural
 divergence.
 
-## `crypto_required` and unencrypted control
-
-The handshake exchange (CRYPTO-1 §3) is conducted in cleartext by
-design, then `crypto_required` governs whether *post-handshake*
-cleartext is dropped. Implementations vary in how strictly they enforce
-`crypto_required`; the spec makes dropping mandatory once advertised.
-
 ## Admin flag semantics
 
 Not a divergence. POLICY-1 §2 now states the real split: the chain
