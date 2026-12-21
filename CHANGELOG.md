@@ -412,6 +412,20 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
 
 ## HIVEMIND-CRYPTO-1 — Handshake, Identity and Session Encryption
 
+### 15
+
+- §3.2: the `XXpsk2` selection list names the retry after a failed
+  `KKpsk0` attempt. A node that retries keeps selecting `XXpsk2` on
+  later connections until an `XXpsk2` handshake completes. Every
+  attempt enforces the pinned server key.
+
+- §3.5: a static public key provisioned out of band under §3.4 counts
+  as a pinned key. It has the same enforcement and reset rules as a key
+  pinned after a first `XXpsk2` handshake.
+
+- §5: the conformance lists gain the persistent retry and out-of-band
+  pin rules. No message type and no field changes.
+
 ### 14
 
 - §5 — the conformance list says the prologue holds the canonical JSON

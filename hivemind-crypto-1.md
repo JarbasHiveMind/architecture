@@ -193,13 +193,17 @@ node selects `XXpsk2` only when one of these conditions applies:
 
 - the node holds no pinned key for the server;
 - the pin was reset (§3.5);
-- the server does not advertise `KKpsk0`.
+- the server does not advertise `KKpsk0`;
+- a `KKpsk0` attempt failed before `Split()` and no `XXpsk2`
+  handshake has completed since that failure (the retry rule below).
 
-A node **MAY** make one `XXpsk2` attempt after a `KKpsk0` attempt that
-fails before `Split()`, because the server can hold no pin for the
-node while the node holds one for the server. That attempt **MUST**
-enforce the pinned server key (§3.5). A failed `KKpsk0` attempt
-**MUST NOT** remove a pin.
+A node **MAY** retry with `XXpsk2` after a `KKpsk0` attempt that fails
+before `Split()`, because the server can hold no pin for the node while
+the node holds one for the server. A node that retries **MUST** keep
+selecting `XXpsk2` on later connections until an `XXpsk2` handshake
+completes. A failed `XXpsk2` attempt does not make `KKpsk0` available
+again. Every `XXpsk2` attempt **MUST** enforce the pinned server key
+(§3.5). A failed `KKpsk0` attempt **MUST NOT** remove a pin.
 
 A peer whose `XXpsk2` handshake completes against a static key that
 **contradicts a pinned key** for that peer identity **MUST** abort the
@@ -430,10 +434,13 @@ whose authentication tag does not verify.
 
 **Key pinning (TOFU-then-pin).** On the first completed `XXpsk2`
 handshake with a peer, each side **SHOULD** persist the peer's static
-public key against the peer's identity. On every subsequent handshake
-with that identity, the presented static key **MUST** match the pinned
-key; a mismatch is a fatal authentication failure. Pinned keys are
-what make the `KKpsk0` pattern available on reconnection (§3.2).
+public key against the peer's identity. A static public key provisioned
+out of band for a peer identity (§3.4) counts as a pinned key for that
+identity, with the same enforcement and reset rules as a key pinned
+after a first `XXpsk2` handshake. On every subsequent handshake with
+that identity, the presented static key **MUST** match the pinned key.
+A mismatch is a fatal authentication failure. Pinned keys are what make
+the `KKpsk0` pattern available on reconnection (§3.2).
 
 **Pin reset.** A pin reset removes the pinned key for one peer
 identity. Only a user or an operator action resets a pin, for example
@@ -563,8 +570,12 @@ specifies it and nothing implements it.
   (§3.3);
 - rekey or reconnect before a `CipherState` nonce is exhausted (§3.5);
 - renegotiate a fresh session on every reconnection (§3.5);
-- enforce a pinned static key on every handshake with a pinned peer
-  identity (§3.5);
+- after a failed `KKpsk0` attempt, when retrying with `XXpsk2`, keep
+  selecting `XXpsk2` on later connections until an `XXpsk2` handshake
+  completes, and enforce the pinned server key on every attempt (§3.2);
+- treat a static public key provisioned out of band (§3.4) as a pinned
+  key, and enforce the pinned static key on every handshake with a
+  pinned peer identity (§3.5);
 - never advertise `KKpsk0`, as a server, to a node whose static key
   it has not pinned (§3.2);
 - keep `INTERCOM` payloads opaque when relaying, and — when they are
