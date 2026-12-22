@@ -702,6 +702,13 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
 
+### 10
+
+- §2.2 — a connection that fails a liveness check is not established,
+  so a node may close it when a new connection arrives. A dead link
+  otherwise keeps its place until the transport times out, and the
+  satellite that comes back finds it taken.
+
 ### 9
 
 - §2.2 (new) — a credential record **MAY** carry a **concurrency
@@ -923,6 +930,12 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-AGENT-1 — Answering-Backend (Agent) Contract
+
+### 13
+
+- §3.2 — a peer that reconnects is a new peer, unless the server gives
+  it back its former identity under BRIDGE-1 §4. A delayed event then
+  reaches it.
 
 ### 12
 
@@ -1321,6 +1334,16 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 11
+
+- §4 — a server **MAY** give one live connection of a client a durable
+  identity in place of the connection's own, when that connection proved
+  the pinned static key of the client. A satellite that reconnects then
+  resumes its session. A second live connection of the same client keeps
+  an identity of its own, so the isolation rule of §4 does not change.
+- §3.4 — a peer identifier can change when the peer reconnects; it does
+  not always change.
 
 ### 10
 

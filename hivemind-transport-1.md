@@ -179,7 +179,8 @@ differ:
   credential.
 
 **Established connections stay.** A node **MUST NOT** close an
-established connection to make room for a new one. The holder of a
+established connection to make room for a new one. A connection that
+fails a liveness check is not established. The holder of a
 credential could then evict the node that is using it, one connect at a
 time, and the loss falls on a satellite that is doing nothing wrong.
 Refusing the new connection puts the loss on the party that exceeded
