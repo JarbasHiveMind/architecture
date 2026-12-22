@@ -23,7 +23,9 @@ natural home for executable conformance tests against these specs is the
 
 ## Lint / Typecheck
 
-None configured. No linter, no type checker, no CI.
+The Markdown Check workflow (`.github/workflows/markdown-check.yml`) runs
+markdownlint and a link check on each pull request. There is no type
+checker.
 
 ## Layout
 
@@ -64,8 +66,7 @@ Organization hard rules (state and obey, briefly):
 - New repos are private by default; never make a source repo public
   without asking.
 - Commit identity: `JarbasAi <jarbasai@mailfence.com>`.
-- Reference `OpenVoiceOS/gh-automations` reusable workflows at `@dev`
-  (when CI is eventually added).
+- Reference `OpenVoiceOS/gh-automations` reusable workflows at `@dev`.
 - No meta-commentary: describe current state only — no history, no
   dates, no "before times". Specs are prescriptive, not descriptive.
 

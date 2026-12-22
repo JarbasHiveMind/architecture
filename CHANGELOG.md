@@ -39,8 +39,6 @@ begin when the human review is complete.
   what they give the server: sole authority over the Layer-1 `source`,
   `peer` and `destination` keys.
 
-Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
-
 ### 11
 
 - §3 — the `HELLO` registry row names the server's **second** `HELLO`.
@@ -959,8 +957,6 @@ defense-in-depth, never a dependency).**
 - §3.2 — the outbound wrap **MUST** overwrite `source` with the generic
   node identity, matching BRIDGE-1 §3.3, which is no longer a `MAY`.
 
-Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
-
 ### 6
 
 - §3.3 (new) — the disposition of a response whose `destination` names
@@ -1365,9 +1361,6 @@ Reasoning: `knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
   further Layer-1 session, which §4 already required and four shipped
   bridges depend on. As written, the two clauses contradicted each other.
 - §7 — the **MAY** list is empty, because topology hiding moved to §3.3.
-
-Reasoning and the clause-by-clause measurement:
-`knowledge/wiki/audits/hivemind/audit-2026-09/ruler.md`.
 
 ### 9
 

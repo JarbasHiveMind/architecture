@@ -37,8 +37,6 @@ admission, and topology. The seam between the two layers is itself
 specified. See **HIVEMIND-BRIDGE-1** and its conformance to the
 voice-OS bridge and session specs.
 
-
-
 ---
 
 ## Goals
@@ -86,7 +84,7 @@ Adoption is voluntary. Conformance, once adopted, is not.
 | HIVEMIND-MSG-1 | [HiveMessage Envelope and Message Types](hivemind-msg-1.md) | 1 | Provisional |
 | HIVEMIND-WIRE-1 | [Wire Encoding and Binary Framing](hivemind-wire-1.md) | 1 | Provisional |
 | HIVEMIND-CRYPTO-1 | [Handshake, Identity and Session Encryption](hivemind-crypto-1.md) | 1 | Provisional |
-| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 1 | Provisional |
+| HIVEMIND-TRANSPORT-1 | [Transport Bindings](hivemind-transport-1.md) | 1 | Provisional · the MQTT and Usenet bindings are experimental |
 | HIVEMIND-AUDIO-1 | [Audio Binary Transport](hivemind-audio-1.md) | 1 | Provisional |
 
 ### Mesh stack: how the network behaves
