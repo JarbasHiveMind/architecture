@@ -3,8 +3,9 @@
 > ⚠️ **AI-generated draft — not yet fully reviewed.** Supplementary
 > context, not normative. Verify before relying on it.
 
-The specs are prescriptive. Where current code differs, the code is the
-thing to fix. Known divergences and inconsistencies at the time of
+The specs are prescriptive, and they are provisional. Where current code
+differs, the error can be in the code or in the spec (README,
+"Authority"). Known divergences and inconsistencies at the time of
 writing:
 
 ## Message-type enum vs. binary encoding table (resolved in v2)

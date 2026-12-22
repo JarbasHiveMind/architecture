@@ -32,10 +32,10 @@ durable credential record, so a session minted before a drop is intended to
 stay addressable after it (BRIDGE-1 §4).
 
 That namespace is keyed on the credential row and not on the connection, and
-the shipped derivation is under measurement as **T-6696**: two live
+the shipped derivation has an open defect (HiveMind-core#434): two live
 connections presenting one access key, whose messages declare the same
-session name, resolve to one Layer-1 session. If that holds, the mechanism
-this entry leans on breaks the isolation **MUST** of BRIDGE-1 §4 two
+session name, can resolve to one Layer-1 session. The mechanism this entry
+leans on then breaks the isolation **MUST** of BRIDGE-1 §4 two
 sections earlier, and the durable half has to be reached without it. The
 entry states the intent, not a solved mechanism. What is absent is a rule that binds a
 pending response to that namespace rather than to the connection that
@@ -111,7 +111,10 @@ to fixtures once the wire shape is stable.
 
 The crypto audit of the handshake and session layer produced ten findings.
 Each is listed with where it stands. A finding is closed only when the
-spec clause and the reference implementation both hold it.
+spec clause and the reference implementation both hold it. **The fixes are
+in the prereleases of the implementation only.** The stable release
+`hivemind-core` 4.0.0 has no Noise handshake, so it does not have the fixes
+that depend on that handshake.
 
 | # | finding | status |
 |---|---|---|
@@ -141,6 +144,5 @@ risk until an out-of-band anchor exists.
 
 ## CI
 
-This repository ships no CI, matching the prose-only OpenVoiceOS
-architecture repo. A future addition could wire markdown link-checking
-and a spec-header lint through the org's shared workflows.
+The Markdown Check workflow lints the Markdown files and checks the links on
+each pull request. A spec-header lint does not exist.
