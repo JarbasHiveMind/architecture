@@ -71,7 +71,7 @@ Organization hard rules (state and obey, briefly):
 
 Repo-specific contribution rules (from README "Versioning and status"):
 
-- Until the repository is public, **every specification is Version 1**.
+- Until a person has reviewed the specs, **every specification is Version 1**.
   The drafts evolve in place, with no compatibility classes and no
   version increments. Version numbers, compatibility classes, and the
   citable frozen state begin when the human review is complete.
