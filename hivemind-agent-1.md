@@ -154,9 +154,10 @@ whose `destination` resolves to no live connection therefore reaches no
 peer, and the server sends no error in the originator's place.
 
 A peer identity is per connection by design (**HIVEMIND-BRIDGE-1 §3.1**),
-so a peer that reconnects is a new peer, and a delayed Layer-1 event
-addressed to its former identity is undeliverable. That is a property of
-the identity, not a defect in the delivery.
+so a peer that reconnects is a new peer, unless the server gives it back
+its former identity under **HIVEMIND-BRIDGE-1 §4**, and a delayed Layer-1
+event addressed to its former identity is undeliverable. That is a
+property of the identity, not a defect in the delivery.
 
 **The loss is logged.** When the server determines that a response is
 addressed to a peer and the `destination` resolves to no connected peer, it

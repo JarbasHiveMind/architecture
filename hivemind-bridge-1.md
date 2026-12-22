@@ -147,7 +147,7 @@ peer or which internal component produced an answer.
 ### 3.4 Outbound site-targeted routing
 
 A Layer-1 sender can not name a mesh peer: a peer identifier is
-per-connection and it changes when the peer reconnects. A site
+per-connection and it can change when the peer reconnects. A site
 identifier is stable and a sender knows it. **HIVEMIND-MSG-1 §5**
 defines what the mesh does with one. This section binds it to a
 Layer-1 key.
@@ -256,6 +256,11 @@ rule requires, and the translation table is the mechanism. (Disambiguating
 the peer `source` under §3.1 protects Layer-1 *routing*; it does not by
 itself keep the Layer-1 *session* distinct, so it is not sufficient for
 this rule on its own.)
+
+The server **MAY** use a durable identity of the client in place of the
+connection's own identity, for at most one live connection of that client
+at a time. That connection **MUST** have proved the static key pinned for
+the client (**HIVEMIND-CRYPTO-1 §3.5**).
 
 A server **MUST NOT** silently drop or reshape session fields it does not
 understand. Fidelity means the contents a client sent are the contents
