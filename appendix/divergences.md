@@ -48,7 +48,8 @@ divergence.
 Not a divergence. POLICY-1 §2 now states the real split: the chain
 runner gives `is_admin` no weight, and the privileges the flag does
 carry live outside the runner — the `BROADCAST` origination check, the
-reserved-session gate, and any policy that chooses to branch on it.
+exemption from session translation, and any policy that chooses to
+branch on it.
 
 ## Binary payload "raw audio" underspecification
 
@@ -179,10 +180,10 @@ a reader who remembers them does not go looking for the bug again.
   chain the server is given, on every construction path, not only to
   the one built from configuration.
 - **The reserved default session was open to any peer**
-  (BRIDGE-1 §4.1). A built-in, non-removable reserved-session policy
-  now denies the id to any client without administrative standing, on
-  every admitted message, independent of which backend policies are
-  installed. The connection-time check at `HELLO` remains as well.
+  (BRIDGE-1 §4.1). `hivemind-core` translates the session name of each
+  client without administrative standing before the policy chain runs, so
+  the reserved id never reaches the orchestrator's own session. The
+  built-in `DefaultSessionPolicy` stays in the chain as a second check.
 - **The message-type gate fell back to a stale whitelist**
   (POLICY-1 §4, §5). A credential-store read error is now a deny, so a
   revocation issued while the store is down can not be undone by the

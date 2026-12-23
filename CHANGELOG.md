@@ -1192,6 +1192,17 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-POLICY-1 — Policy Admission Chain
 
+### 10
+
+- §4, §4.1 — a server that translates sessions does not deny a message
+  because its session names the reserved id. The reserved-session gate is
+  mandatory only on a server that does not translate. The section denied
+  the id in all cases, against **HIVEMIND-BRIDGE-1 §4.1**, which lets a
+  peer use it.
+- §6, §7 — the codes `session_field_forbidden` and
+  `persona_id_substituted` are removed. A server enforces a permission by
+  changing the session, and it sends no report of the change.
+
 ### 9
 
 - §6 — the registered codes gain `persona_id_substituted`, for the
@@ -1321,6 +1332,18 @@ defense-in-depth, never a dependency).**
 - Initial draft.
 
 ## HIVEMIND-BRIDGE-1 — Voice-OS Bridge Conformance
+
+### 11
+
+- §4.2 — the server carries the session fields a peer declares and may
+  change any of them, and any context key, to enforce permissions. It
+  does not deny a message because its session declares a field. The
+  node-owned field list, the refusal with `session_field_forbidden` and
+  the grant per field are removed.
+- §4.3 — removed. Which persona runs for an identity that is not loaded
+  is a Layer-1 question.
+- §5 — a mutation can change the message context as well as the session.
+- §7 — the conformance list follows §3, §4.2 and §5.
 
 ### 10
 

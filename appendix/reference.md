@@ -70,7 +70,7 @@ registered in POLICY-1 §6):
 
 | Code | Source | Meaning |
 |---|---|---|
-| `session_id_default_forbidden` | bridge/session policy | unauthorized use of reserved default session |
+| `session_id_default_forbidden` | bridge/session policy | unauthorized use of the reserved default session, on a server that does not translate sessions |
 
 ## Layer-2 vs Layer-1 — what lives where (BRIDGE-1 §5)
 
