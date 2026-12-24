@@ -80,13 +80,13 @@ is complementary to, never a replacement for, the session encryption of
 **HIVEMIND-CRYPTO-1**, and no binding requires it — a HiveMind mesh
 operates fully without TLS. The Noise handshake gives a passive reader
 nothing to attack offline and its transport ciphers
-resist replay by an active attacker (**HIVEMIND-CRYPTO-1 §3**), so the
-residual exposure an unprotected link leaves is the linkability of the
-admission credential (**HIVEMIND-CRYPTO-1 §3.6**): a reader learns
-which nodes exist and when they connected, not anything that opens a
-session. A reader that uses the credential to start a handshake can test
-password guesses offline, which is an accepted risk
-(**HIVEMIND-CRYPTO-1 §3.4**). A deployment weighs that against its threat
+resist replay by an active attacker (**HIVEMIND-CRYPTO-1 §3**). An
+unprotected link leaves two exposures. The first is the linkability of
+the admission credential (**HIVEMIND-CRYPTO-1 §3.6**): a passive reader
+learns which nodes exist and when they connected, not anything that opens
+a session. The second is an accepted risk: a reader that starts a
+handshake with that credential can test password guesses offline
+(**HIVEMIND-CRYPTO-1 §3.4**). A deployment weighs both against its threat
 model; TLS remains an optional outer wrapper and nothing more.
 
 A node identifies itself to a transport at admission by presenting a
