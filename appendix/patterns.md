@@ -53,7 +53,8 @@ multi-path tree from becoming a packet storm.
 
 Across the specs, the inner payload is opaque to everything that merely
 carries it: a node in between does not read `INTERCOM` (CRYPTO-1 §4), routers don't
-rewrite wrapped envelopes (MSG-1 §4), and the bridge touches the
-Layer-1 payload only to inject the one authorized session mutation
-(BRIDGE-1 §5). Opacity is what makes the layers and the tiers
-composable.
+rewrite wrapped envelopes (MSG-1 §4), and the bridge changes the Layer-1
+payload only by the closed set of BRIDGE-1 §5: the identity stamp, the
+session translation, and the changes of the session and the message
+context. Opacity is what makes the layers and the
+tiers composable.
