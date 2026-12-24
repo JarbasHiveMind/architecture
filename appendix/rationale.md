@@ -9,10 +9,12 @@ The routing intent of a message is carried by its outer `msg_type`, and
 the registry is closed, because routing must be decidable without
 inspecting the payload. A node that would have to parse and
 understand application content to know whether to forward upstream or
-downstream could neither stay fast nor stay opaque. An application
-extension therefore goes in the payload of an existing type, and a node
+downstream could neither stay fast nor stay opaque. `THIRDPRTY` exists
+so that an *application* extension never requires touching the *routing*
+registry: the traffic of an application gets one type, and a node
 forwards or ignores a payload it does not understand rather than
-rejecting it. Extension never requires touching the routing registry.
+rejecting it. Its senders are the applications of other people, so the
+type does not depend on a part of HiveMind that sends it.
 
 ## HIVEMIND-WIRE-1 — why encodings and a binary frame coexist
 

@@ -60,7 +60,7 @@ A **HiveMessage** is an envelope with three fields:
 | Field | Required | Meaning |
 |---|---|---|
 | `msg_type` | yes | A value from the message-type registry (§3). |
-| `payload` | yes, except `PING` | The content carried by this message (§4). For a control type it may carry no control field, and "empty" then means the empty object `{}` and nothing else (§4). A `PING` **MAY** omit the key, and a receiver reads an absent key as `{}` (§4). |
+| `payload` | yes, except `PING` | The content carried by this message (§4). For a control type or a `THIRDPRTY` it may be empty, and "empty" then means the empty object `{}` and nothing else (§4). A `PING` **MAY** omit the key, and a receiver reads an absent key as `{}` (§4). |
 | `context` | no | Routing and provenance metadata (§5). |
 
 `msg_type` is the **only** field a receiver may rely on to decide how
@@ -100,6 +100,7 @@ listed string and a receiver **MUST** match it exactly.
 | `PING` | `ping` | bidirectional | Map and keepalive: travels wrapped in a `PROPAGATE` to discover reachable nodes (§4). |
 | `INTERCOM` | `intercom` | peer ↔ peer | An end-to-end signed/encrypted message addressed to a specific peer, opaque to the nodes that forward it (**HIVEMIND-CRYPTO-1**). |
 | `RENDEZVOUS` | `rendezvous` | node ↔ rendezvous | Exchange via a rendezvous node when peers cannot connect directly (§4). A node that holds no mailbox answers rather than dropping the frame, so a peer can tell "no mail" from "wrong node". |
+| `THIRDPRTY` | `3rdparty` | any | A message of an application that uses the mesh as a transport. The mesh gives its payload no meaning. A node that does not understand it **MUST** ignore it rather than error, and handles the routing message that carries it under the rules of its outer type (**HIVEMIND-NODE-1 §4**). |
 | `BINARY` | `bin` | bidirectional | A container for raw bytes (audio, image, file). The handling instruction travels alongside the bytes, not in the byte stream (**HIVEMIND-WIRE-1 §4**). |
 
 A node **MUST NOT** silently re-purpose a registry type for a
@@ -126,9 +127,13 @@ fatal transport errors (**HIVEMIND-CRYPTO-1 §3.5**, **HIVEMIND-WIRE-1
 `HANDSHAKE` and `HELLO`, so an unreadable frame there closes the
 connection as a malformed `HANDSHAKE` or `HELLO` does (§4). Rejecting a
 message under §4 rejects that message, and of the §4 rejections only a
-malformed `HANDSHAKE` or `HELLO` closes the connection. The registry
-is closed, so an application extension goes in the payload of an
-existing type, never in a new outer type.
+malformed `HANDSHAKE` or `HELLO` closes the connection.
+
+`THIRDPRTY` is the extension point for the traffic of an application.
+The registry is closed, so an application does not add an outer type of
+its own. A `THIRDPRTY` message inside a routing type travels under the
+routing rules and the origination permissions of that type
+(**HIVEMIND-NODE-1 §4**), as any other inner message does.
 
 ---
 
@@ -168,6 +173,8 @@ form depends on `msg_type`:
   `mailbox_node` to tell whether a depositor and a collector reached
   the same dead drop, and two `null` values **MUST NOT** compare equal
   for that purpose.
+- For `THIRDPRTY`, the payload is a **JSON object** that the
+  application defines. It **MAY** be the empty object `{}`.
 - For `HANDSHAKE`, `HELLO`, and `PING`, the payload is a **JSON
   object** (a plain mapping, **not** a nested HiveMessage) that carries
   only the control fields those types require, and **MAY** be the
@@ -209,9 +216,10 @@ HiveMessage. So a `BUS`, `SHARED_BUS`, `BROADCAST`, `PROPAGATE`,
 absent payload. The same holds for any payload that is not an object
 on these types: `null`, a string, a number, a boolean, an array.
 Emptiness is permitted only where §4 gives a type a payload that may be
-the empty object, which is `HANDSHAKE`, `HELLO` and `PING`. A receiver
-**MUST NOT** admit an empty payload on one of the seven types above and
-leave the failure to a later reader of the inner message.
+the empty object, which is `HANDSHAKE`, `HELLO`, `PING` and
+`THIRDPRTY`. A receiver **MUST NOT** admit an empty payload on one of
+the seven types above and leave the failure to a later reader of the
+inner message.
 
 This is a check on the **container**, and it is the only one a node
 makes on a `BUS` or `SHARED_BUS` payload. A node **MUST NOT** go
@@ -287,7 +295,8 @@ present:
   node's identifier in `target_peers`. On a `BROADCAST`, a `PROPAGATE`,
   or an `ESCALATE`, `target_peers` does not cause delivery of the inner
   `BUS` message. This rule is about the inner `BUS` message only. It
-  does not change how a node handles an inner `PING` or `INTERCOM`.
+  does not change how a node handles an inner `PING`, `INTERCOM` or
+  `THIRDPRTY`.
 
   The `target_site_id` rules in this item govern **routed** messages
   only, the wrapped types named above. A node that receives a directly
@@ -428,6 +437,9 @@ and Layer-1 routing keys is defined in **HIVEMIND-BRIDGE-1 §3.1** and
   `context`) envelope (§2);
 - recognize exactly the message types in the registry (§3) and reject
   as unroutable any message whose `msg_type` is unknown;
+- ignore a `THIRDPRTY` message it does not understand rather than error,
+  and handle the routing message that carries it under the rules of its
+  outer type (§3, **HIVEMIND-NODE-1 §4**);
 - drop a message it cannot read as a HiveMessage after `Split()`, and
   keep the connection open (§3);
 - close the connection on a `HANDSHAKE` or `HELLO` whose payload is not
