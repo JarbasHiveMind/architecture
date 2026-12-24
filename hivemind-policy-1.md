@@ -56,9 +56,8 @@ This specification does **not** define:
 
 A server admits messages through an ordered **chain** of policies. Every
 inbound message crosses the message-type gate (§4); in addition, every
-message that carries application content — every `BUS` message and
-every `BINARY` payload — **MUST** cross the full chain before reaching
-the answering backend.
+`BUS` message and every `BINARY` payload **MUST** cross the full chain
+before reaching the answering backend.
 
 - The chain calls each policy **in order**.
 - Each policy returns a **verdict** (§3): an allow (optionally carrying

@@ -25,6 +25,7 @@ gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 | `CASCADE` | `cascade` | 8 | Scatter/gather query |
 | `PING` | `ping` | 9 | Map / keepalive |
 | `RENDEZVOUS` | `rendezvous` | 10 | Rendezvous exchange |
+| `THIRDPRTY` | `3rdparty` | 11 | Message of an application |
 | `BINARY` | `bin` | 12 | Raw bytes container |
 | `INTERCOM` | `intercom` | text-only | Peer-to-peer, end-to-end |
 

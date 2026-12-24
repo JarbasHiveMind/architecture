@@ -9,6 +9,31 @@ begin when the human review is complete.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 14
+
+- §3, §4 — the `THIRDPRTY` type is back in the registry, with the wire
+  string `3rdparty`. Entry 7 removed it because no node, bridge or
+  plugin of HiveMind produced it. Its producers are applications of
+  other people, so that is no reason to remove it. §3 names it as the
+  extension point for the traffic of an application, and §4 gives its
+  payload a form: a JSON object that the application defines, which may
+  be empty. §2 allows the empty payload for it.
+- §3, §6 — a node that does not understand a `THIRDPRTY` message
+  **MUST** ignore it rather than error, and handles the routing message
+  that carries it under the rules of its outer type. A relay does not understand the payload of an
+  application, so "ignore" alone would let it drop the message.
+- §3 — a `THIRDPRTY` message inside a routing type travels under the
+  rules and the origination permissions of that type. No new
+  requirement: this is so for each inner message.
+- §5 — the rule for an inner `BUS` message without a `target_site_id`
+  does not apply to an inner `THIRDPRTY`, as it does not apply to an
+  inner `PING` or `INTERCOM`.
+- HIVEMIND-POLICY-1 §2 names the messages that cross the full chain by
+  type: each `BUS` message and each `BINARY` payload. The text called
+  them the messages that carry application content, which a `THIRDPRTY`
+  message also does, although no rule sends one to the answering
+  backend. No new requirement.
+
 ### 13
 
 - §3 — a message that cannot be read as a HiveMessage is handled by
@@ -270,6 +295,12 @@ begin when the human review is complete.
 - Initial draft.
 
 ## HIVEMIND-WIRE-1 — Wire Encoding and Binary Framing
+
+### 11
+
+- §4.2 — code **11** is `THIRDPRTY` again, as the type is back in
+  HIVEMIND-MSG-1 §3. The code never had another type. Codes 0–12 are
+  assigned with no gaps, and codes 13–31 stay unassigned.
 
 ### 10
 

@@ -202,16 +202,13 @@ integer with the following assignment:
 | 8 | `CASCADE` |
 | 9 | `PING` |
 | 10 | `RENDEZVOUS` |
+| 11 | `THIRDPRTY` |
 | 12 | `BINARY` |
 
-Codes **0–10** and **12** are assigned. Code **11** was `THIRDPRTY`,
-a type **HIVEMIND-MSG-1 §3** removed. The code stays reserved: a
-revision **MUST NOT** give it to another type.
-
-Code **11** and codes **13–31** are **unassigned**. A sender **MUST
-NOT** emit them, and a receiver **MUST** reject a frame carrying one as
-malformed
-rather than mapping it to any type. The 5-bit width reserves room for
+Codes **0–12** are assigned, with no gaps. Codes **13–31** are
+**unassigned**: a sender **MUST NOT** emit them, and a receiver
+**MUST** reject a frame carrying one as malformed rather than mapping
+it to any type. The 5-bit width reserves room for
 future types without changing the header layout; new codes are
 assigned only by a revision of this specification, continuing from 13.
 
