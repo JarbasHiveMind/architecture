@@ -38,9 +38,8 @@ This specification defines:
 - **identity mapping** (§3) — turning a mesh peer into an addressable
   Layer-1 `source`, and the Layer-1 key that targets a site (§3.4);
 - **session fidelity** (§4) — who names the `session_id`, how peers
-  are kept apart, how the session contents cross the bridge, what the
-  server may change in them (§4.2), and what it does when a requested
-  persona is not loaded (§4.3);
+  are kept apart, how the session contents cross the bridge, and what
+  the server may change in them (§4.2);
 - **mutation injection** (§5) — applying admission decisions as changes
   of the session or the message context at the boundary;
 - **ordering** (§6).
@@ -241,7 +240,7 @@ uses*, not the Layer-1 identity:
   bridged in **relaying mode** (**OVOS-BRIDGE-1 §3.4.1**): the server
   **MUST** overlay the fields a message declares onto the session the peer
   established at `HELLO` (the connection's baseline) and **MUST** preserve
-  them intact, except for the changes of §4.2, §4.3 and §5, in the
+  them intact, except for the changes of §4.2 and §5, in the
   **OVOS-SESSION-1** wire shape (§4.1 of that spec), where a field may be
   **omitted but is never `null`**. When a message omits a field, the
   server **MUST** keep the baseline value in this overlay and **MUST
@@ -264,7 +263,7 @@ this rule on its own.)
 
 A server **MUST NOT** drop or reshape a session field because it does not
 understand the field. Fidelity means the contents a client sent are the
-contents the orchestrator sees, except for the changes of §4.2, §4.3 and
+contents the orchestrator sees, except for the changes of §4.2 and
 §5, and the Layer-1↔client `session_id` translation this section
 requires.
 
@@ -298,7 +297,7 @@ an orchestrator session by naming it.
 
 - The server **MUST** carry the fields that a message declares to
   Layer 1, by the overlay rule of §4, except for the changes of this
-  section, §4.3 and §5. This holds for every registered field of
+  section and §5. This holds for every registered field of
   **OVOS-SESSION-1 §3**, `pipeline`, `persona_id` and the restriction
   lists included.
 - The server **MAY** change any field of the session and any key of the
@@ -313,6 +312,9 @@ an orchestrator session by naming it.
   declares a field, unless a policy that the operator installs
   (**HIVEMIND-POLICY-1**) denies it.
 - The server is not required to report such a change to the peer.
+- The server is not required to know the personas of Layer 1. It
+  carries a `persona_id` that Layer 1 does not have by the same rule as
+  each other declared field, and Layer 1 decides its effect.
 
 A peer can not rely on the session and the context that reach Layer 1
 being what it sent.
@@ -323,48 +325,6 @@ place of a value the peer declared: the overlay keeps the peer's
 location, language and units.
 
 `session_id` is governed by §4 and §4.1, and the routing keys by §3.
-
-### 4.3 The requested persona and the loaded set
-
-The server holds the set of persona identities it has loaded. A peer
-states one identity in `persona_id`. This section governs a requested
-identity that the server does not change under §4.2 and that is not in
-the loaded set.
-
-- The server **MUST NOT** run a requested persona that is not in the
-  loaded set.
-- A requested identity outside the loaded set **MUST NOT** abort the
-  message. The intersection of a single-valued request with the loaded
-  set is either that persona or nothing, and nothing resolves as
-  below.
-
-When the requested identity is not loaded, the server **MUST** resolve
-the session to its own value:
-
-- to the deployment's configured `persona_id`, when the deployment has
-  one; or
-- to **no-persona mode** (**OVOS-PERSONA-1 §4**), by leaving
-  `persona_id` absent, when it has not. Absence is the specification's
-  own default and is not a failure.
-
-The server **MUST** report the substitution to the peer, in the wire
-shape of **HIVEMIND-POLICY-1 §6**, with the connection kept open. The
-`code` of that report is **`persona_id_substituted`**
-(**HIVEMIND-POLICY-1 §6**), and `data` **MUST** name the requested
-identity and the resolved one, or state that the session resolved to
-no-persona mode. The code is necessary because §6 points a client at
-`code` as the field to branch on, and forbids parsing `reason` for
-control flow: a report with no registered code gives the peer nothing to
-branch on, which is the signal this section exists to give it. A silent
-substitution is refused for the reason **OVOS-PIPELINE-1 §5.5** gives
-for the pipeline case: a peer whose persona is replaced without a signal
-receives answers from a solver it did not ask for and has nothing on the
-wire to read.
-
-The server **MUST NOT** carry the unloaded identity onward in the
-session. A value no stage can serve is a promise the session cannot
-keep, and **OVOS-SESSION-1 §4** would propagate it to every derived
-message.
 
 ---
 
@@ -393,9 +353,8 @@ This is where **HIVEMIND-POLICY-1** mutations meet Layer-1 state.
 This boundary is where an **admission decision** reaches the session and
 the message context, and admission may change nothing else in the payload.
 It is not the only authorized change to the payload: the identity stamp of
-§3.1 and §3.2, the session translation of §4, the changes of §4.2 and the
-persona resolution of §4.3 are the others, and together with this section
-they are the closed set. Every one of them is named in a clause. A change
+§3.1 and §3.2, the session translation of §4 and the changes of §4.2 are
+the others, and together with this section they are the closed set. Every one of them is named in a clause. A change
 no clause names is forbidden by §2.
 
 ---
@@ -449,16 +408,12 @@ is a conformance failure.
   session id unchanged, so it may address the reserved default and other
   orchestrator sessions directly (§4.1);
 - preserve the **OVOS-SESSION-1** session contents intact across the
-  boundary, inbound and outbound, except for the changes of §4.2, §4.3
-  and §5 (§4);
+  boundary, inbound and outbound, except for the changes of §4.2 and
+  §5 (§4);
 - carry the session fields a peer declares to Layer 1, except for the
-  changes of §4.2, §4.3 and §5 (§4.2);
+  changes of §4.2 and §5 (§4.2);
 - apply a change of the session or the message context after the overlay
   of the message (§4.2);
-- resolve a requested `persona_id` outside the loaded set to the
-  deployment's configured `persona_id` or to no-persona mode (§4.3);
-- report that substitution to the peer in the **HIVEMIND-POLICY-1 §6**
-  wire shape with the connection kept open (§4.3);
 - apply an admission mutation to the session or the message context at
   the bridge boundary before bus injection (§5);
 - maintain per-peer / per-session FIFO ordering through a single
@@ -467,8 +422,8 @@ is a conformance failure.
 ### A server **MUST NOT**:
 
 - alter the opaque Layer-1 payload except by the identity stamp of §3,
-  the session translation of §4, the changes of §4.2, the persona
-  resolution of §4.3 and the mutation of §5;
+  the session translation of §4, the changes of §4.2 and the mutation
+  of §5;
 - select the peers of a direct `BUS` frame by a site identifier (§3.4);
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
@@ -478,10 +433,6 @@ is a conformance failure.
   declared, when it overlays the declared fields (§4.2);
 - deny a message only because its session declares a field, unless a
   policy that the operator installs denies it (§4.2);
-- run a requested `persona_id` outside the loaded set, abort the
-  message over it, carry the unloaded identity onward in the session,
-  or substitute the server's own value without reporting it to the
-  peer (§4.3);
 - let a peer **rename** the session its connection declared at `HELLO`
   (§4). A **further** declared name on the same connection is a further
   Layer-1 session, not a rename: the server translates it like any other
@@ -505,7 +456,7 @@ is a conformance failure.
   boundary.
 - **OVOS-SESSION-2** — the client-authority rule for session state.
 - **HIVEMIND-POLICY-1** — the admission chain whose mutations are
-  injected here, and the wire shape of the report of §4.3.
+  injected here.
 - **HIVEMIND-NODE-1** — the mesh-side FIFO and routing this ordering
   aligns with.
 - **HIVEMIND-AGENT-1** — the backend on the Layer-1 side of this

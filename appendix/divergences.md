@@ -175,14 +175,6 @@ message declares none. A satellite that declares its `pipeline` only in
 `HELLO` therefore gets the default pipeline of the orchestrator. A
 `pipeline` that the message itself declares reaches Layer 1.
 
-## An unloaded persona is not resolved or reported (BRIDGE-1 §4.3)
-
-BRIDGE-1 §4.3 requires the server to replace a requested `persona_id`
-that is not loaded, and to report the substitution with the code
-`persona_id_substituted`. `hivemind-core` has no code for either: it
-passes the declared `persona_id` on to Layer 1, and the peer gets no
-substitution report.
-
 ## Two policies hold a check for the reserved session id (POLICY-1 §4.1)
 
 POLICY-1 §4.1 forbids a denial because a session names the reserved id.

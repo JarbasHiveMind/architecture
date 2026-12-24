@@ -65,7 +65,6 @@ gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 | `policy_error` | chain runner | policy or mutation raised |
 | `policy_chain_unavailable` | fallback | chain could not be built |
 | `backend_unavailable` | delivery | message admitted, backend not reachable; a report, not a denial |
-| `persona_id_substituted` | bridge persona resolution | requested persona not loaded, session resolved to the server's own value (BRIDGE-1 §4.3); a report, not a denial |
 
 A deployment policy mints its own codes, which POLICY-1 §6 does not
 register.

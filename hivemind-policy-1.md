@@ -257,19 +257,15 @@ mandatory components; deployment policies mint their own:
 | Code | Source | Meaning |
 |---|---|---|
 | `acl_disallowed_type` | message-type gate | `msg_type` not in the client's allowed-types whitelist. |
-| `persona_id_substituted` | bridge persona resolution | The peer requested a `persona_id` that is not in the loaded set, and the server resolved the session to its own value instead (**HIVEMIND-BRIDGE-1 §4.3**); `data` names the requested identity and the resolved one, or states that the session resolved to no-persona mode. The message is admitted, and the connection stays open. |
 | `policy_error` | chain runner | A policy or mutation raised; `data` names the offender. |
 | `policy_chain_unavailable` | fallback | The chain could not be constructed at startup. |
 | `backend_unavailable` | delivery | The message was admitted, and the backend behind this node could not be reached (**HIVEMIND-AGENT-1 §3.1**). |
 
-Two entries in the table report something other than a chain verdict,
-and each reuses this message and this shape so a client needs one
-listener, not two. `backend_unavailable` reports a **delivery** failure
-on a message the chain admitted. `persona_id_substituted` reports a
-**resolution**, not a refusal: the message is admitted and answered, and
-the code names the one thing the peer asked for that the server did not
-do. A client that branches on `code` reads these two as reports and the
-rest as denials.
+One entry in the table reports something other than a chain verdict, and
+it reuses this message and this shape so a client needs one listener, not
+two. `backend_unavailable` reports a **delivery** failure on a message
+the chain admitted. A client that branches on `code` reads it as a
+report and the rest as denials.
 
 A mutation (§3) is not a denial. The server is not required to report a
 change that it makes to the session or the message context
@@ -290,10 +286,8 @@ change that it makes to the session or the message context
   traffic if the chain cannot be built (§5);
 - deny a `BINARY` payload from a client whose whitelist is empty (§4);
 - return the denial wire shape (§6) as a `hive.policy.denied` payload,
-  with a stable `code`, on every **chain** denial, on an admitted
-  message the backend could not receive (`backend_unavailable`), and on
-  a persona substitution (`persona_id_substituted`,
-  **HIVEMIND-BRIDGE-1 §4.3**).
+  with a stable `code`, on every **chain** denial and on an admitted
+  message the backend could not receive (`backend_unavailable`).
   Rejections earlier than the chain, such as a failed authentication,
   a malformed envelope, or a connection-level origination check
   (**HIVEMIND-NODE-1 §4**), are not chain denials and this shape does
@@ -323,6 +317,5 @@ change that it makes to the session or the message context
   run before the chain.
 - **HIVEMIND-CRYPTO-1** — authentication, which precedes admission.
 - **HIVEMIND-BRIDGE-1** — the boundary at which a backend-targeted
-  mutation is applied, the session translation, the persona
-  substitution, and the distinction between the Layer-2 gate and Layer-1
-  session fields.
+  mutation is applied, the session translation, and the distinction
+  between the Layer-2 gate and Layer-1 session fields.
