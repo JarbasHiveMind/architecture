@@ -9,6 +9,12 @@ begin when the human review is complete.
 
 ## HIVEMIND-MSG-1 — HiveMessage Envelope and Message Types
 
+### 14
+
+- §4 — the closed set of permitted changes names the changes of
+  **HIVEMIND-BRIDGE-1 §4.2** and the persona resolution of
+  **HIVEMIND-BRIDGE-1 §4.3**.
+
 ### 13
 
 - §3 — a message that cannot be read as a HiveMessage is handled by
@@ -1194,14 +1200,21 @@ defense-in-depth, never a dependency).**
 
 ### 10
 
-- §4, §4.1 — a server that translates sessions does not deny a message
-  because its session names the reserved id. The reserved-session gate is
-  mandatory only on a server that does not translate. The section denied
-  the id in all cases, against **HIVEMIND-BRIDGE-1 §4.1**, which lets a
-  peer use it.
-- §6, §7 — the codes `session_field_forbidden` and
-  `persona_id_substituted` are removed. A server enforces a permission by
-  changing the session, and it sends no report of the change.
+- §4, §4.1, §7 — a server does not deny a message because its session
+  names the reserved id. The server translates the session
+  (**HIVEMIND-BRIDGE-1 §4**). The reserved-session gate is removed, and
+  the message-type gate is the one mandatory gate.
+- §2 — the administrative flag carries two privileges: to originate a
+  `BROADCAST`, and to reach the orchestrator's own sessions by name. The
+  allow branch of the reserved-session gate is removed with the gate.
+- §6 — the codes `session_id_default_forbidden` and
+  `session_field_forbidden` are removed. A server enforces a permission by
+  changing the session or the message context, and it is not required to
+  report the change. `persona_id_substituted` stays, for a requested
+  persona that is not loaded (**HIVEMIND-BRIDGE-1 §4.3**).
+- Compatibility: a client that handles the two removed codes needs no
+  change. A policy that denies the reserved id does not satisfy §4.1.
+  `appendix/divergences.md` lists the known cases.
 
 ### 9
 
@@ -1335,15 +1348,36 @@ defense-in-depth, never a dependency).**
 
 ### 11
 
+- §4 — the preservation rule and the fidelity rule name the changes of
+  §4.2, §4.3 and §5 as their exceptions. The session in a reply is the
+  session as the server changed it.
+- §4.1, §7 — the branch for a server that does not translate sessions is
+  removed, with its denial of the reserved id. Translation is the one
+  rule.
 - §4.2 — the server carries the session fields a peer declares and may
-  change any of them, and any context key, to enforce permissions. It
-  does not deny a message because its session declares a field. The
-  node-owned field list, the refusal with `session_field_forbidden` and
-  the grant per field are removed.
-- §4.3 — removed. Which persona runs for an identity that is not loaded
-  is a Layer-1 question.
+  change any of them, and any key of the message context. This is how it
+  enforces permissions. It applies a change after the overlay of the
+  message, and it is not required to report the change. It does not deny
+  a message because its session declares a field, unless a policy that
+  the operator installs denies it. The node-owned field list, the refusal with `session_field_forbidden` and the grant per field
+  are removed.
+- §4.2 — the ban on an orchestrator-side default in the place of a
+  declared value binds the overlay, not a change that the server makes
+  after it.
+- §4.3 — the section governs only a requested persona that is not loaded
+  and that the server did not change under §4.2. The resolution and the
+  report with `persona_id_substituted` stay.
 - §5 — a mutation can change the message context as well as the session.
-- §7 — the conformance list follows §3, §4.2 and §5.
+  The closed set of changes names §4.2 and §4.3.
+- §3.2 — the reason for the admission of a message that sets
+  `destination` is removed. The rule stays.
+- §7 — the conformance lists follow §4, §4.1, §4.2, §4.3 and §5, and the
+  **MAY** list names the change of §4.2.
+- Compatibility: the wire shape does not change. `pipeline` follows the
+  baseline rule of §4 like each other field, so a server that drops a
+  `pipeline` declared at `HELLO` when a message omits it does not satisfy
+  §4. A server that passes an unloaded `persona_id` on without a report
+  does not satisfy §4.3. `appendix/divergences.md` lists the known cases.
 
 ### 10
 

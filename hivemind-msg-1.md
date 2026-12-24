@@ -236,9 +236,10 @@ A node **MUST NOT** inspect or rewrite the inner payload of a wrapped
 routing message except where another HiveMind specification explicitly
 permits it. The permitted changes are a closed set, and every one of them
 is at the Layer-1 boundary **HIVEMIND-BRIDGE-1** defines: the identity
-stamp of its §3.1 and §3.2, the session translation of its §4, and the
-policy mutations of **HIVEMIND-POLICY-1** applied at its §5. A node that
-is not that boundary changes nothing.
+stamp of its §3.1 and §3.2, the session translation of its §4, the
+changes of the session and the message context of its §4.2, the persona
+resolution of its §4.3, and the policy mutations of **HIVEMIND-POLICY-1**
+applied at its §5. A node that is not that boundary changes nothing.
 
 ---
 

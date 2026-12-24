@@ -36,7 +36,8 @@ The specs draw a hard line between two layers:
 HIVEMIND-BRIDGE-1 is the seam. It is a *conformance* spec: it says how a
 HiveMind server satisfies OVOS-BRIDGE-1 and honours OVOS-SESSION-1/2 when a
 mesh message crosses into a Layer-1 bus — stamping `source`, preserving
-the session, and injecting admission decisions as session mutations.
+the session, and injecting admission decisions as changes of the session
+or the message context.
 
 ## The stack taxonomy
 

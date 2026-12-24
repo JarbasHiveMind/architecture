@@ -165,6 +165,47 @@ clears every pin, and the anchor for a peer is set again from the first
 `HELLO` after the restart. The window in which a new key takes a pin
 reopens on each restart. A persistent store closes it.
 
+## A `pipeline` declared at `HELLO` is dropped (BRIDGE-1 §4, §4.2)
+
+BRIDGE-1 §4 requires the server to keep the value of the `HELLO` baseline
+when a message omits a field. `hivemind-core` does this for each field
+except `pipeline`: `_install_client_session` in
+`hivemind_core/protocol.py` removes the baseline `pipeline` when a
+message declares none. A satellite that declares its `pipeline` only in
+`HELLO` therefore gets the default pipeline of the orchestrator. A
+`pipeline` that the message itself declares reaches Layer 1.
+
+## An unloaded persona is not resolved or reported (BRIDGE-1 §4.3)
+
+BRIDGE-1 §4.3 requires the server to replace a requested `persona_id`
+that is not loaded, and to report the substitution with the code
+`persona_id_substituted`. `hivemind-core` has no code for either: it
+passes the declared `persona_id` on to Layer 1, and the peer gets no
+substitution report.
+
+## Two policies hold a check for the reserved session id (POLICY-1 §4.1)
+
+POLICY-1 §4.1 forbids a denial because a session names the reserved id.
+The built-in `DefaultSessionPolicy` of `hivemind-core` denies a message of
+a client without administrative standing for that reason, with the code
+`session_id_default_forbidden`. `OVOSAgentPolicy` of
+`hivemind-ovos-agent-plugin` holds the same check. `hivemind-core`
+translates the session before the chain runs, on the `BUS`, `QUERY` and
+`CASCADE` paths, so neither check meets the reserved id of a translated
+client. A denial from one of them is a divergence. The checks and the
+code have no place in the specification.
+
+## The client library keeps part of the returned session (BRIDGE-1 §4)
+
+Not a divergence: BRIDGE-1 §4 returns the session as the server changed
+it, and sets no rule on the fields a peer sends back.
+`hivemind-websocket-client` keeps four fields of a returned session
+(`active_handlers`, `converse_handlers`, `response_mode`,
+`intent_context`) for a message that carries no session. It does not keep
+`pipeline` or `blacklisted_skills`, so a restriction that the server added
+does not return through that store. An application that sends the whole
+returned session declares the restriction itself.
+
 ## Resolved
 
 Entries below were divergences and are not any more. They are kept so
@@ -182,8 +223,7 @@ a reader who remembers them does not go looking for the bug again.
 - **The reserved default session was open to any peer**
   (BRIDGE-1 §4.1). `hivemind-core` translates the session name of each
   client without administrative standing before the policy chain runs, so
-  the reserved id never reaches the orchestrator's own session. The
-  built-in `DefaultSessionPolicy` stays in the chain as a second check.
+  the name of that client never reaches the orchestrator's own session.
 - **The message-type gate fell back to a stale whitelist**
   (POLICY-1 §4, §5). A credential-store read error is now a deny, so a
   revocation issued while the store is down can not be undone by the
