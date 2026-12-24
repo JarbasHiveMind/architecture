@@ -391,6 +391,9 @@ guess. A passive observer cannot make this test. To limit the attack:
   per source IP address. When a limit applies, the server **MUST**
   refuse the handshake before it sends message 2.
 
+The guess that remains is an **accepted risk**. A strong password is the
+defence.
+
 ### 3.5 Session encryption, replay resistance, and pinning
 
 After `Split()`, the two Noise transport `CipherState`s — one per
