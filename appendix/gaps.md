@@ -142,6 +142,14 @@ presenter of a credential owns its pin, because a HELLO asserts a key
 without proving possession of it. A leaked credential is a pin-seizure
 risk until an out-of-band anchor exists.
 
+A second accepted residual is in CRYPTO-1 §3.4: a node that knows a valid
+access key can get one handshake answer and test password guesses against
+it offline. The access key is an identifier and not a secret (§3.6), so
+other people can know it. A strong password is the defence. The limit on
+failed handshakes does not stop the offline work, because one answer is
+enough for it. A PAKE for the first pairing would remove the guess, and
+none is planned.
+
 ## CI
 
 The Markdown Check workflow lints the Markdown files and checks the links on
