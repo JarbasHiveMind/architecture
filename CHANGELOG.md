@@ -704,7 +704,7 @@ defense-in-depth, never a dependency).**
 
 ### 10
 
-- §4.1 (new), §1, §7 — an HTTP request after `Split()` carries a
+- §4.1 (new), §1, §7 — an HTTP request after the handshake carries a
   **session proof** in the `proof` query parameter: a counter and an
   HMAC-SHA256 under a key that both sides derive from the Noise session.
   §4 tied a request to a session with the access key only, which is an

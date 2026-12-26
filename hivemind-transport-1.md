@@ -508,7 +508,7 @@ audio.
 - HTTP **MUST** retain unpolled outbound frames until retrieved, until
   the session closes, or until a documented retention bound elapses
   (§4), and **MUST** refuse with status 429, never 403 (§2.2, §4).
-- An HTTP peer **MUST** send a session proof with every request after its
+- An HTTP peer **MUST** send a session proof with every request after the
   last handshake message except session open, and an HTTP node **MUST** refuse, with
   status 401 and no effect on the session, a proof that is not valid
   and a request with no proof after the first valid one (§4.1).
