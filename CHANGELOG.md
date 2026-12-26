@@ -702,6 +702,21 @@ defense-in-depth, never a dependency).**
 
 ## HIVEMIND-TRANSPORT-1 — Transport Bindings
 
+### 10
+
+- §4.1 (new), §1, §7 — an HTTP request after the handshake carries a
+  **session proof** in the `proof` query parameter: a counter and an
+  HMAC-SHA256 under a key that both sides derive from the Noise session.
+  §4 tied a request to a session with the access key only, which is an
+  identifier. Any party that knew it could empty the queue of a peer,
+  end its session, or break it with a frame that fails to decrypt. A
+  node refuses with status 401 and leaves the session as it is. A peer
+  that never sends a proof can stay served, so deployed peers keep
+  working. Session open needs no proof and replaces a session that is not
+  in use, so a peer that lost its session can return.
+- §4 — the request paths, body fields and answers are stated, because
+  the proof covers the path and the body.
+
 ### 9
 
 - §2.2 (new) — a credential record **MAY** carry a **concurrency
