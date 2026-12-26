@@ -30,7 +30,7 @@ This specification defines:
   opacity — with reconnection (§2.1) and the per-credential concurrency
   limit (§2.2);
 - the **WebSocket binding** (§3) — the reference transport;
-- the **HTTP polling binding** (§4);
+- the **HTTP polling binding** (§4), with its session proof (§4.1);
 - the **MQTT binding** (§5);
 - the **Usenet binding** (§6).
 
@@ -275,6 +275,92 @@ Per-peer FIFO is provided by the per-peer queue. The binding is
 appropriate for command/response interactions; it is **not**
 appropriate for real-time audio.
 
+### 4.1 Session proof
+
+The access key names a peer and is not a secret
+(**HIVEMIND-CRYPTO-1 §3.6**), and an HTTP request has no connection that
+ties it to the session. A request that carries only the access key
+could come from any party that knows the key. Such a party could empty
+the queue of the peer, end its session, or submit a frame that fails to
+decrypt. The **session proof** ties each request to the Noise session.
+
+**Key.** After `Split()`, both sides derive a 32-byte proof key with
+HKDF-SHA256 (RFC 5869):
+
+- the input key material is the 32-byte key that `Split()` gave the
+  `CipherState` of the peer-to-node direction, before any `Rekey()`;
+- the salt is the handshake hash `h`;
+- the info is the ASCII string `HIVEMIND-HTTP-SESSION-PROOF-1`.
+
+An implementation **MUST NOT** derive the proof key from `h` alone.
+`h` is not a secret, and a key made from it would let an observer test
+password guesses against a proof. The proof does not use or advance a
+`CipherState` nonce.
+
+**Value.** After `Split()`, the peer **MUST** add the URL query
+parameter **`proof`** to every request except session open. Its value
+is `<counter>.<mac>`:
+
+- `counter` is a decimal integer from 1 to 10¹⁸, with no sign and no
+  leading zero. The peer **MUST** use a higher counter for each request
+  of the session.
+- `mac` is the lowercase hexadecimal HMAC-SHA256, under the proof key,
+  of the UTF-8 text `<operation>\n<counter>\n<body hash>`. `\n` is one
+  byte, 0x0A. `operation` is the last segment of the request path.
+  `body hash` is the lowercase hexadecimal SHA-256 of the request body,
+  byte for byte as it is sent. A request with no body uses the hash of
+  the empty string.
+
+**Check.** The node applies these rules to every request except session
+open, before the request has any effect:
+
+- While no Noise session exists for the credential, the node ignores
+  `proof`.
+- A proof is valid when its `mac` is correct and the node did not
+  accept its counter before in this session. The node compares the
+  `mac` in constant time. Requests can overtake each other, so the node
+  **SHOULD** accept a counter that is lower than the highest accepted
+  one by less than 64. It **MUST** refuse a counter when it cannot tell
+  whether it accepted that counter before.
+- The node **MUST** refuse a request with a proof that is not valid.
+- After the first valid proof in a session, the node **MUST** refuse a
+  request of that session with no proof.
+- A session in which no request carried a proof belongs to a peer that
+  does not implement this section. The node **SHOULD** serve it, and
+  **MAY** refuse it by configuration.
+
+A refusal has status **401** with the header
+`WWW-Authenticate: HiveMind-Session-Proof`. It **MUST NOT** change the
+session, its queues or its expiry. It is distinct from 403, which is the
+answer to a credential that the node does not know.
+
+**Recovery.** A peer that lost its session, for example after a power
+loss, cannot prove the old one. Session open therefore needs no proof.
+A session open **MUST NOT** end or change a session that is in use. The
+node **MUST** end a session after a documented time without an accepted
+request, so that the peer can open a new one.
+
+**Limits.** The proof does not protect a session before its first valid
+proof. A party that knows the access key can still take the handshake
+frames from the queue, and so keep a peer from opening a session. The
+proof also does not stop a party on the network path that holds back a
+request and sends its copy first. `https://` closes that second case.
+A node that runs as several instances with shared queues **MUST** apply
+the check on each instance, or route every request of one credential to
+the instance that holds the session.
+
+**Test vector.** All values are hexadecimal unless they are quoted.
+
+| Item | Value |
+| :--- | :--- |
+| `CipherState` key | `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` |
+| `h` | `202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f` |
+| proof key | `22f34b005c5e22120028520d280a90c468827d02ba2ac551997a81bcca63cb9f` |
+| operation, counter | `"send_message"`, `"7"` |
+| body | `"message=aGk%3D&binary=1"` |
+| body hash | `5c7c69b01c81dd26c39564d82789de7d24de83dbc5ef1c08e10396dd150e3530` |
+| `mac` | `f40015d6633d63a728d29a4909153dbce0fea33fd87ace95a75aa1df2cc41f16` |
+
 ---
 
 ## 5. MQTT binding
@@ -382,6 +468,10 @@ audio.
 - HTTP **MUST** retain unpolled outbound frames until retrieved, until
   the session closes, or until a documented retention bound elapses
   (§4), and **MUST** refuse with status 429, never 403 (§2.2, §4).
+- An HTTP peer **MUST** send a session proof with every request after
+  `Split()` except session open, and an HTTP node **MUST** refuse, with
+  status 401 and no effect on the session, a proof that is not valid
+  and a request with no proof after the first valid one (§4.1).
 - MQTT **MUST** carry control frames at QoS 1 and use a retained
   last-will for disconnect detection (§5).
 - Usenet **MUST** end-to-end encrypt every article that carries a
