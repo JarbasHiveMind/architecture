@@ -711,9 +711,11 @@ defense-in-depth, never a dependency).**
   identifier. Any party that knew it could empty the queue of a peer,
   end its session, or break it with a frame that fails to decrypt. A
   node refuses with status 401 and leaves the session as it is. A peer
-  that never sends a proof stays served, so deployed peers keep working.
-  Session open needs no proof, and a silent session ends after a
-  documented time, so a peer that lost its session can return.
+  that never sends a proof can stay served, so deployed peers keep
+  working. Session open needs no proof and replaces a session that is not
+  in use, so a peer that lost its session can return.
+- §4 — the request paths, body fields and answers are stated, because
+  the proof covers the path and the body.
 
 ### 9
 

@@ -249,7 +249,8 @@ for reach.
 
   As in §3, a query string is recorded wherever URLs are recorded. The
   access key in it is an identifier, not a key (§2), so those records
-  expose which node connected and when. A deployment that does not
+  expose which node connected and when. A party that reads the key can
+  also disturb a session that has no proof (§4.1). A deployment that does not
   want that record kept uses `https://` or a trusted overlay network.
   Neither is required for conformance.
 - The peer **sends** a frame by submitting it; the node **enqueues**
@@ -270,6 +271,21 @@ for reach.
   count is the live session, so an expiry releases it with no
   disconnect signal.
 - The **RECOMMENDED** default port is **5679**.
+
+The requests are:
+
+| Request | Path | Arguments beside `authorization` | Answer on success |
+| :--- | :--- | :--- | :--- |
+| session open | `POST /connect` | none | `{"status": "Connected"}` |
+| send a frame | `POST /send_message` | `message`, `binary` | `{"status": "message sent"}`, or `{"status": "buffered"}` for a segment |
+| retrieve text frames | `GET /get_messages` | none | `{"messages": [...]}` |
+| retrieve binary frames | `GET /get_binary_messages` | none | `{"b64_messages": [...]}` |
+| session close | `POST /disconnect` | none | `{"status": "Disconnected"}` |
+
+`message` and `binary` travel in the request body as
+`application/x-www-form-urlencoded` fields. `binary=1` marks a `message`
+that holds a binary frame in Base64. Each answer is a JSON object, and an
+`error` field in it reports a failure.
 
 Per-peer FIFO is provided by the per-peer queue. The binding is
 appropriate for command/response interactions; it is **not**
@@ -293,16 +309,17 @@ HKDF-SHA256 (RFC 5869):
 - the info is the ASCII string `HIVEMIND-HTTP-SESSION-PROOF-1`.
 
 An implementation **MUST NOT** derive the proof key from `h` alone.
-`h` is not a secret, and a key made from it would let an observer test
-password guesses against a proof. The proof does not use or advance a
-`CipherState` nonce.
+Under `KKpsk0`, `h` depends only on the PSK and on values that are not
+secret. A party that recorded the handshake and knows both static public
+keys could then test password guesses against a proof. The proof does
+not use or advance a `CipherState` nonce.
 
 **Value.** After `Split()`, the peer **MUST** add the URL query
 parameter **`proof`** to every request except session open. Its value
 is `<counter>.<mac>`:
 
-- `counter` is a decimal integer from 1 to 10¹⁸, with no sign and no
-  leading zero. The peer **MUST** use a higher counter for each request
+- `counter` is a decimal integer of at most 18 digits, 1 or higher, with
+  no sign and no leading zero. The peer **MUST** use a higher counter for each request
   of the session.
 - `mac` is the lowercase hexadecimal HMAC-SHA256, under the proof key,
   of the UTF-8 text `<operation>\n<counter>\n<body hash>`. `\n` is one
@@ -316,38 +333,57 @@ open, before the request has any effect:
 
 - While no Noise session exists for the credential, the node ignores
   `proof`.
-- A proof is valid when its `mac` is correct and the node did not
-  accept its counter before in this session. The node compares the
-  `mac` in constant time. Requests can overtake each other, so the node
-  **SHOULD** accept a counter that is lower than the highest accepted
-  one by less than 64. It **MUST** refuse a counter when it cannot tell
-  whether it accepted that counter before.
+- A proof is valid when it has the format above, its `mac` is correct,
+  and the node did not accept its counter before in this session. The
+  node compares the `mac` in constant time. Requests can overtake each
+  other, so the node **SHOULD** accept a counter that is lower than the
+  highest accepted one by less than 4096: a poll can wait on a lost
+  packet while a large message goes out in many frames. It **MUST**
+  refuse a counter when it cannot tell whether it accepted that counter
+  before.
 - The node **MUST** refuse a request with a proof that is not valid.
 - After the first valid proof in a session, the node **MUST** refuse a
   request of that session with no proof.
-- A session in which no request carried a proof belongs to a peer that
-  does not implement this section. The node **SHOULD** serve it, and
-  **MAY** refuse it by configuration.
+- A node **MAY** serve a session in which no request carried a proof.
+  Such a session has no protection from a party that knows the access
+  key.
 
 A refusal has status **401** with the header
 `WWW-Authenticate: HiveMind-Session-Proof`. It **MUST NOT** change the
 session, its queues or its expiry. It is distinct from 403, which is the
-answer to a credential that the node does not know.
+answer to a credential that the node does not know. The session is still
+open after a refusal, so the peer **MAY** send the request again with a
+new counter, or open a new session.
 
 **Recovery.** A peer that lost its session, for example after a power
 loss, cannot prove the old one. Session open therefore needs no proof.
-A session open **MUST NOT** end or change a session that is in use. The
-node **MUST** end a session after a documented time without an accepted
-request, so that the peer can open a new one.
+
+A session is **in use** while its last accepted request is more recent
+than a time that the implementation documents. That time **MUST** be
+longer than the longest poll interval that the implementation supports,
+and **SHOULD** leave room for one lost request.
+
+- A session open **MUST NOT** end or change a session that is in use.
+  The node **MAY** first wait to learn whether the session is still in
+  use.
+- When that session accepted a proof, the node **MUST** refuse the
+  session open with status **429** and the reason `connection_limit`, as
+  in §2.2. For a session with no proof, the node **MAY** instead answer
+  with success, because it cannot tell its peer from another party.
+- A session open replaces a session that is not in use.
+- The node **MUST** end a session that does not reach `Split()` within a
+  documented time.
 
 **Limits.** The proof does not protect a session before its first valid
 proof. A party that knows the access key can still take the handshake
-frames from the queue, and so keep a peer from opening a session. The
-proof also does not stop a party on the network path that holds back a
-request and sends its copy first. `https://` closes that second case.
-A node that runs as several instances with shared queues **MUST** apply
-the check on each instance, or route every request of one credential to
-the instance that holds the session.
+frames from the queue, or open sessions itself, and so keep a peer from
+opening a session. The proof also does not stop a party on the network
+path that holds back a request and sends its copy first. `https://`
+closes that second case. A node that runs as several instances with
+shared queues **MUST** apply the check on each instance, or route every
+request of one credential to the instance that holds the session. Such a
+route uses the access key and not the whole `authorization` value,
+because the sender chooses the `useragent` in it.
 
 **Test vector.** All values are hexadecimal unless they are quoted.
 
@@ -472,6 +508,12 @@ audio.
   `Split()` except session open, and an HTTP node **MUST** refuse, with
   status 401 and no effect on the session, a proof that is not valid
   and a request with no proof after the first valid one (§4.1).
+- An HTTP implementation **MUST NOT** derive the proof key from the
+  handshake hash alone (§4.1).
+- An HTTP node **MUST** keep a session that is in use when another
+  session open arrives, **MUST** end a session that does not reach
+  `Split()` in time, and **MUST** apply the proof check on each instance
+  that can reach the queues (§4.1).
 - MQTT **MUST** carry control frames at QoS 1 and use a retained
   last-will for disconnect detection (§5).
 - Usenet **MUST** end-to-end encrypt every article that carries a
