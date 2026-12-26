@@ -277,15 +277,15 @@ The requests are:
 | Request | Path | Arguments beside `authorization` | Answer on success |
 | :--- | :--- | :--- | :--- |
 | session open | `POST /connect` | none | `{"status": "Connected"}` |
-| send a frame | `POST /send_message` | `message`, `binary` | `{"status": "message sent"}`, or `{"status": "buffered"}` for a segment |
-| retrieve text frames | `GET /get_messages` | none | `{"messages": [...]}` |
-| retrieve binary frames | `GET /get_binary_messages` | none | `{"b64_messages": [...]}` |
+| send a frame | `POST /send_message` | `message`, `binary` | `{"status": "message sent"}`, or `{"status": "buffered"}` when the frame completes no message |
+| retrieve text frames | `GET /get_messages` | none | `{"status": "messages retrieved", "messages": [...]}` |
+| retrieve binary frames | `GET /get_binary_messages` | none | `{"status": "messages retrieved", "b64_messages": [...]}` |
 | session close | `POST /disconnect` | none | `{"status": "Disconnected"}` |
 
 `message` and `binary` travel in the request body as
 `application/x-www-form-urlencoded` fields. `binary=1` marks a `message`
-that holds a binary frame in Base64. Each answer is a JSON object, and an
-`error` field in it reports a failure.
+that holds a binary frame in Base64. The answer to each of these requests
+is a JSON object, and an `error` field in it reports a failure.
 
 Per-peer FIFO is provided by the per-peer queue. The binding is
 appropriate for command/response interactions; it is **not**
@@ -314,9 +314,11 @@ secret. A party that recorded the handshake and knows both static public
 keys could then test password guesses against a proof. The proof does
 not use or advance a `CipherState` nonce.
 
-**Value.** After `Split()`, the peer **MUST** add the URL query
-parameter **`proof`** to every request except session open. Its value
-is `<counter>.<mac>`:
+**Value.** The peer **MUST** add the URL query parameter **`proof`** to
+every request that follows the last handshake message, except session
+open. The request that carries that message has no proof, because the
+node has no session before it. An empty value counts as no proof. The
+value is `<counter>.<mac>`:
 
 - `counter` is a decimal integer of at most 18 digits, 1 or higher, with
   no sign and no leading zero. The peer **MUST** use a higher counter for each request
@@ -361,7 +363,8 @@ loss, cannot prove the old one. Session open therefore needs no proof.
 A session is **in use** while its last accepted request is more recent
 than a time that the implementation documents. That time **MUST** be
 longer than the longest poll interval that the implementation supports,
-and **SHOULD** leave room for one lost request.
+and **SHOULD** leave room for one lost request. A session that is not in
+use is not an established connection in the sense of §2.2.
 
 - A session open **MUST NOT** end or change a session that is in use.
   The node **MAY** first wait to learn whether the session is still in
@@ -369,7 +372,8 @@ and **SHOULD** leave room for one lost request.
 - When that session accepted a proof, the node **MUST** refuse the
   session open with status **429** and the reason `connection_limit`, as
   in §2.2. For a session with no proof, the node **MAY** instead answer
-  with success, because it cannot tell its peer from another party.
+  with success, because it cannot tell its peer from another party. It
+  **MUST NOT** do so when the credential has a concurrency limit of one.
 - A session open replaces a session that is not in use.
 - The node **MUST** end a session that does not reach `Split()` within a
   documented time.
@@ -504,8 +508,8 @@ audio.
 - HTTP **MUST** retain unpolled outbound frames until retrieved, until
   the session closes, or until a documented retention bound elapses
   (§4), and **MUST** refuse with status 429, never 403 (§2.2, §4).
-- An HTTP peer **MUST** send a session proof with every request after
-  `Split()` except session open, and an HTTP node **MUST** refuse, with
+- An HTTP peer **MUST** send a session proof with every request after its
+  last handshake message except session open, and an HTTP node **MUST** refuse, with
   status 401 and no effect on the session, a proof that is not valid
   and a request with no proof after the first valid one (§4.1).
 - An HTTP implementation **MUST NOT** derive the proof key from the
