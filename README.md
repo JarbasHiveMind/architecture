@@ -138,7 +138,8 @@ the voice-OS bridge and session specifications: **OVOS-BRIDGE-1**,
 [OpenVoiceOS/architecture](https://github.com/OpenVoiceOS/architecture)
 repository. That spec defines exactly how a HiveMind server stamps
 identity, preserves session fidelity, and injects admission decisions
-as session mutations when a mesh message crosses into a Layer-1 bus.
+as changes of the session or the message context when a mesh message
+crosses into a Layer-1 bus.
 
 ---
 

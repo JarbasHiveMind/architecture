@@ -77,7 +77,8 @@ the document where the term is defined or principally used.
 - **Layer 1 / Layer 2** — the voice OS (utterance handling, session)
   versus HiveMind (identity, admission, mesh) (HIVEMIND-BRIDGE-1 §2).
 - **Session fidelity** — preserving the Layer-1 session object intact
-  across the bridge (HIVEMIND-BRIDGE-1 §4).
+  across the bridge, except for the changes the server is permitted to
+  make (HIVEMIND-BRIDGE-1 §4, §4.2).
 - **Answering backend (agent)** — the component a server delegates an
   admitted message to so it is acted on or answered (HIVEMIND-AGENT-1 §2).
 - **Bus mode / query mode** — the two ways a backend services a message:

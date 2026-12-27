@@ -73,5 +73,5 @@ skill written for a standalone OVOS device works unchanged behind a
 server. BRIDGE-1 is therefore phrased as conformance to OVOS-BRIDGE-1 and
 OVOS-SESSION-1/2: HiveMind earns the right to sit in front of Layer 1
 by honouring Layer 1's contracts exactly, adding only the one thing
-Layer 1 left out — Layer-2 admission, injected as a session mutation at
-the one authorized boundary.
+Layer 1 left out — Layer-2 admission, injected as a change of the session
+or the message context at the one authorized boundary.

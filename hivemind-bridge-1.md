@@ -38,11 +38,10 @@ This specification defines:
 - **identity mapping** (§3) — turning a mesh peer into an addressable
   Layer-1 `source`, and the Layer-1 key that targets a site (§3.4);
 - **session fidelity** (§4) — who names the `session_id`, how peers
-  are kept apart, how the session contents cross the bridge, and which
-  fields each side owns (§4.2), including the request-and-decide rule
-  for a node-owned field the peer's grant lets it declare (§4.3);
-- **mutation injection** (§5) — applying admission decisions as session
-  changes at the boundary;
+  are kept apart, how the session contents cross the bridge, and what
+  the server may change in them (§4.2);
+- **mutation injection** (§5) — applying admission decisions as changes
+  of the session or the message context at the boundary;
 - **ordering** (§6).
 
 This specification does **not** define:
@@ -135,10 +134,8 @@ a Layer-1 routing key.
 `destination` names one of its active peers and relay them back to that
 peer, per **OVOS-BRIDGE-1 §3.2**.
 
-A peer that sets `destination` on the way in selects who acts for it.
-§4.2 denies that for a session field, and this section denies it for a
-routing key. Several shipped clients do set the key and none reads it
-back, so the server discards the value and admits the message.
+A peer does not select who acts for it. When a peer sets `destination`,
+the server discards the value and admits the message.
 
 ### 3.3 Topology hiding
 
@@ -194,8 +191,9 @@ diagnose.
 Per **OVOS-SESSION-2**, the remote peer (the client) is the **authority
 for its own session state**, and the Layer-1 orchestrator holds no
 cross-utterance state for a named session. The bridge **MUST** respect
-that authority over the session's **contents**, and it lets the peer
-name its own session, under the isolation rules below.
+that authority over the session's **contents**, within the limits of
+§4.2, and it lets the peer name its own session, under the isolation
+rules below.
 
 HiveMind splits the session in two: the **`session_id`**, which names the
 session, and the **session contents**, which are every other field.
@@ -236,14 +234,16 @@ uses*, not the Layer-1 identity:
   to the name the client used before returning the message, so the client
   remains the authority on its own session and sees a stable, consistent
   id across turns. The translation is a per-connection concern and does
-  not leak one connection's Layer-1 id to another.
+  not leak one connection's Layer-1 id to another. The session in the
+  reply is the session as the server changed it (§4.2).
 - The **session contents** — every other field the peer sends — are
   bridged in **relaying mode** (**OVOS-BRIDGE-1 §3.4.1**): the server
   **MUST** overlay the fields a message declares onto the session the peer
   established at `HELLO` (the connection's baseline) and **MUST** preserve
-  them intact, in the **OVOS-SESSION-1** wire shape (§4.1 of that spec),
-  where a field may be **omitted but is never `null`**. When a message
-  omits a field, the server **MUST** keep the baseline value and **MUST
+  them intact, except for the changes of §4.2 and §5, in the
+  **OVOS-SESSION-1** wire shape (§4.1 of that spec), where a field may be
+  **omitted but is never `null`**. When a message omits a field, the
+  server **MUST** keep the baseline value in this overlay and **MUST
   NOT** substitute an orchestrator-side default in its place. A remote
   peer's location, language and units are the peer's to declare; a message
   that is silent on them is not consent to the orchestrator's own. The
@@ -261,10 +261,11 @@ the peer `source` under §3.1 protects Layer-1 *routing*; it does not by
 itself keep the Layer-1 *session* distinct, so it is not sufficient for
 this rule on its own.)
 
-A server **MUST NOT** silently drop or reshape session fields it does not
-understand. Fidelity means the contents a client sent are the contents
-the orchestrator sees, except for the authorized mutation of §5, and the
-Layer-1↔client `session_id` translation this section requires.
+A server **MUST NOT** drop or reshape a session field because it does not
+understand the field. Fidelity means the contents a client sent are the
+contents the orchestrator sees, except for the changes of §4.2 and
+§5, and the Layer-1↔client `session_id` translation this section
+requires.
 
 ### 4.1 The reserved default session and the translation exemption
 
@@ -292,187 +293,38 @@ session translation*, of which addressing the reserved default is one
 consequence; a non-admin is never translation-exempt and never reaches
 an orchestrator session by naming it.
 
-A server that does **not** translate at all — one that stamps every
-peer's chosen name onto Layer-1 unchanged — has no such exemption to
-grant selectively, and **MUST** instead deny an unauthorized remote peer
-the reserved id, since without translation that name would collide with
-the orchestrator's own device-local session (the denial flows through
-**HIVEMIND-POLICY-1 §6**). Translation with an admin exemption is the
-preferred mechanism; the blanket denial is the fallback for a bridge
-that does not translate.
-
 ### 4.2 Field authority
 
-The overlay rule of §4 keeps a peer's session contents intact. It says
-what the server does with a field the peer declares. It does not say
-which fields the peer is entitled to declare. The field universe is the
-closed registry of **OVOS-SESSION-1 §3**, read with the unknown-field
-tolerance of §2.4 of that specification. Authority over those fields
-runs in two directions.
+- The server **MUST** carry the fields that a message declares to
+  Layer 1, by the overlay rule of §4, except for the changes of this
+  section and §5. This holds for every registered field of
+  **OVOS-SESSION-1 §3**, `pipeline`, `persona_id` and the restriction
+  lists included.
+- The server **MAY** change any field of the session and any key of the
+  message context of an inbound message. This is how the server enforces
+  permissions inside Layer 1: for example, it adds a skill to
+  `blacklisted_skills`.
+- The server **MUST** apply such a change after the overlay of the
+  message, so that a value the peer declares can not undo it. The gate
+  invariant of **OVOS-BRIDGE-1 §4.1** governs a change that enforces a
+  permission: it applies to every inbound message of the peer.
+- The server **MUST NOT** deny a message only because its session
+  declares a field, unless a policy that the operator installs
+  (**HIVEMIND-POLICY-1**) denies it.
+- The server is not required to report such a change to the peer.
+- The server is not required to know the personas of Layer 1. It
+  carries a `persona_id` that Layer 1 does not have by the same rule as
+  each other declared field, and Layer 1 decides its effect.
 
-**Node-owned fields.** A node-owned field names a component of the
-node's own Layer-1 stack. The set is exactly:
+A peer can not rely on the session and the context that reach Layer 1
+being what it sent.
 
-- `pipeline`;
-- `fallback_handlers`;
-- the transformer chains `audio_transformers`,
-  `utterance_transformers`, `metadata_transformers`,
-  `intent_transformers`, `dialog_transformers`, `tts_transformers`;
-- the restriction lists `blacklisted_skills`, `blacklisted_intents`,
-  `blacklisted_pipelines`, and the six
-  `blacklisted_*_transformers` lists.
+The overlay is not such a change. When the server overlays the declared
+fields (§4), it **MUST NOT** put an orchestrator-side default in the
+place of a value the peer declared: the overlay keeps the peer's
+location, language and units.
 
-The server **MUST** keep its own value for a node-owned field, and
-**MUST NOT** adopt a value a peer declared for it.
-
-A registered field whose owner specification makes the orchestrator its
-writer is node-owned whatever the list above says, which adds
-`active_handlers` (**OVOS-PIPELINE-1 §7.1**), `converse_handlers`
-(**OVOS-CONVERSE-1 §2.1**) and `response_mode` (**OVOS-CONVERSE-1
-§2.2**). `persona_id` (**OVOS-PERSONA-1 §3**) is node-owned here too,
-which is a deliberate change: **OVOS-PERSONA-1 §4** lets a client set it
-on the initial utterance, and a remote peer that selects the persona
-selects the solver the node runs and pays for, so an operator who wants
-that grants the field.
-
-**Peer-owned fields.** Every other registered field is peer-owned,
-and that is the **default** for a field this section does not name.
-The server **MUST** carry the declared value to Layer 1 unchanged, and
-**MUST NOT** put an orchestrator-side default in its place. §4 states
-the rule for three of them: "A remote peer's location, language and
-units are the peer's to declare". `location` is a registered field
-(**OVOS-SESSION-1 §3.5**) and is client-owned there, so the two
-specifications agree.
-
-The default is peer-owned, not node-owned, because §4 forbids the
-server to drop or reshape a field it does not understand: a
-node-owned default would make every future field a denial. A
-specification that claims a new field the node owns **MUST** add it to
-the list above.
-
-This section governs the **session object**. `target_site_id` is a
-Layer-1 message context key, not a session field, and §3.4 governs it.
-`session_id` is governed by §4 and §4.1, which require the server to
-stamp it, and the peer-owned default does not reach it.
-
-**Carrying is not declaring.** A peer that returns a node-owned field the
-server itself wrote into that session is not declaring it. OVOS-SESSION-2
-§2.2 makes the orchestrator stateless for a named session: each inbound
-Message "brings its own session snapshot", which the orchestrator "emits
-forward on its response Messages", and between utterances it "holds no state
-for that session". §2.5 makes the client "its own authoritative store for
-that session's state", and §3.2 has a client adopt the session of an
-assistant-emitted Message. The session a server returns in a reply is
-therefore the session the peer sends in its next message. The rules of this
-section reach a value the peer **originates**; the server's own value coming
-back is the mechanism those clauses prescribe, and the server keeps it.
-
-**Where the rule is enforced.** A node-owned field a peer declares is a
-**request up** the authority chain (**HIVEMIND-NODE-1 §3.1**), and the
-node above the peer is where the request stops. The rule binds **at
-connection time and on each admitted message**, the two points §4.1
-names for the reserved session id.
-
-- **On an admitted message**, the server **MUST** deny the message
-  through the admission chain of **HIVEMIND-POLICY-1**, with the
-  registered code `session_field_forbidden`, and the denial names the
-  field in its `data` (**HIVEMIND-POLICY-1 §6**).
-- **At connection time**, the peer declares its baseline session in the
-  `HELLO` (**HIVEMIND-CRYPTO-1 §3.3**). A `HELLO` is neither a `BUS`
-  message nor a `BINARY` payload, so the chain does not run over it
-  (**HIVEMIND-POLICY-1 §2**). The server **MUST NOT** take a node-owned
-  field from a `HELLO` into the connection's baseline, and **MUST**
-  report the refusal to the peer in the wire shape of
-  **HIVEMIND-POLICY-1 §6**, with `denied_type` set to the `HELLO` wire
-  string and the same code. The connection stays open: the peer is
-  authenticated, and only the field is refused. This reuses the denial
-  shape for an event outside the chain, as `backend_unavailable`
-  already does, so a client needs one listener and not two.
-
-The server **MUST NOT** remove the field and admit the message, or take
-the rest of the `HELLO` and drop the field in silence. A peer whose
-declared pipeline disappears receives answers built by a pipeline it
-did not ask for, and has nothing on the wire to read. A refusal the
-peer can see is the requirement. A silent repair is the defect it
-replaces.
-
-**The grant.** A credential record **MAY** name the node-owned fields
-that credential may set. A peer whose record names a field sets it, at
-connection time and on each message, and the rules above do not apply
-to that field for that peer. The grant is **per field and per
-credential**. It is **not** administrative standing: it carries none of
-the privileges **HIVEMIND-POLICY-1 §2** attaches to the administrative
-flag, and in particular it does not exempt the connection from the
-session translation of §4.1. An operator who wants one satellite to
-choose its own pipeline therefore grants that one field, and the
-isolation boundary stays where §4 puts it.
-
-The grant is how a deployment keeps a per-peer pipeline. Without it,
-this section refuses a configuration that a deployment may run today,
-and it refuses it in the open rather than dropping it in silence. That
-is a deliberate change of behaviour, not a repair of the existing one.
-
-**The downward direction.** The same field travels down without a
-request. A restriction the node injects at §5 enters the peer's session
-at the boundary, and the peer honours it. Orders down are obeyed. A
-request up is answered at the first node above. The downward path
-carries no per-peer permission table, because the node that sends the
-order is the node whose resources the order governs.
-
-### 4.3 The requested persona and the loaded set
-
-`persona_id` is node-owned (§4.2), so a peer whose credential record
-does not name it cannot set it, and §4.2 governs that refusal in full.
-This section governs the peer whose record **does** name `persona_id`,
-and only the value.
-
-The server holds the set of persona identities it has loaded. A peer
-holding the grant states one identity. These are two different things,
-and the server decides between them:
-
-- The peer's `persona_id` is a **request**. The server **MUST** treat
-  it as a preference and never as an instruction, exactly as
-  **OVOS-PIPELINE-1 §5.5** treats a requested `pipeline_id`.
-- The server **MUST** run the requested persona when that identity is
-  in the loaded set, and **MUST NOT** run one that is not.
-- A requested identity outside the loaded set **MUST NOT** abort the
-  message. The intersection of a single-valued request with the loaded
-  set is either that persona or nothing, and nothing resolves as
-  below.
-
-When the requested identity is not loaded, the server **MUST** resolve
-the session to its own value:
-
-- to the deployment's configured `persona_id`, when the deployment has
-  one; or
-- to **no-persona mode** (**OVOS-PERSONA-1 §4**), by leaving
-  `persona_id` absent, when it has not. Absence is the specification's
-  own default and is not a failure.
-
-The server **MUST** report the substitution to the peer, in the wire
-shape of **HIVEMIND-POLICY-1 §6**, with the connection kept open, as
-§4.2 already requires for a field it will not take. The `code` of that
-report is **`persona_id_substituted`** (**HIVEMIND-POLICY-1 §6**), and
-`data` **MUST** name the requested identity and the resolved one, or
-state that the session resolved to no-persona mode. The code is
-necessary because §6 points a client at `code` as the field to branch
-on, and forbids parsing `reason` for control flow: a report with no
-registered code gives the peer nothing to branch on, which is the
-signal this section exists to give it. A silent substitution is
-refused for the reason **OVOS-PIPELINE-1 §5.5** gives for the pipeline
-case: a peer whose persona is replaced without a signal receives
-answers from a solver it did not ask for and has nothing on the wire
-to read.
-
-The server **MUST NOT** carry the unloaded identity onward in the
-session. A value no stage can serve is a promise the session cannot
-keep, and **OVOS-SESSION-1 §4** would propagate it to every derived
-message.
-
-The downward direction is unchanged. A persona the node injects at §5
-enters the peer's session at the boundary and the peer honours it.
-Orders down are obeyed; a request up is answered by the node that owns
-the solver.
+`session_id` is governed by §4 and §4.1, and the routing keys by §3.
 
 ---
 
@@ -486,23 +338,24 @@ This is where **HIVEMIND-POLICY-1** mutations meet Layer-1 state.
 - When an admission policy returns a mutation that restricts what the
   Layer-1 backend may do for this peer — for example injecting a set of
   blacklisted skills, intents, or pipelines — the server **MUST** apply it
-  to the **session object** at the bridge boundary, **before** the
-  message is placed on the Layer-1 bus, so that the orchestrator's
-  pipeline honours the restriction natively.
-- Such restriction fields **are** Layer-1 **session fields**
-  (**OVOS-SESSION-1**): they travel inside `session` and are understood
-  by the orchestrator.
+  to the **session object** or the message context at the bridge
+  boundary, **before** the message is placed on the Layer-1 bus, so that
+  the orchestrator's pipeline honours the restriction natively.
+- A restriction such as a blacklist **is** a Layer-1 **session field**
+  (**OVOS-SESSION-1**): it travels inside `session` and is understood by
+  the orchestrator. A mutation of another context key travels in that
+  key.
 - The HiveMind **allowed-types whitelist** (**HIVEMIND-POLICY-1 §4**)
   is **not** a session field. It is the Layer-2 gate, evaluated before
   the message ever reaches Layer-1, and **MUST NOT** be written into
   the session object.
 
-This boundary is where an **admission decision** reaches Layer-1 state,
-and admission may change nothing else in the payload. It is not the only
-authorized change to the payload: the identity stamp of §3.1 and §3.2 and
-the session translation of §4 are the others, and together with this
-section they are the closed set. Every one of them is named in a clause. A
-change no clause names is forbidden by §2.
+This boundary is where an **admission decision** reaches the session and
+the message context, and admission may change nothing else in the payload.
+It is not the only authorized change to the payload: the identity stamp of
+§3.1 and §3.2, the session translation of §4 and the changes of §4.2 are
+the others, and together with this section they are the closed set. Every one of them is named in a clause. A change
+no clause names is forbidden by §2.
 
 ---
 
@@ -555,54 +408,43 @@ is a conformance failure.
   session id unchanged, so it may address the reserved default and other
   orchestrator sessions directly (§4.1);
 - preserve the **OVOS-SESSION-1** session contents intact across the
-  boundary, inbound and outbound (§4);
-- deny an unauthorized peer's use of the reserved default session id
-  **if it does not translate the session at the boundary** (§4.1);
-- carry a peer-owned session field to Layer 1 with the value the peer
-  declared, which is every registered field the node-owned list does not
-  name (§4.2);
-- deny, with `session_field_forbidden`, a message in which a peer
-  without the grant declares a node-owned session field, and refuse the
-  same field in a `HELLO` in the same wire shape while the connection
-  stays open (§4.2);
-- treat a granted peer's `persona_id` as a request, run it only when
-  the identity is in the loaded set, resolve an unloaded identity to
-  the deployment's configured `persona_id` or to no-persona mode, and
-  report the substitution to the peer in the **HIVEMIND-POLICY-1 §6**
-  wire shape with the connection kept open (§4.3);
-- apply admission session-mutations at the bridge boundary before bus
-  injection (§5);
+  boundary, inbound and outbound, except for the changes of §4.2 and
+  §5 (§4);
+- carry the session fields a peer declares to Layer 1, except for the
+  changes of §4.2 and §5 (§4.2);
+- apply a change of the session or the message context after the overlay
+  of the message (§4.2);
+- apply an admission mutation to the session or the message context at
+  the bridge boundary before bus injection (§5);
 - maintain per-peer / per-session FIFO ordering through a single
   ordered outbound queue per peer (§6).
 
 ### A server **MUST NOT**:
 
-- alter the opaque Layer-1 payload except by the authorized session
-  mutation of §5;
+- alter the opaque Layer-1 payload except by the identity stamp of §3,
+  the session translation of §4, the changes of §4.2 and the mutation
+  of §5;
 - select the peers of a direct `BUS` frame by a site identifier (§3.4);
 - write the Layer-2 allowed-types whitelist into the Layer-1 session
   object (§5);
-- reshape or drop session fields it does not understand (§4);
-- adopt a node-owned session field from a peer's declaration, at
-  connection time or on a message, or remove such a field and continue
-  in silence (§4.2);
-- run a requested `persona_id` outside the loaded set, abort the
-  message over it, carry the unloaded identity onward in the session,
-  or substitute the server's own value without reporting it to the
-  peer (§4.3);
+- reshape or drop a session field because it does not understand the
+  field (§4);
+- put an orchestrator-side default in the place of a value the peer
+  declared, when it overlays the declared fields (§4.2);
+- deny a message only because its session declares a field, unless a
+  policy that the operator installs denies it (§4.2);
 - let a peer **rename** the session its connection declared at `HELLO`
   (§4). A **further** declared name on the same connection is a further
   Layer-1 session, not a rename: the server translates it like any other
   and never collapses it into the first (§4);
 - let a **non-admin** peer's chosen session id reach Layer-1 as the
-  orchestrator's device-local default: translate it (§4), or, if not
-  translating, deny an unauthorized peer that id (§4.1). An admin
+  orchestrator's device-local default: translate it (§4). An admin
   connection is exempt by design (§4.1).
 
 ### A server **MAY**:
 
-- nothing this specification lists. Topology hiding was the one entry
-  here and §3.3 now requires it.
+- change any field of the session and any key of the message context of
+  an inbound message (§4.2).
 
 ---
 

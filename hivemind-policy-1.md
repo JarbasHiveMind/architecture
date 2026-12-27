@@ -9,7 +9,7 @@
 This document defines **admission control** in a HiveMind server: the
 chain of policies every inbound message crosses before reaching the
 answering backend (§2), the verdict and mutation model (§3), the
-mandatory message-type and reserved-session gates (§4), the
+mandatory message-type gate (§4), the
 fail-closed rule (§5), and the wire shape of a denial (§6).
 
 It builds on **HIVEMIND-MSG-1** (the messages being admitted) and
@@ -33,7 +33,7 @@ This specification defines:
 - the **verdict and mutation model** (§3) — allow/deny and the typed
   changes a policy may apply;
 - the **message-type gate** (§4) — the first-in-chain, non-removable
-  per-client whitelist — and the **reserved-session gate** (§4.1);
+  per-client whitelist — and the **reserved session id** (§4.1);
 - the **fail-closed rule** (§5);
 - the **denial wire shape** (§6) — what a denied client receives.
 
@@ -43,7 +43,7 @@ This specification does **not** define:
   **HIVEMIND-CRYPTO-1**; admission decides *what* an authenticated
   client may do;
 - the **specific policies** a deployment installs — beyond the
-  mandatory gates (§4), the chain is configurable, and individual
+  mandatory gate (§4), the chain is configurable, and individual
   policies (quota, rate-limit, backend-specific blacklists) define their
   own codes and mutations;
 - the **Layer-1 session fields** a backend-specific mutation may set —
@@ -86,19 +86,15 @@ nothing. A policy that wishes to exempt privileged clients **MUST**
 check the flag itself.
 
 The flag is **not** inert in the system around the chain. It carries
-three concrete privileges, each enforced by the component that owns
+two concrete privileges, each enforced by the component that owns
 it:
 
 - Only a privileged client **MAY** originate a `BROADCAST`. That is a
   connection-level origination check (**HIVEMIND-NODE-1 §4**), applied
   before the chain runs.
-- Only a privileged client **MAY** claim the reserved default session
-  id (**HIVEMIND-BRIDGE-1 §4.1**), both at connection time and on each
-  admitted message.
-- The mandatory reserved-session gate (§4.1) allows a privileged
-  client and denies every other client that names the reserved id.
-  That policy branches on the flag, as this section requires of any
-  policy that wants an exemption.
+- Only a privileged client **MAY** reach the orchestrator's own sessions
+  by name, because it is exempt from session translation
+  (**HIVEMIND-BRIDGE-1 §4.1**).
 
 Privilege is therefore a property of the **client**, not a bypass of
 the chain: a privileged client still crosses every policy, the
@@ -156,11 +152,7 @@ registered code only when its meaning matches.
 
 ---
 
-## 4. The mandatory gates
-
-Two gates are always present in a chain and cannot be removed by
-configuration: the **message-type gate** below, and the
-**reserved-session gate** of §4.1.
+## 4. The mandatory gate
 
 Every chain **MUST** begin with a **message-type gate** that is always
 present, first within the chain, and **cannot be removed or
@@ -201,21 +193,16 @@ client's whitelist. What a client receives is decided by routing
 whitelist omits a reply type, such as `speak`, still receives that
 reply.
 
-### 4.1 The reserved-session gate
+### 4.1 The reserved session id
 
-A second component is likewise always present and cannot be removed: a
-gate over the **reserved default session id** of
-**HIVEMIND-BRIDGE-1 §4.1**.
+**HIVEMIND-BRIDGE-1 §4.1** reserves one session id for the device-local
+session of the orchestrator. The server translates the session at the
+boundary (**HIVEMIND-BRIDGE-1 §4**), so the reserved id that a client
+without administrative standing names becomes a private session of that
+client.
 
-- A message whose session names the reserved id **MUST** be denied
-  when the client holds no administrative standing, with a stable
-  reserved-session code (§6).
-- A privileged client (§2) **MUST** be allowed through it.
-
-The gate belongs in the chain, and not in a backend-specific policy,
-because the reserved id is a property of the bridge. An operator who
-runs a non-Layer-1 backend removes the backend's policies and would
-otherwise lose the restriction with them.
+A server **MUST NOT** deny a message because its session names the
+reserved id.
 
 ---
 
@@ -270,22 +257,19 @@ mandatory components; deployment policies mint their own:
 | Code | Source | Meaning |
 |---|---|---|
 | `acl_disallowed_type` | message-type gate | `msg_type` not in the client's allowed-types whitelist. |
-| `session_id_default_forbidden` | reserved-session gate | A client with no administrative standing named the reserved default session id (§4.1). |
-| `session_field_forbidden` | bridge field authority | A client whose credential holds no grant for the field declared a node-owned session field (**HIVEMIND-BRIDGE-1 §4.2**); `data` names the field. On a message the chain denies it. On a `HELLO`, which the chain does not see, the server reports the refusal in this shape and keeps the connection. |
-| `persona_id_substituted` | bridge persona resolution | The peer requested a `persona_id` that is not in the loaded set, and the server resolved the session to its own value instead (**HIVEMIND-BRIDGE-1 §4.3**); `data` names the requested identity and the resolved one, or states that the session resolved to no-persona mode. The message is admitted, and the connection stays open. |
 | `policy_error` | chain runner | A policy or mutation raised; `data` names the offender. |
 | `policy_chain_unavailable` | fallback | The chain could not be constructed at startup. |
 | `backend_unavailable` | delivery | The message was admitted, and the backend behind this node could not be reached (**HIVEMIND-AGENT-1 §3.1**). |
 
-Three entries in the table report something other than a chain
-verdict, and each reuses this message and this shape so a client needs
-one listener, not two. `backend_unavailable` reports a **delivery**
-failure on a message the chain admitted. The `HELLO` half of
-`session_field_forbidden` reports a refusal the chain never saw.
-`persona_id_substituted` reports a **resolution**, not a refusal: the
-message is admitted and answered, and the code names the one thing the
-peer asked for that the server did not do. A client that branches on
-`code` reads these three as reports and the rest as denials.
+One entry in the table reports something other than a chain verdict, and
+it reuses this message and this shape so a client needs one listener, not
+two. `backend_unavailable` reports a **delivery** failure on a message
+the chain admitted. A client that branches on `code` reads it as a
+report and the rest as denials.
+
+A mutation (§3) is not a denial. The server is not required to report a
+change that it makes to the session or the message context
+(**HIVEMIND-BRIDGE-1 §4.2**).
 
 ---
 
@@ -297,16 +281,13 @@ peer asked for that the server did not do. A client that branches on
   it through the chain before the backend (§2, §2.1);
 - apply earlier-policy mutations before later policies run (§2);
 - begin every chain with the non-removable, deny-by-default
-  message-type gate (§4), and include the non-removable
-  reserved-session gate (§4.1);
+  message-type gate (§4);
 - convert any policy or mutation exception into a deny, and deny all
   traffic if the chain cannot be built (§5);
 - deny a `BINARY` payload from a client whose whitelist is empty (§4);
 - return the denial wire shape (§6) as a `hive.policy.denied` payload,
-  with a stable `code`, on every **chain** denial, on an admitted
-  message the backend could not receive (`backend_unavailable`), and on
-  a persona substitution (`persona_id_substituted`,
-  **HIVEMIND-BRIDGE-1 §4.3**).
+  with a stable `code`, on every **chain** denial and on an admitted
+  message the backend could not receive (`backend_unavailable`).
   Rejections earlier than the chain, such as a failed authentication,
   a malformed envelope, or a connection-level origination check
   (**HIVEMIND-NODE-1 §4**), are not chain denials and this shape does
@@ -320,6 +301,7 @@ peer asked for that the server did not do. A client that branches on
 - expose a switch that makes the message-type gate fail open, or that
   turns fail-closed off for the chain as a whole (§5);
 - treat the allowed-types whitelist as a Layer-1 session field (§4);
+- deny a message because its session names the reserved id (§4.1);
 - run the chain over a message it sends to a connected node (§2.1);
 - filter a message it delivers to a client against that client's
   allowed-types whitelist (§4).
@@ -335,5 +317,5 @@ peer asked for that the server did not do. A client that branches on
   run before the chain.
 - **HIVEMIND-CRYPTO-1** — authentication, which precedes admission.
 - **HIVEMIND-BRIDGE-1** — the boundary at which a backend-targeted
-  mutation is applied, and the distinction between the Layer-2 gate and
-  Layer-1 session fields.
+  mutation is applied, the session translation, and the distinction
+  between the Layer-2 gate and Layer-1 session fields.

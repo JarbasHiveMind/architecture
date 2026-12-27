@@ -64,13 +64,10 @@ gaps; 13–31 are unassigned and a receiver rejects them as malformed.
 | `acl_disallowed_type` | message-type gate | type not in client whitelist |
 | `policy_error` | chain runner | policy or mutation raised |
 | `policy_chain_unavailable` | fallback | chain could not be built |
+| `backend_unavailable` | delivery | message admitted, backend not reachable; a report, not a denial |
 
-Deployment-policy codes (minted by individual policies, **not**
-registered in POLICY-1 §6):
-
-| Code | Source | Meaning |
-|---|---|---|
-| `session_id_default_forbidden` | bridge/session policy | unauthorized use of reserved default session |
+A deployment policy mints its own codes, which POLICY-1 §6 does not
+register.
 
 ## Layer-2 vs Layer-1 — what lives where (BRIDGE-1 §5)
 
