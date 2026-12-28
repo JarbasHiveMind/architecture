@@ -61,6 +61,10 @@ implementation, the Provisional marker dropped, and the choices the
 design left open tightened (reconnect/clean-session semantics, topic
 ACLs).
 
+The HTTP session proof (TRANSPORT-1 §4.1) protects a session only when
+the peer sends proofs. A peer without them stays exposed to any party
+that knows its access key, until a deployment refuses such peers.
+
 ## A Layer-1 `source` is unique, and the text does not say whether it must also be unguessable
 
 HIVEMIND-BRIDGE-1 §3.1 requires that the identifier a server stamps into
